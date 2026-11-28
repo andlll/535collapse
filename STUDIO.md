@@ -15783,3 +15783,70 @@ dell'arciere piu' piccola)".
   nella mappa, crescevano con lo zoom), sotto la colonna e i riquadri.
 - (§9.241: la texture dell'inchiostro della minimappa usa il contatore del
   contesto che c'era gia', gl.js generation, non uno nuovo.)
+
+### 9.245 I ponti modulari: il primo stile, la prima angolazione
+
+Richiesta dell'autore (28 novembre 2026, stessa PR, 0.2619), coi disegni di
+cinque pezzi: "i ponti sarebbe bello farli modulari in base alla larghezza
+del fiume, su vari angoli, in modo che si aggiungano piu' moduli centrali
+(oltre alle due rampe perimetrali mandatorie) all'aumentare della larghezza
+del fiume. La ringhiera di ogni pezzo va con una depth minore in
+sovrimpressione a quella del ponte di destra, in modo che se dei personaggi
+ci passano sopra si ricostruisce il finto 3d con la sequenza di depth
+ringhiera > personaggio > pezzo del ponte. Per la ringhiera di sinistra non
+serve. Per le maschere di collisione: solo la parte centrale (no ringhiere e
+no faccia laterale del ponte) devono essere percorribili. [...] L'obiettivo
+e' realizzare 3 stili di ponte diverso, ognuno rappresentato ogni 30 gradi
+di angolo [...] Inizia con questo e fai una prova".
+
+**I disegni.** Il ponte va in diagonale, in su a destra. Il disegno 5 e' la
+rampa d'ingresso (in basso a sinistra: sale, le ringhiere piu' ripide), il 3
+il modulo centrale (l'arco intero), l'1 la rampa d'uscita (in alto a destra:
+scende, le ringhiere quasi piane); il 4 e il 2 le ringhiere di destra del 3 e
+dell'1 (combaciano col pezzo: scarto di colore medio 9 e 12 su 255). La
+ringhiera di destra della rampa d'ingresso non c'era: si ritaglia dal pezzo
+(i pixel marroni e neri nella fascia sopra il bordo davanti; da rivedere se
+l'autore la disegna a parte). Gli originali in nuovi/ponti/m1/;
+tools/23_ponti.py ne fa gli sprite (nuovi/sprites/ponte_m1_{s,c,e} e
+_bala), la sagoma a celle di 8 px e la ringhiera ritagliata.
+
+**Come si incastrano.** Gli angoli del piano di ogni pezzo misurati a mano
+(game/src/modbridge.js MOD_STYLES): L dietro a sinistra, T dietro a destra,
+R e B davanti; l'origine di ogni sprite e' B. Un pezzo si attacca al
+precedente col lato L-B sul lato T-R di quello (fra i punti di mezzo: i
+disegni a mano non combaciano al pixel). Il modulo avanza di (161, -102) px.
+
+**Disegno e depth.** Come i ponti dipinti (§9.100): i pezzi cotti nel suolo
+sopra i fiumi (ground.js, nell'ordine da dietro in avanti: uscita, moduli
+dall'ultimo, ingresso), quindi sotto a chiunque; la ringhiera di sinistra e'
+nel pezzo; quella di destra e' un oggetto a fette (nuovi.json "fette": 16,
+la depth del piede di ogni colonna), che il pezzo crea nascendo (BRIDGE_RAILS):
+chi e' sul ponte le sta dietro, chi e' davanti al ponte davanti.
+
+**Collisioni.** Si cammina solo sulla parte centrale del piano: fra il 12% e
+l'82% della larghezza (le fasce delle ringhiere fuori), un po' oltre i bordi a
+terra delle rampe (20 px) e alle giunture fra i pezzi (12 px: fra i due piani
+restava una fessura). Li' l'acqua non c'e' (rivers.js riverCells, con
+l'aggancio w.clearWalk: rivers.js va anche, da solo, nell'anteprima di
+Tiled). Il resto del disegno (ringhiere, facce di lato, archi) e' ostacolo
+come l'acqua (modCells: la sagoma a celle di 8 px; prima di provarla
+l'involucro convesso, che sporgeva oltre i bordi a terra e chiudeva le
+rampe), per le unita' (app.js inTerrain) e per i percorsi (pathing.js).
+
+**Nell'editor.** In "Inserisci", scheda Ponti, la casella "ponte modulare"
+(ponte_m1: solo una casella, non va nella mappa). Al clic, lungo la direzione
+del ponte dal punto cliccato, l'acqua da una parte e dall'altra (su tre righe
+lungo la larghezza); la rampa d'ingresso col piede 30 px prima dell'acqua e
+quanti moduli servono perche' il piede della rampa d'uscita cada 30 px dopo,
+centrato; poi, finche' i bordi a terra delle rampe toccano l'acqua (le rampe
+sono storte rispetto alla riva), un modulo in piu' (al piu' 14). Le voci sono
+i pezzi, ognuno un'istanza della mappa (si spostano e si tolgono uno per
+uno); l'anteprima sotto il puntatore mostra il ponte intero. Niente
+simmetria per ora.
+
+Prove: modbridge.mjs, nuova (nella CI): un fiume largo 300 da' rampa, un
+modulo e rampa, uno largo 650 tre moduli; nella partita quattro soldati da
+una riva all'altra del fiume largo passano sui moduli e arrivano (in 348
+passi; prima della correzione delle giunture giravano attorno alla sorgente
+del fiume); le ringhiere a fette. Foto: build/prova_montagne/ponte_editor.png,
+ponte_gioco.png. rivers, lvl06, bridge, editor come prima.

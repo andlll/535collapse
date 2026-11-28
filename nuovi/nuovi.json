@@ -968,6 +968,36 @@
       "fette": 16,
       "gruppo": "terreno"
     },
+    "ponte_m1_s": {
+      "origin": [170, 258],
+      "gruppo": "terreno"
+    },
+    "ponte_m1_s_bala": {
+      "origin": [5, 162],
+      "maschera": "alpha",
+      "fette": 16,
+      "gruppo": "terreno"
+    },
+    "ponte_m1_c": {
+      "origin": [175, 222],
+      "gruppo": "terreno"
+    },
+    "ponte_m1_c_bala": {
+      "origin": [7, 126],
+      "maschera": "alpha",
+      "fette": 16,
+      "gruppo": "terreno"
+    },
+    "ponte_m1_e": {
+      "origin": [173, 143],
+      "gruppo": "terreno"
+    },
+    "ponte_m1_e_bala": {
+      "origin": [6, 47],
+      "maschera": "alpha",
+      "fette": 16,
+      "gruppo": "terreno"
+    },
     "ponte_dx2_trasp": {
       "origin": [
         193,
@@ -1759,6 +1789,76 @@
       },
       "kit": false,
       "nota": "[§9.100] ponte dipinto dall'autore (livello 6), come ponte_dx, senza balaustra a parte. In Tiled: un punto chiamato pontedx2 [§9.101] disegnato con ponte_dx2_trasp (pile e archi che sfumano sott'acqua), stessa tela; ponte_dx2 resta per la maschera"
+    },
+    "ponte_m1_s": {
+      "sprite": "ponte_m1_s",
+      "parents": [],
+      "solid": false,
+      "depth": {
+        "y": 0
+      },
+      "kit": false,
+      "nota": "[§9.245] ponte modulare, stile 1: la rampa d'ingresso (tools/23_ponti.py, game/src/modbridge.js); cotto nel suolo sopra i fiumi; l'origine e' l'angolo davanti a sinistra del piano; crea la sua ringhiera di destra (ponte_m1_s_bala)"
+    },
+    "ponte_m1_s_bala": {
+      "sprite": "ponte_m1_s_bala",
+      "parents": [],
+      "solid": false,
+      "depth": {
+        "y": 0
+      },
+      "kit": false,
+      "nota": "[§9.245] la ringhiera di destra di ponte_m1_s, a fette: davanti a chi passa sul ponte"
+    },
+    "ponte_m1_c": {
+      "sprite": "ponte_m1_c",
+      "parents": [],
+      "solid": false,
+      "depth": {
+        "y": 0
+      },
+      "kit": false,
+      "nota": "[§9.245] ponte modulare, stile 1: il modulo centrale (tools/23_ponti.py, game/src/modbridge.js); cotto nel suolo sopra i fiumi; l'origine e' l'angolo davanti a sinistra del piano; crea la sua ringhiera di destra (ponte_m1_c_bala)"
+    },
+    "ponte_m1_c_bala": {
+      "sprite": "ponte_m1_c_bala",
+      "parents": [],
+      "solid": false,
+      "depth": {
+        "y": 0
+      },
+      "kit": false,
+      "nota": "[§9.245] la ringhiera di destra di ponte_m1_c, a fette: davanti a chi passa sul ponte"
+    },
+    "ponte_m1_e": {
+      "sprite": "ponte_m1_e",
+      "parents": [],
+      "solid": false,
+      "depth": {
+        "y": 0
+      },
+      "kit": false,
+      "nota": "[§9.245] ponte modulare, stile 1: la rampa d'uscita (tools/23_ponti.py, game/src/modbridge.js); cotto nel suolo sopra i fiumi; l'origine e' l'angolo davanti a sinistra del piano; crea la sua ringhiera di destra (ponte_m1_e_bala)"
+    },
+    "ponte_m1_e_bala": {
+      "sprite": "ponte_m1_e_bala",
+      "parents": [],
+      "solid": false,
+      "depth": {
+        "y": 0
+      },
+      "kit": false,
+      "nota": "[§9.245] la ringhiera di destra di ponte_m1_e, a fette: davanti a chi passa sul ponte"
+    },
+    "ponte_m1": {
+      "sprite": "ponte_m1_c",
+      "parents": [],
+      "solid": false,
+      "depth": {
+        "y": 0
+      },
+      "kit": false,
+      "nota": "[§9.245] la casella del ponte modulare nell'editor (Ponti): non va nella mappa, al clic diventa rampa, moduli e rampa (modbridge.js)"
     },
     "ponte_dx_bala": {
       "sprite": "ponte_dx_bala",

@@ -15,7 +15,8 @@ import { World } from "./world.js";
 import { Particles } from "./particles.js";
 import { DECOR_OBJECTS, decorCreate, campoCreate, meadowCreate, clipDecor } from "./effects.js";
 import { sliced } from "./scenario.js";
-import { riverGeometry, riverJoin, roadGeometry, bridgeGeometry, patchGeometry, BRIDGE_RAILS, PAINTED_BRIDGES, riverCells, riverIn } from "./rivers.js";
+import { riverGeometry, riverJoin, roadGeometry, bridgeGeometry, patchGeometry, PAINTED_BRIDGES, riverCells, riverIn } from "./rivers.js";
+import { MOD_PIECES, MOD_ITEMS, ALL_RAILS as BRIDGE_RAILS, BAKED_BRIDGES, clearWalk } from "./modbridge.js"; // §9.245
 import { GroundCache, GROUND } from "./ground.js";
 import { mountainGeometry, mountainCells, mountainIn, rasterize, traceGrid, simplifyLine, insidePoly as pointInPoly, MOUNTAIN_CELL } from "./mountains.js"; // §9.214
 import { meadowFlat } from "./meadows.js"; // §9.224
@@ -69,7 +70,8 @@ export const CATALOG = [
   // [§9.198, richiesta dell'autore] i ponti: solo quelli dipinti dall'autore
   // (cotti nel suolo sopra il fiume, rivers.js PAINTED_BRIDGES; il primo con
   // la sua balaustra); M li specchia (l'altro verso del fiume)
-  { key: "bridges", label: "Bridges", objects: [...PAINTED_BRIDGES] },
+  // ([§9.245] e i ponti modulari: una casella per stile, al clic i pezzi)
+  { key: "bridges", label: "Bridges", objects: [...PAINTED_BRIDGES, ...MOD_ITEMS] },
   { key: "city", label: "City",
     objects: [{ family: "house", objects: HOUSES }, "ocr_basilica", "ocr_teatro", "ocr_tempio",
               // ([§9.227, segnalazione dell'autore] le quattro statue: un oggetto con quattro stili)
@@ -132,7 +134,7 @@ export function stylesOf(e, objects) {
 // [§9.184] gli oggetti che una mappa dell'editor puo' avere (la convalida
 // dei file, mapfile.js validateMap): il catalogo, il manager e i ponti
 // dipinti dei modelli
-export const allowedObjects = () => new Set([...catalogObjects(), ...OLD_OBJECTS, ...SYSTEM, ...PAINTED_BRIDGES, ...WALLS]); // §9.194: anche le porte; §9.222: e quelli di prima
+export const allowedObjects = () => new Set([...catalogObjects(), ...OLD_OBJECTS, ...SYSTEM, ...PAINTED_BRIDGES, ...MOD_PIECES.keys(), ...WALLS].filter((o) => !MOD_ITEMS.includes(o))); // §9.194: anche le porte; §9.222: e quelli di prima
 
 // [§9.194, richiesta dell'autore] Mura e porte, come nel gioco (walls.js):
 // un tratto ha due "+" alle estremita' (KIND.plus: l'orizzontale a -219 e
@@ -240,7 +242,7 @@ export const SYSTEM = new Set(["manager"]);
 // ([§9.216] le chiazze d'erba per ultime: non nascono sull'acqua ne' sulle montagne)
 export const FEATURES = ["patches", "rivers", "roads", "bridges", "mountains", "meadows"]; // §9.214: le montagne del generatore
 // cuociono nel suolo (ground.js): se cambiano, il suolo si rifa'
-export const baked = (name) => GROUND.test(name) || PAINTED_BRIDGES.includes(name);
+export const baked = (name) => GROUND.test(name) || BAKED_BRIDGES.includes(name);
 
 // [§9.184] La simmetria (§9.182-§9.183, confermata dall'autore): il punto
 // gemello di (x, y) in una mappa W x H. Diagonale: la rotazione di 180 gradi
@@ -315,6 +317,7 @@ export class EditScene {
     this.version = 0; // cresce a ogni modifica (la mappa e' cambiata dall'apertura)
     const world = this.world = new World({ objects: ctx.objects, masks: ctx.masks, assets: ctx.assets, g: {}, roomW: map.width, roomH: map.height });
     world.particles = new Particles();
+    world.clearWalk = (grid, C, gw, gh) => clearWalk(world, grid, C, gw, gh); // §9.245: rivers.js riverCells
     for (const n of DECOR_OBJECTS) world.register(n, { create: decorCreate });
     world.register("campo", { create: campoCreate }); // §9.195: le file di spighe, come nel gioco
     // [§9.203] l'albero finto con la F, alla sua depth (dietro gli alberi
@@ -401,7 +404,7 @@ export class EditScene {
     const map = this.map, w = this.world, R = [map.width, map.height];
     if (!map[key]) map[key] = [];
     if (key === "patches") w.patches = map.patches.map((p) => patchGeometry(p));
-    if (key === "rivers") { w.rivers = riverJoin(map.rivers, (rv) => riverGeometry({ ...rv, room: R })); w._riverCells = undefined; w._water = undefined; }
+    if (key === "rivers") { w.rivers = riverJoin(map.rivers, (rv) => riverGeometry({ ...rv, room: R })); w._riverCells = undefined; w._water = undefined; w._modCells = undefined; }
     if (key === "roads") w.roads = map.roads.map((rd) => roadGeometry({ ...rd, room: R }));
     if (key === "bridges") w.bridges = map.bridges.map((b) => bridgeGeometry(b));
     if (key === "mountains") { w.mountains = map.mountains.map((m) => this.mountainGeo(m)); w._mountainCells = undefined; } // §9.214

@@ -1,0 +1,166 @@
+"""[STUDIO.md §9.245] I ponti modulari: dai disegni dell'autore (nuovi/ponti/<stile>/)
+gli sprite dei pezzi (nuovi/sprites/ponte_<stile>_{s,c,e}.png: la rampa
+d'ingresso, il modulo centrale, la rampa d'uscita) e delle loro ringhiere di
+destra, a parte (..._bala.png: si disegnano a fette, davanti a chi passa sul
+ponte). La ringhiera della rampa d'ingresso l'autore non l'ha disegnata a
+parte: si ritaglia dal pezzo (i pixel marroni e neri nella fascia sopra il
+bordo davanti; tolte le macchioline staccate).
+
+Stampa i contorni dei pezzi (l'involucro convesso dei pixel visibili, in px
+dall'origine del pezzo, l'angolo davanti a sinistra del piano: game/src/
+modbridge.js li ha copiati, insieme agli angoli del piano misurati a mano).
+
+    python3 tools/23_ponti.py
+"""
+import json
+import os
+import sys
+
+import numpy as np
+from PIL import Image
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = os.path.join(ROOT, "nuovi", "ponti")
+DST = os.path.join(ROOT, "nuovi", "sprites")
+
+# stile -> pezzi: (file del disegno, sprite, angolo B del piano, ringhiera:
+# file e scostamento nel disegno del pezzo, o "ritaglia": la fascia sopra il
+# bordo davanti, da (x0, y0) a (x1, y1))
+STYLES = {
+    "m1": {
+        "s": ("rampa_ingresso.png", (170, 258), ("ritaglia", (168, 258, 308, 118))),
+        "c": ("modulo.png", (175, 222), ("modulo_ringhiera.png", (168, 96))),
+        "e": ("rampa_uscita.png", (173, 143), ("rampa_uscita_ringhiera.png", (167, 96))),
+    },
+}
+
+
+def cut_rail(im, line):
+    """La ringhiera davanti di un pezzo: i pixel marroni o scuri nella fascia
+    alta 48 px sopra la retta del bordo davanti (x0, y0)-(x1, y1); solo i
+    pezzi attaccati di almeno 40 px. Restituisce (immagine, scostamento)."""
+    P = np.asarray(im.convert("RGBA")).astype(int)
+    H, W = P.shape[:2]
+    x0, y0, x1, y1 = line
+    keep = np.zeros((H, W), bool)
+    for y in range(H):
+        for x in range(max(0, x0 - 3), W):
+            yl = y0 + (y1 - y0) * (x - x0) / (x1 - x0)
+            if not (yl - 48 <= y <= yl + 4):
+                continue
+            r, g, b, a = P[y, x]
+            if a >= 30 and ((r > g + 18 and r > b + 35) or max(r, g, b) < 95):
+                keep[y, x] = True
+    # i pezzi attaccati (8 vicini)
+    seen = np.zeros_like(keep)
+    for y in range(H):
+        for x in range(W):
+            if not keep[y, x] or seen[y, x]:
+                continue
+            comp, st = [], [(y, x)]
+            seen[y, x] = True
+            while st:
+                cy, cx = st.pop()
+                comp.append((cy, cx))
+                for dy in (-1, 0, 1):
+                    for dx in (-1, 0, 1):
+                        ny, nx = cy + dy, cx + dx
+                        if 0 <= ny < H and 0 <= nx < W and keep[ny, nx] and not seen[ny, nx]:
+                            seen[ny, nx] = True
+                            st.append((ny, nx))
+            if len(comp) < 40:
+                for cy, cx in comp:
+                    keep[cy, cx] = False
+    out = np.zeros_like(P)
+    out[keep] = P[keep]
+    rail = Image.fromarray(out.astype(np.uint8), "RGBA")
+    bb = rail.getbbox()
+    return rail.crop(bb), (bb[0], bb[1])
+
+
+def hull(im, origin):
+    """L'involucro convesso dei pixel con alpha > 40, dall'origine."""
+    a = np.asarray(im.convert("RGBA"))[:, :, 3] > 40
+    ys, xs = np.nonzero(a)
+    pts = sorted(set(zip(xs.tolist(), ys.tolist())))
+    def cross(o, p, q):
+        return (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0])
+    lower, upper = [], []
+    for p in pts:
+        while len(lower) >= 2 and cross(lower[-2], lower[-1], p) <= 0:
+            lower.pop()
+        lower.append(p)
+    for p in reversed(pts):
+        while len(upper) >= 2 and cross(upper[-2], upper[-1], p) <= 0:
+            upper.pop()
+        upper.append(p)
+    H = lower[:-1] + upper[:-1]
+    # meno punti (Douglas-Peucker sul giro chiuso, entro 2 px)
+    def dp(P, tol=2.0):
+        if len(P) < 3:
+            return P
+        a_, b_ = P[0], P[-1]
+        L = ((b_[0] - a_[0]) ** 2 + (b_[1] - a_[1]) ** 2) ** 0.5 or 1
+        d = [abs(cross(a_, b_, q)) / L for q in P[1:-1]]
+        k = max(range(len(d)), key=lambda i: d[i]) + 1
+        if d[k - 1] <= tol:
+            return [a_, b_]
+        return dp(P[:k + 1], tol)[:-1] + dp(P[k:], tol)
+    far = max(range(len(H)), key=lambda i: (H[i][0] - H[0][0]) ** 2 + (H[i][1] - H[0][1]) ** 2)
+    out = dp(H[:far + 1])[:-1] + dp(H[far:] + [H[0]])[:-1]
+    return [[x - origin[0], y - origin[1]] for x, y in out]
+
+
+CELL = 8
+
+
+def cells(im, origin):
+    """[§9.245] La sagoma del disegno a celle di CELL px (piena se almeno un
+    terzo dei pixel e' visibile): per riga, dall'origine, [dy, dx0, dx1, ...]
+    (le corse piene: da dx0 a dx1 escluso, in celle). Per l'ostacolo: l'involucro
+    convesso sporgeva oltre le estremita' a terra e chiudeva le rampe."""
+    a = np.asarray(im.convert("RGBA"))[:, :, 3] > 40
+    H, W = a.shape
+    ox, oy = origin
+    # celle allineate all'origine: la cella k va da ox + k*CELL
+    kx0, kx1 = -((ox + CELL - 1) // CELL), (W - ox + CELL - 1) // CELL
+    ky0, ky1 = -((oy + CELL - 1) // CELL), (H - oy + CELL - 1) // CELL
+    rows = []
+    for ky in range(ky0, ky1):
+        runs, cur = [], None
+        for kx in range(kx0, kx1):
+            x0, y0 = ox + kx * CELL, oy + ky * CELL
+            sub = a[max(0, y0):max(0, y0 + CELL), max(0, x0):max(0, x0 + CELL)]
+            full = sub.size and sub.mean() >= 1 / 3
+            if full and cur is None:
+                cur = kx
+            if not full and cur is not None:
+                runs += [cur, kx]
+                cur = None
+        if cur is not None:
+            runs += [cur, kx1]
+        if runs:
+            rows.append([ky] + runs)
+    return rows
+
+
+def main():
+    data = {}
+    for style, pieces in STYLES.items():
+        for k, (fn, B, rail) in pieces.items():
+            im = Image.open(os.path.join(SRC, style, fn)).convert("RGBA")
+            name = "ponte_%s_%s" % (style, k)
+            im.save(os.path.join(DST, name + ".png"))
+            if rail[0] == "ritaglia":
+                r, off = cut_rail(im, rail[1])
+            else:
+                r, off = Image.open(os.path.join(SRC, style, rail[0])).convert("RGBA"), rail[1]
+            r.save(os.path.join(DST, name + "_bala.png"))
+            data[name] = {"size": list(im.size), "origin": list(B), "bala_origin": [B[0] - off[0], B[1] - off[1]],
+                          "hull": hull(im, B), "cells": cells(im, B)}
+    json.dump(data, sys.stdout, indent=1)
+    print()
+
+
+if __name__ == "__main__":
+    main()

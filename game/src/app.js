@@ -33,7 +33,7 @@ import { wallFond, wall, gate, enemyWall, enemyGate, mplus, wallExtender, wallPr
 import { CITY_FIRES, cityBuilding, fireStarter, palo, statue, houseTorch, houseTorches } from "./props.js";
 import { FogMap, sightK } from "./fog.js";
 import { GroundCache } from "./ground.js";
-import { riverGeometry, riverJoin, roadGeometry, bridgeGeometry, patchGeometry, riverCells, riverIn, stopsAtWater, BRIDGE_RAILS } from "./rivers.js";
+import { riverGeometry, riverJoin, roadGeometry, bridgeGeometry, patchGeometry, riverCells, riverIn, stopsAtWater } from "./rivers.js";
 import { mountainGeometry, mountainCells, mountainIn, SKIN_BG } from "./mountains.js"; // §9.214
 import { Particles } from "./particles.js";
 import { DECOR_OBJECTS, decorCreate, aquila, meadowCreate, clipDecor } from "./effects.js"; // §9.216: meadowCreate; §9.217: clipDecor
@@ -66,6 +66,7 @@ import { audio } from "./audio.js"; // §9.137
 import { musicPlan } from "./music.js"; // §9.161
 import { meadowFlat } from "./meadows.js"; // §9.224
 import { MM } from "./minimap.js"; // §9.239: le prove della minimappa (window.__game.mm)
+import { MOD_PIECES, modCells, modWalk, clearWalk, ALL_RAILS as BRIDGE_RAILS } from "./modbridge.js"; // §9.245
 
 // lvl03, lvl04, lvl05: scenari da Tiled (§9.10, §9.40, §9.74)
 const ROOMS = ["menu", "match", "lvl01", "lvl02", "lvl03", "lvl04", "lvl05", "lvl06", "lvl07", ...SK_ROOMS, "editor", "custom"]; // lvl06: §9.100; lvl07: §9.178; SK_ROOMS: §9.118; editor: §9.180; custom: §9.188
@@ -297,19 +298,22 @@ async function main() {
     world.rivers = riverJoin(list, (rv) => riverGeometry({ ...rv, room: R })); // §9.100: le foci
     world.roads = roads.map((rd) => roadGeometry({ ...rd, room: R }));
     world.bridges = bridges.map(bridgeGeometry);
-    world._riverCells = undefined; world._water = undefined;
+    world._riverCells = undefined; world._water = undefined; world._modCells = undefined; // (§9.245)
+    world.clearWalk = (grid, C, gw, gh) => clearWalk(world, grid, C, gw, gh); // §9.245: rivers.js riverCells
     // le unita' contano i piedi (FEET px attorno al punto in cui toccano
     // terra), i fantasmi degli edifici tutta la maschera: col riquadro intero
     // un'unita' sulla riva "toccava" l'acqua, e i nemici che toccano
     // qualcosa avanzano dritti (enemies.js pushThrough)
     // ([§9.214] e la sagoma delle montagne del generatore)
+    // ([§9.245] e i ponti modulari fuori dalla parte percorribile: ringhiere, facce di lato)
     const inTerrain = (x0, y0, x1, y1) => {
-      const rc = riverCells(world), mc = mountainCells(world);
-      return (!!rc && riverIn(rc, x0, y0, x1, y1)) || (!!mc && mountainIn(mc, x0, y0, x1, y1));
+      const rc = riverCells(world), mc = mountainCells(world), bc = modCells(world);
+      return (!!rc && riverIn(rc, x0, y0, x1, y1)) || (!!mc && mountainIn(mc, x0, y0, x1, y1)) || (!!bc && mountainIn(bc, x0, y0, x1, y1));
     };
     world.inTerrain = inTerrain;
     world.meadowList = meadows; // §9.216: le particelle dopo le istanze (useMeadows)
-    world.terrainBlocks = world.rivers.length || world.mountains.length ? (inst, x, y) => {
+    const modular = room.instances.some((e) => MOD_PIECES.has(e[0])); // §9.245
+    world.terrainBlocks = world.rivers.length || world.mountains.length || modular ? (inst, x, y) => {
       if (!stopsAtWater(world, inst)) return false;
       if (!/_placer$/.test(inst.object)) return inTerrain(x - FEET[0], y - FEET[1], x + FEET[0], y + FEET[1]);
       const bb = world.bbox(inst, x, y);
@@ -1126,7 +1130,7 @@ async function main() {
   if (!params.has("nostart")) loop.start();
   // Per i test automatici (Playwright): stato leggibile dalla pagina.
   window.__pause = pause;
-  window.__game = { r, assets, world, path, cam, input, loop, diag, g, manager, fog, pause, capture, settings, eco: ECO, ground, audio, mm: MM, ready: true, // (mm: §9.239, le prove della minimappa)
+  window.__game = { r, assets, world, path, cam, input, loop, diag, g, manager, fog, pause, capture, settings, eco: ECO, ground, audio, mm: MM, mod: { modWalk, modCells }, ready: true, // (mm: §9.239, le prove della minimappa; mod: §9.245)
                     skLayout, // §9.190: la schermata della schermaglia, per le prove
                     get reads() { return input.reads || 0; }, // §9.199: le letture dell'input, per le prove
     hash: () => stateHash({ world, g, manager, path }), dump: () => stateDump({ world, g, manager, path }), // §9.152

@@ -18,7 +18,8 @@
 // a una strada: ora la strada sta sotto.
 
 import { drawSprite, spriteBounds } from "./sprites.js";
-import { drawRiver, drawRoad, drawBridge, drawPatch, PAINTED_BRIDGES } from "./rivers.js";
+import { drawRiver, drawRoad, drawBridge, drawPatch } from "./rivers.js";
+import { BAKED_BRIDGES } from "./modbridge.js"; // §9.245
 import { drawMountain, SKIN_BG } from "./mountains.js";
 
 export const GROUND = /^(traccia\d+|strada_\d+|chiazza01|erba_1|prato1)$/;
@@ -69,7 +70,7 @@ export class GroundCache {
     const top = new Map(); // [§9.100] i ponti dipinti: dopo strade e fiumi
     for (const i of w.instances) {
       if (!i.alive || !i.visible || !i.sprite_index) continue;
-      if (PAINTED_BRIDGES.includes(i.object)) {
+      if (BAKED_BRIDGES.includes(i.object)) { // (§9.245: anche i pezzi dei ponti modulari)
         const bb = spriteBounds(this.assets, i.sprite_index, i.x, i.y, i.image_xscale, i.image_yscale);
         if (!bb) continue;
         skip.add(i);
