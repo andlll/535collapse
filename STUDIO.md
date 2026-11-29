@@ -16135,3 +16135,47 @@ della GUI di costruzione o creazione unita', il resto pare funzionare".
   bene a parte audio.json che qui non c'e': gli effetti sonori li fa
   tools/18 con ffmpeg), determinism sk_padus, soak su match, lvl01, lvl04,
   sk_padus.
+
+### 9.255 Editor: i ponti automatici dove una strada passa un fiume; lo stile del ponte
+
+Richiesta dell'autore (29 novembre 2026, stessa PR, 0.2619): "Editor: quando
+una polilinea del sentiero e della strada attraversa un fiume o viceversa
+deve formarsi un ponte automaticamente. Per il sentiero di default metti
+quello in legno, usa quello in pietra per la strada. Chiaramente quando
+seleziona un ponte nell'editor l'utente deve poterne cambiare lo stile".
+
+- Quando una polilinea finisce (Invio, il destro), se e' una strada che
+  passa uno o piu' fiumi, o un fiume che passa una o piu' strade: in ogni
+  punto d'incrocio (le linee di mezzo, modbridge.js crossings) un ponte
+  modulare, se a meno di 180 px non ce n'e' gia' uno. Il sentiero (kind 2)
+  di legno (ponte_m1), la strada (kind 1) di pietra (ponte_m2). L'angolo:
+  quello del ponte piu' vicino alla direzione della strada (sul terreno),
+  non il piu' di traverso al fiume come al clic (il ponte porta la strada);
+  rampa e moduli quanti ne servono, come al clic (modLayout). Linea, alberi
+  tolti e ponti: un passo solo da annullare. Con la simmetria la linea
+  gemella ha i suoi ponti. Un avviso: "Ponti aggiunti: n".
+- I ponti solo quando la linea nasce: spostando dopo i punti di una strada
+  o di un fiume i ponti restano dove sono (si spostano, si cancellano o si
+  rifanno a mano).
+- "Sposta": un clic su un pezzo sceglie tutto il ponte (i pezzi dello stesso
+  stile attaccati, alle distanze delle giunture: bridgeGroups), anche col
+  clic che prima lasciava scelta solo la voce cliccata; si trascina tutto
+  insieme. Con un ponte scelto, sopra il riquadro, "Stile del ponte": tre
+  tondi con la miniatura del modulo (legno, pietra, legno a croci), quello di
+  adesso col bordo scuro, il nome al passaggio. Un clic rifa' i ponti scelti
+  (con le gemelle, con la simmetria) nell'altro stile allo stesso angolo
+  (la stessa lettera: m1d -> m2d) e nello stesso punto (il mezzo del piano;
+  sull'acqua senza ponti, waterOnly: sotto il ponte vecchio l'acqua per il
+  gioco non c'e'); restano scelti; un passo da annullare.
+- Gli sprite dei pezzi: la tavolozza (tutti gli sprite degli oggetti) si
+  carica anche entrando in "Polilinea" e "Sposta", e quando e' pronta il
+  suolo si ricuoce (i ponti cotti prima, senza i loro sprite, non si
+  vedevano).
+- Prove: editorbridge.mjs (nuova, anche nella CI): un fiume, un sentiero che
+  lo passa (legno, m1c: lungo il sentiero), una strada (pietra), una seconda
+  strada sullo stesso punto (niente ponte nuovo), una strada e poi un fiume
+  che la passa (pietra), Ctrl+Z toglie insieme fiume e ponte; con "Sposta" il
+  clic sceglie i tre pezzi e mostra lo stile, la pietra rifa' m1c in m2c,
+  ancora scelti, Ctrl+Z lo rimette di legno. Le foto:
+  build/prova_montagne/ponti_auto_1..3.png. editor.mjs, modbridge.mjs e i
+  test di unita' passano.

@@ -24,7 +24,7 @@
 // nere e dalle ringhiere: tools/23_ponti.py); cells
 // (la sagoma del disegno a celle di 8 px, per riga: [riga, da, a, ...]) da
 // tools/23_ponti.py.
-import { dhypot } from "./dmath.js"; // §9.152
+import { dhypot, datan2 } from "./dmath.js"; // §9.152
 import { PAINTED_BRIDGES, BRIDGE_RAILS, ISO, riverJoin, riverGeometry, bridgeGeometry, riverCells, riverIn } from "./rivers.js";
 
 const P = (L, T, R, cells, ends) => ({ L, T, R, B: [0, 0], cells, ends });
@@ -411,3 +411,95 @@ export function expandModItems(room) {
   return room;
 }
 
+
+// ------------------------------------------------- l'editor: i ponti interi
+// [§9.255, richiesta dell'autore: "quando una polilinea del sentiero e della
+// strada attraversa un fiume o viceversa deve formarsi un ponte
+// automaticamente [...] quando seleziona un ponte nell'editor l'utente deve
+// poterne cambiare lo stile"]
+
+// lo stile (m1, m2b, ...) di un pezzo, o null
+export const styleOf = (obj) => { const p = MOD_PIECES.get(obj); return p ? obj.replace(/^ponte_/, "").replace(/_[sce]$/, "") : null; };
+// la casella (ponte_m1...) di uno stile, e lo stile di una casella con lo
+// stesso angolo di un altro (m1d -> m2d: gli angoli dei tre stili si
+// corrispondono, la lettera dice quale)
+export const itemOfStyle = (st) => MOD_STYLES[st] && MOD_STYLES[st].item;
+export function sameAngle(st, item) {
+  const k = "m" + item.replace(/^ponte_m/, "") + st.replace(/^m\d/, "");
+  return MOD_STYLES[k] && MOD_STYLES[k].item === item ? k : null;
+}
+
+// I ponti fra le voci `list` (istanze dell'editor, { object, x, y }): i pezzi
+// dello stesso stile attaccati l'uno all'altro (le distanze delle giunture,
+// entro 8 px). [{ style, pieces }]
+export function bridgeGroups(list) {
+  const pieces = list.filter((e) => MOD_PIECES.has(e.object)), seen = new Set(), out = [];
+  const near = (a, b) => {
+    const S = MOD_STYLES[styleOf(a.object)], d = [b.x - a.x, b.y - a.y];
+    return Object.values(S.joins).some((j) => dhypot(Math.abs(d[0]) - Math.abs(j[0]), Math.abs(d[1]) - Math.abs(j[1])) <= 8);
+  };
+  for (const e of pieces) {
+    if (seen.has(e)) continue;
+    const st = styleOf(e.object), g = [e], q = [e];
+    seen.add(e);
+    while (q.length) {
+      const a = q.pop();
+      for (const b of pieces) if (!seen.has(b) && styleOf(b.object) === st && near(a, b)) { seen.add(b); g.push(b); q.push(b); }
+    }
+    out.push({ style: st, pieces: g });
+  }
+  return out;
+}
+// il mezzo del piano di un ponte (la media dei mezzi delle parti percorribili)
+export function bridgeCenter(g) {
+  let x = 0, y = 0;
+  for (const e of g.pieces) {
+    const q = MOD_PIECES.get(e.object).walk;
+    x += e.x + q.reduce((s, p) => s + p[0], 0) / q.length;
+    y += e.y + q.reduce((s, p) => s + p[1], 0) / q.length;
+  }
+  return [x / g.pieces.length, y / g.pieces.length];
+}
+// lo stesso ponte in un altro stile (la casella `item`), allo stesso angolo
+// e nello stesso punto: le voci nuove (vuote se lo stile non ha quell'angolo)
+export function restyleBridge(g, item, wet) {
+  const st = sameAngle(g.style, item);
+  if (!st) return [];
+  const [x, y] = bridgeCenter(g);
+  return [...modLayout(st, x, y, wet)];
+}
+
+// la direzione del ponte di uno stile sul terreno (gradi, 0..180)
+const groundAngle = (st) => { const j = MOD_STYLES[st].joins.cc; return ((datan2(j[1] / ISO, j[0]) * 180) / Math.PI + 360) % 180; };
+// [§9.255] Il ponte di una strada che passa il fiume nel punto (x, y), con
+// la strada nella direzione (dx, dy): l'angolo della casella `item` piu'
+// vicino a quello della strada (il ponte porta la strada; sul terreno)
+export function roadBridge(item, x, y, dx, dy, wet) {
+  const a = ((datan2(dy / ISO, dx) * 180) / Math.PI + 360) % 180;
+  const diff = (b) => { const d = Math.abs(a - b) % 180; return Math.min(d, 180 - d); };
+  let best = null;
+  for (const [k, S] of Object.entries(MOD_STYLES)) if (S.item === item && (!best || diff(groundAngle(k)) < diff(groundAngle(best)))) best = k;
+  return best ? [...modLayout(best, x, y, wet)] : [];
+}
+// i punti in cui la polilinea a incrocia la polilinea b: [{ x, y, dx, dy }]
+// (dx, dy: la direzione del tratto di a)
+export function crossings(a, b) {
+  const out = [];
+  for (let i = 0; i + 1 < a.length; i++) {
+    const [p, q] = [a[i], a[i + 1]], r = [q[0] - p[0], q[1] - p[1]];
+    for (let k = 0; k + 1 < b.length; k++) {
+      const [u, v] = [b[k], b[k + 1]], s = [v[0] - u[0], v[1] - u[1]];
+      const den = r[0] * s[1] - r[1] * s[0];
+      if (Math.abs(den) < 1e-9) continue;
+      const w = [u[0] - p[0], u[1] - p[1]], t = (w[0] * s[1] - w[1] * s[0]) / den, h = (w[0] * r[1] - w[1] * r[0]) / den;
+      if (t >= 0 && t < 1 && h >= 0 && h < 1) out.push({ x: p[0] + t * r[0], y: p[1] + t * r[1], dx: r[0], dy: r[1] });
+    }
+  }
+  return out;
+}
+// l'acqua dei fiumi del mondo w senza i ponti (sotto un ponte che si rifa'
+// l'acqua c'e'): wet(x, y)
+export function waterOnly(w) {
+  const rc = riverCells({ roomW: w.roomW, roomH: w.roomH, all: () => [], bridges: w.bridges || [], rivers: w.rivers || [] });
+  return (px, py) => !!rc && riverIn(rc, px - 2, py - 2, px + 2, py + 2);
+}

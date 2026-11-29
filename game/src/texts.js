@@ -1554,6 +1554,12 @@ export const TEXTS = {
   "Archers inside": { it: "Arcieri dentro", es: "Arqueros dentro", pt: "Arqueiros dentro", de: "Bogenschützen drin", fr: "Archers dedans" }, // §9.243
   "Clouds": { it: "Nuvole", es: "Nubes", pt: "Nuvens", de: "Wolken", fr: "Nuages" },
   "Every": { it: "Ogni", es: "Cada", pt: "A cada", de: "Alle", fr: "Toutes les" },
+  // [§9.255] i ponti dove una strada passa il fiume; lo stile del ponte scelto
+  "Bridges added: {n}": { it: "Ponti aggiunti: {n}", es: "Puentes añadidos: {n}", pt: "Pontes adicionadas: {n}", de: "Brücken hinzugefügt: {n}", fr: "Ponts ajoutés : {n}" },
+  "Bridge style": { it: "Stile del ponte", es: "Estilo del puente", pt: "Estilo da ponte", de: "Brückenstil", fr: "Style du pont" },
+  "Wooden bridge": { it: "Ponte di legno", es: "Puente de madera", pt: "Ponte de madeira", de: "Holzbrücke", fr: "Pont en bois" },
+  "Stone bridge": { it: "Ponte di pietra", es: "Puente de piedra", pt: "Ponte de pedra", de: "Steinbrücke", fr: "Pont en pierre" },
+  "Truss bridge": { it: "Ponte a croci", es: "Puente de celosía", pt: "Ponte treliçada", de: "Fachwerkbrücke", fr: "Pont en treillis" },
   // [§9.204] il fiume finito toglie gli alberi coi piedi nell'acqua
   "Trees removed from the river: {n}": { it: "Alberi tolti dal fiume: {n}", es: "Árboles quitados del río: {n}", pt: "Árvores removidas do rio: {n}", de: "Bäume aus dem Fluss entfernt: {n}", fr: "Arbres retirés de la rivière : {n}" },
   // [§9.214] lo strumento montagna dell'editor

@@ -81,7 +81,8 @@ import { EditScene, CATALOG, START, STARTS, SYSTEM, groupsFor, tightBounds, pale
          FOG_OBJECTS, fogLook, FOG_SPAN } from "./editmap.js";
 import { saveMap, listMaps, loadMap, deleteMap, openMapFile, makeCover, saveMapAs, writeMapFile, putService, takeService } from "./mapstore.js";
 import { ISO, riverGeometry, riverCells, riverIn } from "./rivers.js";
-import { MOD_ITEMS, modLayoutBest, expandModItems } from "./modbridge.js"; // §9.245, §9.247, §9.253
+import { MOD_ITEMS, MOD_PIECES, modLayoutBest, expandModItems, bridgeGroups, bridgeCenter, restyleBridge, roadBridge, crossings,
+         waterOnly, styleOf, itemOfStyle } from "./modbridge.js"; // §9.245, §9.247, §9.253, §9.255
 import { MOUNTAIN_STEPS, PEAK_STEPS, MOUNTAIN_SKINS, crestProblem, baseProblem } from "./mountains.js"; // §9.214, §9.215 (§9.237: le pelli)
 import { MEADOW_KEYS, MEADOW_LABEL, MEADOW_STEPS, MEADOW_DEFAULT, MEADOW_LIMITS, meadowTotal } from "./meadows.js"; // §9.216
 import { strokeOutlines, forestStep, TreeGrid, pointInPoly } from "./editbrush.js";
@@ -260,12 +261,15 @@ export const SKIN_LABEL = { rock: "Rock", grass: "Hills (meadow)", sand: "Dunes 
 const SKIN_TINT = { rock: 0x8e9396, grass: 0x4f8a5e, sand: 0x7ab4d2 }; // (BGR)
 export const mtnValue = (k, v) => (k === "rough" || k === "detail" ? Math.round(v * 100) + "%" : v + " px");
 
+// [§9.255] gli stili dei ponti modulari (il riquadro del ponte scelto con "Sposta")
+export const BRIDGE_STYLE_LABEL = { ponte_m1: "Wooden bridge", ponte_m2: "Stone bridge", ponte_m3: "Truss bridge" };
 export const EDITOR_TEXTS = ["Map editor", "Coming soon", "Open map", "This map could not be opened", HELP, SELECT_HINTS,
                              "Skirmish maps, as templates for a new map", "New map from {map}", "{n} selected",
                              "Click: place. Right click: stop.", "Choose an object", "S: style {i}/{n}", "Each side has one starting position.", "Red side (S: blue)", "Blue side (S: red)", "Units",
                              "Red side (S: horizontal / vertical)", "Blue side (S: horizontal / vertical)", "Left: erase. Shift + wheel: width.",
                              "Red side (S: style {i}/{n})", "Blue side (S: style {i}/{n})", // §9.203: la casa
                              "Trees removed from the river: {n}", // §9.204
+                             "Bridges added: {n}", "Bridge style", ...Object.values(BRIDGE_STYLE_LABEL), // §9.255
                              "Random style: on", "Random style: off", // §9.227
                              "Bouquet", "Particles every 100 x 100 px", ...Object.values(MEADOW_LABEL), "Choose at least one kind of particle.", // §9.216
                              "Too much grass on this map: erase some first.",
@@ -597,6 +601,13 @@ export function brushLayout(panel) {
 // per ognuna l'etichetta, lo slider (§9.237: erano "-" e "+") e il valore,
 // tre per riga
 export const FOG_LABEL = { garrison: "Archers inside", density: "Density", speed: "Speed", range: "Range", life: "Duration", count: "Clouds", every: "Every" };
+// [§9.255] il riquadro dello stile del ponte scelto (con "Sposta"), sopra il
+// riquadro dello strumento: l'etichetta e un tondo per stile, con la
+// miniatura del modulo
+export function bridgeLayout(panel) {
+  const [x1, y1] = panel, h = 70, box = [x1, y1 - 14 - h, x1 + 400, y1 - 14], cy = box[1] + h / 2;
+  return { box, label: [x1 + 32, cy], opts: MOD_ITEMS.map((item, k) => ({ item, x: x1 + 230 + k * 58, y: cy, r: 24 })) };
+}
 export function fogLayout(panel, object) {
   // ([§9.243] anche gli arcieri dentro: una sola, larga quanto due)
   const [x1, y1, x2] = panel, keys = Object.keys(EDIT_SETTINGS[object]), per = keys.length === 1 ? 1.5 : 3, gw = (x2 - x1 - 40) / per;
@@ -844,13 +855,13 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     catalog = "loading";
     const names = catalogObjects();
     assets.load([...new Set([...assets.groupsOfTier("core", "gioco"), ...groupsFor(assets, objects, names)])], BRUSH_KINDS.filter((k) => BG_NAMES[k])) // §9.185: gli sfondi delle texture
-      .then(() => { catalog = "ready"; }, (e) => { console.error(e); catalog = "no"; });
+      .then(() => { catalog = "ready"; if (scene && scene.ground) scene.ground.reset(); }, (e) => { console.error(e); catalog = "no"; }); // ([§9.255] i ponti gia' messi, cotti senza i loro sprite: da cuocere di nuovo)
   };
   const setTool = (t) => {
     if (ed.stroke || ed.ldrag || ed.erasing || ed.mdrag) return;
     if (t !== ed.tool) Object.assign(ed, { drawing: null, lsel: null, wall: null, mdraw: null, msel: null }); // §9.187; §9.194: il prolungamento delle mura; §9.214
     ed.tool = t;
-    if (t === "insert" || t === "brush") ensureCatalog();
+    if (t === "insert" || t === "brush" || t === "line" || t === "select") ensureCatalog(); // (§9.255: i ponti delle strade, e il loro stile)
   };
 
   // ---------------------------------------------------------- modifiche
@@ -922,6 +933,12 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     }
   };
   const selected = () => [...ed.sel].filter((e) => scene.instOf(e));
+  // [§9.255] la voce e, o tutto il suo ponte se e' un pezzo di un ponte modulare
+  const wholeOf = (e) => {
+    if (!e || !MOD_PIECES.has(e.object)) return [e];
+    const st = styleOf(e.object), g = bridgeGroups(scene.map.instances.filter((q) => styleOf(q.object) === st)).find((q) => q.pieces.includes(e));
+    return g ? g.pieces : [e];
+  };
   const tidySel = () => { for (const e of ed.sel) if (!scene.instOf(e)) ed.sel.delete(e); };
   // [§9.206] la nebbia di cui il riquadro mostra le impostazioni: quella
   // scelta in "Inserisci" (le nuove) o le voci di nebbia scelte con "Sposta"
@@ -938,10 +955,39 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     }
     return null;
   };
+  // [§9.255] i ponti modulari scelti con "Sposta" (senza nebbie scelte): i
+  // loro gruppi di pezzi e la casella del primo, o null
+  const bridgeTarget = () => {
+    if (ed.tool !== "select" || ed.move || ed.box || fogTarget()) return null;
+    const groups = bridgeGroups(selected());
+    return groups.length ? { groups, item: itemOfStyle(groups[0].style) } : null;
+  };
+  // [§9.255, richiesta dell'autore: "quando seleziona un ponte nell'editor
+  // l'utente deve poterne cambiare lo stile"] i ponti scelti (con le gemelle,
+  // con la simmetria) rifatti nello stile `item`, allo stesso angolo e nello
+  // stesso punto (sull'acqua senza ponti): un passo solo da annullare; restano
+  // scelti
+  const restyle = (T, item) => {
+    const pieces = T.groups.flatMap((g) => g.pieces), groups = bridgeGroups(scene.withTwins(pieces, symMode()));
+    if (groups.every((g) => itemOfStyle(g.style) === item)) return;
+    const wet = waterOnly(scene.world), keep = [], fresh = [];
+    scene.begin();
+    for (const g of groups) {
+      const L = itemOfStyle(g.style) === item ? [] : restyleBridge(g, item, wet);
+      if (!L.length) { keep.push(...g.pieces); continue; }
+      scene.remove(g.pieces);
+      scene.add(L);
+      fresh.push(...L);
+    }
+    scene.end();
+    ed.sel = new Set([...keep.filter((e) => pieces.includes(e)), ...fresh]);
+  };
   // la disposizione, col riquadro della nebbia se c'e' (il puntatore li' non tocca la mappa)
+  // ([§9.255] o con quello dello stile del ponte)
   const layoutNow = () => {
     const L = editorLayout(view.cssW, view.cssH, ed.colScroll), F = fogTarget();
     if (F) L.extra = [fogLayout(L.panel, F.object).box];
+    else if (bridgeTarget()) L.extra = [bridgeLayout(L.panel).box];
     if (ed.tool === "brush" && ed.brush.kind === "grass") L.extra = [meadowLayout(L.panel).box]; // §9.216
     return L;
   };
@@ -1198,16 +1244,45 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     }
     // [§9.204, richiesta dell'autore] il fiume finito toglie gli alberi coi
     // piedi nell'acqua (anche quelli della gemella): un passo solo da annullare
-    if (key === "rivers") {
-      scene.begin();
-      scene.addFeatures(key, list);
-      const trees = scene.treesInRivers(list);
-      if (trees.length) scene.remove(trees);
-      scene.end();
-      tidySel();
-      if (trees.length) toast(tr("Trees removed from the river: {n}", { n: trees.length }));
-    } else scene.addFeatures(key, list);
+    // ([§9.255] e i ponti dove una strada passa il fiume: nello stesso passo)
+    scene.begin();
+    scene.addFeatures(key, list);
+    const trees = key === "rivers" ? scene.treesInRivers(list) : [];
+    if (trees.length) scene.remove(trees);
+    const bridges = autoBridges(key, list);
+    scene.end();
+    tidySel();
+    if (trees.length) toast(tr("Trees removed from the river: {n}", { n: trees.length }));
+    if (bridges) toast(tr("Bridges added: {n}", { n: bridges }));
     ed.lsel = { key, e, vi: null };
+  };
+  // [§9.255, richiesta dell'autore: "quando una polilinea del sentiero e
+  // della strada attraversa un fiume o viceversa deve formarsi un ponte
+  // automaticamente. Per il sentiero di default metti quello in legno, usa
+  // quello in pietra per la strada"] Le linee nuove `list` (strade o fiumi):
+  // in ogni punto in cui una strada passa un fiume, se li' non c'e' gia' un
+  // ponte, un ponte modulare nella direzione della strada (dei suoi angoli il
+  // piu' vicino): di legno sul sentiero (kind 2), di pietra sulla strada.
+  // Quanti ponti nuovi.
+  const BRIDGE_NEAR = 180;
+  const autoBridges = (key, list) => {
+    const pairs = [];
+    if (key === "roads") for (const r of list) for (const v of scene.map.rivers || []) pairs.push([r, v]);
+    if (key === "rivers") for (const v of list) for (const r of scene.map.roads || []) pairs.push([r, v]);
+    if (!pairs.length) return 0;
+    const wet = waterOnly(scene.world), made = bridgeGroups(scene.map.instances).map(bridgeCenter);
+    let n = 0;
+    for (const [r, v] of pairs) {
+      for (const c of crossings(r.pts, v.pts)) {
+        if (made.some(([x, y]) => dhypot(x - c.x, y - c.y) < BRIDGE_NEAR)) continue;
+        const L = roadBridge(r.kind === 2 ? "ponte_m1" : "ponte_m2", c.x, c.y, c.dx, c.dy, wet);
+        if (!L.length || !L.every((q) => inMap(q.x, q.y))) continue;
+        scene.add(L);
+        made.push(bridgeCenter({ pieces: L }));
+        n++;
+      }
+    }
+    return n;
   };
   const linePick = (x, y) => {
     const tol = 10 * view.scale, lists = ["rivers", "roads"].map((key) => [key, scene.map[key] || []]);
@@ -1937,6 +2012,15 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     // [§9.206] il riquadro della nebbia (§9.237: gli slider, sopra)
     const FT = hit && hit.kind === "ui" ? fogTarget() : null;
     if (FT && inRect(mx, my, fogLayout(L.panel, FT.object).box)) return;
+    // [§9.255] il riquadro dello stile del ponte: un tondo lo sceglie
+    if (typeof ed.palHover === "string" && ed.palHover.startsWith("bstyle:")) ed.palHover = null;
+    const BT = hit && hit.kind === "ui" && !FT ? bridgeTarget() : null;
+    if (BT && inRect(mx, my, bridgeLayout(L.panel).box)) {
+      const q = bridgeLayout(L.panel).opts.find((o) => dhypot(mx - o.x, my - o.y) <= o.r + 4);
+      ed.palHover = q ? "bstyle:" + q.item : null;
+      if (input.mouseReleased[0] && q) restyle(BT, q.item);
+      return;
+    }
     // la tavolozza (Inserisci)
     ed.palHover = null;
     if (P && hit && hit.kind === "ui") {
@@ -2129,9 +2213,11 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       ed.mpick = null; // [§9.239] un clic altrove lascia la montagna
       // (con Ctrl sempre il riquadro: in un bosco ogni clic cade su un albero)
       const e = ctrl ? null : scene.pick(rx, ry, slack);
+      // ([§9.255] un pezzo di un ponte modulare: tutto il ponte)
+      const whole = wholeOf(e);
       if (e) {
-        if (shift) { if (ed.sel.has(e)) ed.sel.delete(e); else ed.sel.add(e); }
-        else if (!ed.sel.has(e)) ed.sel = new Set([e]);
+        if (shift) { if (ed.sel.has(e)) for (const q of whole) ed.sel.delete(q); else for (const q of whole) ed.sel.add(q); }
+        else if (!ed.sel.has(e)) ed.sel = new Set(whole);
         const list = ed.sel.has(e) ? selected() : [];
         // [§9.184] con la simmetria le gemelle si spostano a specchio
         const twins = scene.withTwins(list, symMode()).filter((t) => !list.includes(t));
@@ -2171,7 +2257,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
         const tw = new Set(M.twins), [tdx, tdy] = mirrorDelta(symMode(), M.dx, M.dy);
         if (M.on && (M.dx || M.dy)) scene.modify([...M.list, ...M.twins], (e) => (tw.has(e) ? { x: e.x + tdx, y: e.y + tdy } : { x: e.x + M.dx, y: e.y + M.dy }));
         else if (M.on) { scene.preview(M.list, 0, 0); scene.preview(M.twins, 0, 0); }
-        else if (!shift && ed.sel.size > 1) ed.sel = new Set([M.e]); // un clic su una scelta di piu' voci: resta quella
+        else if (!shift && ed.sel.size > 1) ed.sel = new Set(wholeOf(M.e)); // un clic su una scelta di piu' voci: resta quella (§9.255: o il suo ponte)
         ed.move = null;
       }
     }
@@ -2580,6 +2666,29 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       draw.setValign("middle");
       for (const G of FL.groups) slGroup(G, tr(FOG_LABEL[G.key]), fogValue(FT.object, G.key, FT.values[G.key]), "fog:" + G.key, L.panel);
       draw.setAlpha(1); draw.setColour(c.white);
+    }
+    // [§9.255] lo stile del ponte scelto: tre tondi con la miniatura, quello
+    // di adesso col bordo scuro
+    const BT = !FT && bridgeTarget();
+    if (BT) {
+      const B = bridgeLayout(L.panel);
+      draw.setAlpha(0.69);
+      draw.roundrectColourExt(B.box[0], B.box[1], B.box[2], B.box[3], 40, 40, c.white, c.white, false);
+      draw.setAlpha(0.75); draw.setColour(c.black); draw.setFont("GUI_1"); draw.setHalign("left"); draw.setValign("middle");
+      draw.text(B.label[0], B.label[1], tr("Bridge style"));
+      for (const q of B.opts) {
+        const on = q.item === BT.item, hov = ed.palHover === "bstyle:" + q.item;
+        if (on) { draw.setAlpha(0.9); draw.circleColour(q.x, q.y, q.r + 4, DARK, DARK, false); }
+        draw.setAlpha(on || hov ? 0.95 : 0.6);
+        draw.circleColour(q.x, q.y, q.r, c.white, c.white, false);
+        draw.setAlpha(1);
+        thumb({ object: q.item }, q.x, q.y, q.r * 1.7);
+      }
+      draw.setAlpha(1); draw.setColour(c.white);
+      if (typeof ed.palHover === "string" && ed.palHover.startsWith("bstyle:") && !ed.open && !ed.confirm && !ed.dom) {
+        const q = B.opts.find((o) => "bstyle:" + o.item === ed.palHover);
+        if (q) tooltip(q.x - q.r, q.y - q.r - 30, tr(BRIDGE_STYLE_LABEL[q.item]));
+      }
     }
     // [§9.220] il nome dell'icona della larghezza (sopra l'icona)
     if (ed.iconTip && !ed.open && !ed.confirm && !ed.dom) tooltip(ed.iconTip.x - 6, ed.iconTip.y - 40, tr(ed.iconTip.text));
@@ -3200,5 +3309,6 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
                       catalogKeys: () => CATALOG.map((k) => k.key), itemKey: (cat, i) => ITEMS[cat][i].key,
                       meadowLayout: () => meadowLayout(editorLayout(view.cssW, view.cssH, ed.colScroll).panel), // §9.216
                       // [§9.206] il riquadro della nebbia (null se non c'e')
-                      fogLayout: () => { const F = fogTarget(); return F ? fogLayout(editorLayout(view.cssW, view.cssH, ed.colScroll).panel, F.object) : null; } };
+                      fogLayout: () => { const F = fogTarget(); return F ? fogLayout(editorLayout(view.cssW, view.cssH, ed.colScroll).panel, F.object) : null; },
+                      bridgeLayout: () => (bridgeTarget() ? bridgeLayout(editorLayout(view.cssW, view.cssH, ed.colScroll).panel) : null) }; // §9.255
 }
