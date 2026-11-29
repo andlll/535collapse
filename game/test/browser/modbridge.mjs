@@ -1,9 +1,9 @@
-// [§9.245] Prova nel browser del ponte modulare: nell'editor la casella
-// "ponte modulare" (Ponti); un clic su un fiume largo 300 mette rampa, un
-// modulo e rampa, su uno largo 650 tre moduli; nella partita di prova
-// quattro soldati da una riva all'altra del fiume largo ci passano sopra
-// (dentro la parte percorribile dei moduli) e arrivano; le ringhiere di
-// destra sono a fette.
+// [§9.245, §9.249] Prova nel browser del ponte modulare: nell'editor la
+// casella "ponte modulare" (Ponti); per ognuno dei sei angoli un fiume dritto
+// di traverso al suo ponte (largo 300, 420 o 650): un clic in mezzo mette
+// rampa, moduli e rampa di quell'angolo; nella partita di prova quattro
+// soldati da una riva all'altra di ogni fiume ci passano sopra (dentro la
+// parte percorribile dei moduli) e arrivano; le ringhiere davanti sono a fette.
 // I file del gioco li serve Playwright dal disco (niente server).
 //
 //   node game/test/browser/modbridge.mjs [cartella delle foto]
@@ -68,32 +68,35 @@ await page.mouse.click((P.tabs[b].x1 + P.tabs[b].x2) / 2, (P.tabs[b].y1 + P.tabs
 const cell = await E(() => { const P = window.__editor.palette(), ed = window.__editor.ed; return P.cells.find((q) => window.__editor.itemKey(ed.cat, q.i) === "ponte_m1") || null; });
 check("la casella del ponte modulare", !!cell);
 await page.mouse.click((cell.x1 + cell.x2) / 2, (cell.y1 + cell.y2) / 2); await settle();
-// due fiumi, stretto e largo: un clic su ognuno
-await E(() => {
-  const s = window.__editor.scene;
-  s.addFeatures("rivers", [{ pts: [[1500, 300], [1900, 1300], [2300, 2300], [2600, 3400]], width: 300 },
-                           { pts: [[3700, 1800], [4100, 2800], [4500, 3800], [4800, 5000]], width: 650 },
-                           // [§9.247] quasi in orizzontale: il secondo angolo, piu' ripido
-                           { pts: [[600, 4300], [1600, 4420], [2800, 4350]], width: 420 }]);
-  window.__editor.view.zoomAt(1, 0, 0);
+// [§9.249] per ognuno dei sei angoli un fiume dritto di traverso al suo ponte
+// (l'angolo del ponte sul terreno, in gradi: dal suo modulo), largo 300, 420
+// o 650: il clic in mezzo deve scegliere quell'angolo
+const ANGLES = { ponte_m1: 136.7, ponte_m1b: 105.7, ponte_m1c: 75.1, ponte_m1d: 43.3, ponte_m1e: 14.5, ponte_m1f: 166.6 };
+const ISO = 0.62, spots = [[1000, 1100], [3000, 1100], [5000, 1100], [1000, 3800], [3000, 3800], [5000, 3800]];
+const plan = Object.entries(ANGLES).map(([st, a], k) => {
+  const r = ((a + 90) * Math.PI) / 180, [cx, cy] = spots[k], h = 650;
+  const dx = Math.cos(r) * h, dy = Math.sin(r) * h * ISO;
+  return { st, cx, cy, width: [300, 420, 650][k % 3], pts: [[Math.round(cx - dx), Math.round(cy - dy)], [Math.round(cx + dx), Math.round(cy + dy)]] };
 });
+await E((plan) => {
+  window.__editor.scene.addFeatures("rivers", plan.map((q) => ({ pts: q.pts, width: q.width })));
+  window.__editor.view.zoomAt(1, 0, 0);
+}, plan);
 const pieces = () => E(() => window.__editor.scene.map.instances.filter((e) => e.object.startsWith("ponte_m1")).map((e) => [e.object, e.x, e.y]));
-for (const [cx, cy] of [[1900, 1300], [4100, 2800], [1600, 4420]]) {
-  await E(([x, y]) => window.__editor.view.centre(x, y), [cx, cy]); await settle(200);
-  await page.mouse.click(...(await toScreen([cx, cy]))); await settle(300);
+const chosen = [];
+for (const q of plan) {
+  const before = (await pieces()).length;
+  await E(([x, y]) => window.__editor.view.centre(x, y), [q.cx, q.cy]); await settle(200);
+  await page.mouse.click(...(await toScreen([q.cx, q.cy]))); await settle(300);
+  const got = (await pieces()).slice(before);
+  chosen.push([q.st, [...new Set(got.map((p) => p[0].replace(/_[sce]$/, "")))].join(), got.length]);
 }
+check("sei fiumi, sei angoli: ognuno col suo ponte", chosen.every(([st, got, n]) => got === st && n >= 3), JSON.stringify(chosen));
 const pcs = await pieces();
-const kinds = pcs.map((p) => p[0].slice(-1)).join("");
-check("fiume stretto: rampa, un modulo, rampa; largo: tre moduli", kinds.slice(0, 8) === "ecs" + "ecccs", kinds);
-// [§9.247] sul fiume quasi orizzontale l'angolo piu' ripido (ponte_m1b), e
-// sugli altri due quello di prima
-const styles = pcs.map((p) => p[0].replace(/_[sce]$/, ""));
-check("l'angolo piu' di traverso al fiume", styles.slice(0, 8).every((x) => x === "ponte_m1") && styles.slice(8).length >= 3 && styles.slice(8).every((x) => x === "ponte_m1b"),
-      JSON.stringify(pcs.slice(8)));
-await E(() => { window.__editor.ed.pick = null; window.__editor.view.centre(4100, 2800); }); await page.mouse.move(10, 450); await settle(400);
-await page.screenshot({ path: join(SHOTS, "ponte_editor.png") });
-await E(() => { window.__editor.view.centre(1600, 4380); }); await settle(400);
-await page.screenshot({ path: join(SHOTS, "ponte_editor_2.png") });
+for (const [k, q] of plan.entries()) {
+  await E(([x, y]) => { window.__editor.ed.pick = null; window.__editor.view.centre(x, y); }, [q.cx, q.cy]); await page.mouse.move(10, 450); await settle(400);
+  await page.screenshot({ path: join(SHOTS, "ponte_editor_" + (k + 1) + ".png") });
+}
 // la partita: soldati da una riva all'altra del fiume largo, passando dal ponte
 await E(() => {
   const s = window.__editor.scene;
@@ -120,8 +123,7 @@ const game = await E((pcs) => {
     for (let k = 0; k < 4; k++) us.push(w.create("ally_warrior", Math.round(a[0] - u0[1] * (k - 1.5) * 30), Math.round(a[1] + u0[0] * (k - 1.5) * 30)).id);
     return { st, a, z, us, mods: [...w.all(st + "_c")].map((i) => G.mod.modWalk(i)), onBridge: 0, steps: 0, done: false };
   };
-  // (il ponte largo del primo angolo, e quello del secondo: l'ultimo messo)
-  const runs = [cross("ponte_m1"), cross("ponte_m1b")];
+  const runs = ["ponte_m1", "ponte_m1b", "ponte_m1c", "ponte_m1d", "ponte_m1e", "ponte_m1f"].map(cross);
   G.advance(2);
   for (const R of runs) G.commands.issue("ordine", { ids: R.us, x: Math.round(R.z[0]), y: Math.round(R.z[1]), over: false }, w._stepNo + 1, 0);
   for (let s = 0; s < 1500 && runs.some((R) => !R.done); s++) {
@@ -137,9 +139,27 @@ const game = await E((pcs) => {
   const rails = w.number("__fetta");
   return { runs: runs.map((R) => ({ st: R.st, steps: R.steps, onBridge: R.onBridge, done: R.done })), rails };
 }, pcs);
-check("nel gioco: i soldati passano i fiumi sui due ponti", game && game.runs.every((R) => R.done && R.onBridge > 20 && R.steps < 1000), JSON.stringify(game));
+check("nel gioco: i soldati passano i fiumi sui sei ponti", game && game.runs.every((R) => R.done && R.onBridge > 20 && R.steps < 1000), JSON.stringify(game));
 check("le ringhiere a fette", game && game.rails > 30);
 await page.screenshot({ path: join(SHOTS, "ponte_gioco.png") });
+// le foto nel gioco: su ogni ponte tre arcieri fermi sul modulo di mezzo (a
+// un terzo, a meta' e a due terzi della larghezza)
+if (game) {
+  for (const [k, st] of ["ponte_m1", "ponte_m1b", "ponte_m1c", "ponte_m1d", "ponte_m1e", "ponte_m1f"].entries()) {
+    await E((st) => {
+      const G = window.__game, w = G.world, cs = [...w.all(st + "_c")], C = cs[Math.floor(cs.length / 2)], q = G.mod.modWalk(C);
+      for (const a of [...w.all("ally_arciere")]) w.destroy(a);
+      const at = (f, g) => { const p = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; return p(p(q[0], q[1], g), p(q[3], q[2], g), f); };
+      const us = [[0.2, 0.3], [0.5, 0.55], [0.85, 0.7]].map(() => w.create("ally_arciere", 0, 0));
+      G.advance(3);
+      us.forEach((u, j) => { const [x, y] = at(...[[0.2, 0.3], [0.5, 0.55], [0.85, 0.7]][j]); w.setPos(u, Math.round(x), Math.round(y)); Object.assign(u, { action: 0, speed: 0, dirox: u.x, diroy: u.y }); });
+      G.advance(1);
+      G.cam.x = C.x - G.cam.w / 2 + 60; G.cam.y = C.y - 90 - G.cam.h / 2;
+    }, st);
+    await settle(500);
+    await page.screenshot({ path: join(SHOTS, "ponte_gioco_" + (k + 1) + ".png") });
+  }
+}
 check("nessun errore nella pagina", !errs.length, errs.join(" | "));
 await browser.close();
 console.log(fails ? `${fails} prove fallite` : "tutto bene");

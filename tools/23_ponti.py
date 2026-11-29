@@ -11,7 +11,7 @@ dall'origine del pezzo, l'angolo davanti a sinistra del piano: game/src/
 modbridge.js li ha copiati, insieme agli angoli del piano misurati a mano).
 
     python3 tools/23_ponti.py
-    python3 tools/23_ponti.py --dividi foglio.png cartella/   (§9.246: un foglio di disegni, uno per file)
+    python3 tools/23_ponti.py --dividi foglio.png cartella/ [distanza]   (§9.246: un foglio di disegni, uno per file)
 
 Richiede numpy (si usa a mano: i suoi risultati sono in nuovi/, la CI non
 lo esegue).
@@ -43,23 +43,51 @@ STYLES = {
         "c": ("modulo.png", (238, 195), ("modulo_ringhiera.png", (230, 36))),
         "e": ("rampa_uscita.png", (233, 110), ("rampa_uscita_ringhiera.png", (228, 35))),
     },
+    # [§9.249] gli altri quattro angoli (sei in tutto, ogni 30 gradi), dai
+    # fogli divisi; la ringhiera a parte sulla ringhiera davanti (la piu' in
+    # basso sullo schermo: quella che copre chi e' sul ponte), dove i colori
+    # tornano meglio cercando solo da quella parte (scarto medio 10-23 su
+    # 255: i disegni a parte combaciano quasi uguale anche con quella dietro)
+    "m1c": {
+        "s": ("rampa_ingresso.png", (31.5, 53), ("rampa_ingresso_ringhiera.png", (0, 34))),
+        "c": ("modulo.png", (22, 62), ("modulo_ringhiera.png", (1, 36))),
+        "e": ("rampa_uscita.png", (20, 62), ("rampa_uscita_ringhiera.png", (1, 35))),
+    },
+    "m1d": {
+        "s": ("rampa_ingresso.png", (9.5, 103), ("rampa_ingresso_ringhiera.png", (0, 97))),
+        "c": ("modulo.png", (25, 119), ("modulo_ringhiera.png", (0, 97))),
+        "e": ("rampa_uscita.png", (8, 119), ("rampa_uscita_ringhiera.png", (0, 96))),
+    },
+    "m1e": {
+        "s": ("rampa_ingresso.png", (16.5, 160.5), ("rampa_ingresso_ringhiera.png", (1, 132))),
+        "c": ("modulo.png", (6, 137), ("modulo_ringhiera.png", (1, 132))),
+        "e": ("rampa_uscita.png", (12.5, 138), ("rampa_uscita_ringhiera.png", (0, 131))),
+    },
+    "m1f": {
+        "s": ("rampa_ingresso.png", (65, 245.5), ("rampa_ingresso_ringhiera.png", (61, 132))),
+        "c": ("modulo.png", (64.5, 180.5), ("modulo_ringhiera.png", (61, 131))),
+        "e": ("rampa_uscita.png", (65, 138), ("rampa_uscita_ringhiera.png", (61, 132))),
+    },
 }
 # la cartella dei disegni di ogni stile (nuovi/ponti/<cartella>)
-DIRS = {"m1": "m1", "m1b": "m1_2"}
+DIRS = {"m1": "m1", "m1b": "m1_2", "m1c": "m1_3", "m1d": "m1_4", "m1e": "m1_5", "m1f": "m1_6"}
 
 
-def cut_rail(im, line):
+def cut_rail(im, line, pad=None, below=4):
     """La ringhiera davanti di un pezzo: i pixel marroni o scuri nella fascia
     alta 48 px sopra la retta del bordo davanti (x0, y0)-(x1, y1); solo i
     pezzi attaccati di almeno 40 px. Restituisce (immagine, scostamento)."""
     P = np.asarray(im.convert("RGBA")).astype(int)
     H, W = P.shape[:2]
-    x0, y0, x1, y1 = line
+    x0, y0, x1, y1 = [int(round(v)) for v in line]
     keep = np.zeros((H, W), bool)
+    # ([§9.249] pad: solo le colonne fra i due estremi, pad px oltre: la
+    # ringhiera sporge un po' dal bordo; senza, come per la prima rampa)
+    xa, xb = (max(0, x0 - 3), W) if pad is None else (max(0, min(x0, x1) - pad), min(W, max(x0, x1) + pad))
     for y in range(H):
-        for x in range(max(0, x0 - 3), W):
+        for x in range(xa, xb):
             yl = y0 + (y1 - y0) * (x - x0) / (x1 - x0)
-            if not (yl - 48 <= y <= yl + 4):
+            if not (yl - 48 <= y <= yl + below):
                 continue
             r, g, b, a = P[y, x]
             if a >= 30 and ((r > g + 18 and r > b + 35) or max(r, g, b) < 95):
@@ -230,8 +258,17 @@ CORNERS = {
            "e": ((-166, -95), (-31, -111), (135, -16))},
     "m1b": {"s": ((-225, -30), (-175, -192), (34, -160)), "c": ((-228, -33), (-173, -168), (44, -135)),
             "e": ((-226, -33), (-173, -80), (24, -48))},
+    # §9.249
+    "m1c": {"s": ((202.5, -27.5), (252.5, 21), (22.5, 55)), "c": ((215, -31.5), (272.5, 98.5), (45, 133.5)),
+            "e": ((210, -31.5), (257.5, 128.5), (40, 161))},
+    "m1d": {"s": ((163.3, -75), (297, -61.5), (128.5, 17.5)), "c": ((152.5, -91), (315.8, 8), (152.5, 101.5)),
+            "e": ((166, -85.5), (291.5, 45.5), (133.8, 142))},
+    "m1e": {"s": ((50, -122.5), (225, -130), (170, -22.5)), "c": ((60, -110), (293.5, -71.5), (233.5, 41)),
+            "e": ((52.5, -106), (232.5, -25), (167.5, 107.5))},
+    "m1f": {"s": ((-57.5, -130), (120, -215), (172.5, -105)), "c": ((-60, -120), (172.5, -150), (225, -42.5)),
+            "e": ((-58.5, -102.5), (119, -80), (166.5, 20))},
 }
-TRAVEL = {"m1": (161, -102), "m1b": (49, -135)}
+TRAVEL = {"m1": (161, -102), "m1b": (49, -135), "m1c": (50, 130), "m1d": (163, 99), "m1e": (233, 38), "m1f": (232, -30)}
 
 
 def fit_edge(img, origin, P0, P1, band=6, trim=0.18):
@@ -286,18 +323,23 @@ def joins(style, pieces):
 
 def main():
     if len(sys.argv) >= 2 and sys.argv[1] == "--dividi":
-        # python3 tools/23_ponti.py --dividi foglio.png cartella/
-        split_sheet(sys.argv[2], sys.argv[3])
+        # python3 tools/23_ponti.py --dividi foglio.png cartella/ [distanza]
+        # ([§9.249] la distanza: due disegni a meno di 2*distanza px restano
+        # uniti; di norma 6, piu' piccola per quelli vicini)
+        split_sheet(sys.argv[2], sys.argv[3], *( [int(sys.argv[4])] if len(sys.argv) > 4 else []))
         return
     data = {}
     for style, pieces in STYLES.items():
         got = {}
         for k, (fn, B, rail) in pieces.items():
+            B = (int(round(B[0])), int(round(B[1])))  # (§9.249: presi a mezzi pixel)
             im = Image.open(os.path.join(SRC, DIRS[style], fn)).convert("RGBA")
             name = "ponte_%s_%s" % (style, k)
             im.save(os.path.join(DST, name + ".png"))
             if rail[0] == "ritaglia":
                 r, off = cut_rail(im, rail[1])
+            elif rail[0] == "ritaglia2":  # §9.249: dal bordo davanti B-R del piano, B e R presi a mano
+                r, off = cut_rail(im, rail[1], pad=25, below=8)
             else:
                 r, off = Image.open(os.path.join(SRC, DIRS[style], rail[0])).convert("RGBA"), rail[1]
             r.save(os.path.join(DST, name + "_bala.png"))

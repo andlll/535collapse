@@ -15918,3 +15918,39 @@ base del modulo dopo".
   -102); secondo: (62, -136), era (49, -135)).
 - Prove: modbridge.mjs come prima (i soldati passano: 366 e 227 passi); le
   foto ravvicinate dei due angoli, le giunture continue.
+
+### 9.249 Le sei angolazioni del ponte modulare
+
+Richiesta dell'autore (29 novembre 2026, stessa PR, 0.2619), con quattro
+fogli: "perfetto! Ora ti do le altre quattro angolazioni cosi' per questo
+ponte dovremmo avere tutto".
+
+- I fogli divisi (§9.246; uno con la distanza 2: una ringhiera era a meno di
+  12 px dalla sua rampa), in nuovi/ponti/m1_3 ... m1_6. Gli angoli del ponte
+  sul terreno (dal modulo): 137, 106, 75, 43, 15, 167 gradi (ogni ~30):
+  m1, m1b gia' c'erano; m1c (dall'alto verso chi guarda, ripido), m1d (in giu'
+  a destra), m1e (quasi orizzontale, in giu'), m1f (quasi orizzontale, in su).
+- Per ogni pezzo: quale rampa e' l'ingresso e quale l'uscita (la rampa che
+  sale verso il modulo ha la parete di testa alta dalla sua parte), gli
+  angoli del piano presi a mano (tools/23_ponti.py CORNERS; modbridge.js),
+  la direzione (TRAVEL), le giunture calcolate (§9.248). Si va
+  dall'ingresso all'uscita; il bordo L-B e' quello da cui si parte, B-R quello
+  della ringhiera davanti (la piu' in basso sullo schermo).
+- Le ringhiere a parte dei fogli combaciano quasi uguale con le due
+  ringhiere del pezzo (scarto 10-23 su 255 da una parte e dall'altra; nei
+  fogli 9-11 anzi un po' meglio con quella dietro, e sono disegnate sopra il
+  pezzo): ognuna e' messa sulla ringhiera davanti, quella che deve coprire
+  chi e' sul ponte, dove i colori tornano meglio cercando solo li'.
+  Provato prima a ritagliarla dal pezzo (§9.245): veniva solo la trave, senza
+  i paletti (gli angoli sotto la ringhiera presi a mano sono incerti di
+  qualche px); lasciato.
+- L'ordine in cui i pezzi si cuociono nel suolo dipende dalla direzione: se
+  il ponte sale sullo schermo l'uscita e' dietro (prima l'uscita), se scende
+  e' davanti (prima l'ingresso); nei disegni la parete di testa che si vede e'
+  quella dalla parte di chi guarda, e il pezzo accanto la copre.
+- L'editor sceglie fra i sei l'angolo piu' di traverso al fiume (§9.247).
+- Prove: modbridge.mjs riscritta: sei fiumi dritti, ognuno di traverso a un
+  angolo (larghi 300, 420, 650): il clic in mezzo sceglie quell'angolo; nella
+  partita quattro soldati passano su ognuno dei sei ponti (210-307 passi).
+  Le foto nell'editor e nel gioco (con tre arcieri sul modulo di mezzo):
+  build/prova_montagne/ponte_editor_1..6.png, ponte_gioco_1..6.png.
