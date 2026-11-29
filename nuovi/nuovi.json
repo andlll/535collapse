@@ -1268,6 +1268,36 @@
       "fette": 16,
       "gruppo": "terreno"
     },
+    "ponte_m2e_s": {
+      "origin": [15, 123],
+      "gruppo": "terreno"
+    },
+    "ponte_m2e_s_bala": {
+      "origin": [12, 19],
+      "maschera": "alpha",
+      "fette": 16,
+      "gruppo": "terreno"
+    },
+    "ponte_m2e_c": {
+      "origin": [14, 106],
+      "gruppo": "terreno"
+    },
+    "ponte_m2e_c_bala": {
+      "origin": [12, 1],
+      "maschera": "alpha",
+      "fette": 16,
+      "gruppo": "terreno"
+    },
+    "ponte_m2e_e": {
+      "origin": [15, 108],
+      "gruppo": "terreno"
+    },
+    "ponte_m2e_e_bala": {
+      "origin": [14, 4],
+      "maschera": "alpha",
+      "fette": 16,
+      "gruppo": "terreno"
+    },
     "ponte_m2f_s": {
       "origin": [48, 157],
       "gruppo": "terreno"
@@ -2689,6 +2719,66 @@
       },
       "kit": false,
       "nota": "[§9.250] il muretto davanti di ponte_m2d_e, a fette: davanti a chi passa sul ponte"
+    },
+    "ponte_m2e_s": {
+      "sprite": "ponte_m2e_s",
+      "parents": [],
+      "solid": false,
+      "depth": {
+        "y": 0
+      },
+      "kit": false,
+      "nota": "[§9.251] ponte modulare, stile 2 (pietra), quinto angolo (quasi orizzontale, in giu'): la rampa d'ingresso (tools/23_ponti.py, game/src/modbridge.js); come ponte_m1_s"
+    },
+    "ponte_m2e_s_bala": {
+      "sprite": "ponte_m2e_s_bala",
+      "parents": [],
+      "solid": false,
+      "depth": {
+        "y": 0
+      },
+      "kit": false,
+      "nota": "[§9.251] il muretto davanti di ponte_m2e_s, a fette: davanti a chi passa sul ponte"
+    },
+    "ponte_m2e_c": {
+      "sprite": "ponte_m2e_c",
+      "parents": [],
+      "solid": false,
+      "depth": {
+        "y": 0
+      },
+      "kit": false,
+      "nota": "[§9.251] ponte modulare, stile 2 (pietra), quinto angolo (quasi orizzontale, in giu'): il modulo centrale (tools/23_ponti.py, game/src/modbridge.js); come ponte_m1_c"
+    },
+    "ponte_m2e_c_bala": {
+      "sprite": "ponte_m2e_c_bala",
+      "parents": [],
+      "solid": false,
+      "depth": {
+        "y": 0
+      },
+      "kit": false,
+      "nota": "[§9.251] il muretto davanti di ponte_m2e_c, a fette: davanti a chi passa sul ponte"
+    },
+    "ponte_m2e_e": {
+      "sprite": "ponte_m2e_e",
+      "parents": [],
+      "solid": false,
+      "depth": {
+        "y": 0
+      },
+      "kit": false,
+      "nota": "[§9.251] ponte modulare, stile 2 (pietra), quinto angolo (quasi orizzontale, in giu'): la rampa d'uscita (tools/23_ponti.py, game/src/modbridge.js); come ponte_m1_e"
+    },
+    "ponte_m2e_e_bala": {
+      "sprite": "ponte_m2e_e_bala",
+      "parents": [],
+      "solid": false,
+      "depth": {
+        "y": 0
+      },
+      "kit": false,
+      "nota": "[§9.251] il muretto davanti di ponte_m2e_e, a fette: davanti a chi passa sul ponte"
     },
     "ponte_m2f_s": {
       "sprite": "ponte_m2f_s",

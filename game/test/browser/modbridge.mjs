@@ -72,12 +72,13 @@ check("le caselle dei ponti modulari (legno, pietra)", !!cells.ponte_m1 && !!cel
 // [§9.249] per ognuno dei sei angoli un fiume dritto di traverso al suo ponte
 // (l'angolo del ponte sul terreno, in gradi: dal suo modulo), largo 300, 420
 // o 650: il clic in mezzo deve scegliere quell'angolo. [§9.250] Lo stile 2
-// (pietra): cinque angoli (il quinto non c'e' ancora), sulle due righe in piu'
+// (pietra): i suoi sei angoli, sulle due righe in piu' (§9.251: il quinto,
+// m2e, arrivato dopo, in fondo)
 const ANGLES = { ponte_m1: 136.7, ponte_m1b: 105.7, ponte_m1c: 75.1, ponte_m1d: 43.3, ponte_m1e: 14.5, ponte_m1f: 166.6,
-                 ponte_m2: 139.4, ponte_m2b: 107.2, ponte_m2c: 74.3, ponte_m2d: 41.9, ponte_m2f: 164.6 };
+                 ponte_m2: 139.4, ponte_m2b: 107.2, ponte_m2c: 74.3, ponte_m2d: 41.9, ponte_m2f: 164.6, ponte_m2e: 13.5 };
 const STYLES = Object.keys(ANGLES), itemOf = (st) => st.slice(0, 8);
 const ISO = 0.62, spots = [[1000, 1100], [3000, 1100], [5000, 1100], [1000, 3800], [3000, 3800], [5000, 3800],
-                           [1000, 2450], [3000, 2450], [5000, 2450], [3000, 5150], [5000, 5150]];
+                           [1000, 2450], [3000, 2450], [5000, 2450], [3000, 5150], [5000, 5150], [1600, 5150]];
 const plan = Object.entries(ANGLES).map(([st, a], k) => {
   const r = ((a + 90) * Math.PI) / 180, [cx, cy] = spots[k], h = 650;
   const dx = Math.cos(r) * h, dy = Math.sin(r) * h * ISO;
@@ -102,7 +103,7 @@ for (const q of plan) {
   const got = (await pieces()).slice(before);
   chosen.push([q.st, [...new Set(got.map((p) => p[0].replace(/_[sce]$/, "")))].join(), got.length]);
 }
-check("undici fiumi, undici angoli (due stili): ognuno col suo ponte", chosen.every(([st, got, n]) => got === st && n >= 3), JSON.stringify(chosen));
+check("dodici fiumi, dodici angoli (due stili): ognuno col suo ponte", chosen.every(([st, got, n]) => got === st && n >= 3), JSON.stringify(chosen));
 const pcs = await pieces();
 for (const [k, q] of plan.entries()) {
   await E(([x, y]) => { window.__editor.ed.pick = null; window.__editor.view.centre(x, y); }, [q.cx, q.cy]); await page.mouse.move(10, 450); await settle(400);
@@ -150,7 +151,7 @@ const game = await E(([pcs, STYLES]) => {
   const rails = w.number("__fetta");
   return { runs: runs.map((R) => ({ st: R.st, steps: R.steps, onBridge: R.onBridge, done: R.done })), rails };
 }, [pcs, STYLES]).catch((e) => { errs.push(String(e)); return null; });
-check("nel gioco: i soldati passano i fiumi sugli undici ponti", game && game.runs.every((R) => R.done && R.onBridge > 20 && R.steps < 1000), JSON.stringify(game));
+check("nel gioco: i soldati passano i fiumi sui dodici ponti", game && game.runs.every((R) => R.done && R.onBridge > 20 && R.steps < 1000), JSON.stringify(game));
 check("le ringhiere a fette", game && game.rails > 30);
 await page.screenshot({ path: join(SHOTS, "ponte_gioco.png") });
 // le foto nel gioco: su ogni ponte tre arcieri fermi sul modulo di mezzo (a

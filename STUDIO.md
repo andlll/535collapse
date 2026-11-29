@@ -15995,3 +15995,25 @@ m1e).
   il suo angolo del suo stile, e nella partita i quattro soldati passano su
   tutti e undici. Le foto: build/prova_montagne/ponte_editor_1..11.png,
   ponte_gioco_1..11.png (7-11: la pietra).
+
+### 9.251 Il quinto angolo del ponte di pietra e il sesto ripulito
+
+Richiesta dell'autore (29 novembre 2026, stessa PR, 0.2619), con due fogli:
+"ti giro l'angolo mancante, piu' l'altro orizzontale (m2f) che dagli
+screenshot vedo dei refusi rimasti, le posizioni sono le stesse per cui in
+quel caso ti basta sostituire pixel per pixel".
+
+- m2f: il foglio nuovo diviso coi riquadri di prima: uguali per i muretti e
+  la rampa d'uscita, nella rampa d'ingresso tolta una macchia, nel modulo
+  l'ombra a destra (il riquadro e' piu' stretto da quella parte: l'angolo in
+  alto a sinistra e' lo stesso, quindi gli angoli del piano restano quelli).
+  Cambiano di poco la sagoma (cells) e le giunture (meno di 0,3 px).
+- m2e (quasi orizzontale, in giu', come m1e): in nuovi/ponti/m2_5, misurato
+  come gli altri (§9.250); il modulo con l'arco, l'ingresso coi muretti che
+  salgono verso il modulo, l'uscita col pianerottolo dalla parte alta; il
+  muretto a parte di ogni pezzo su quello in basso. Composto con tre moduli:
+  niente fessure.
+- Prove: modbridge.mjs con dodici fiumi (m2e in fondo, sulla riga di sotto):
+  ognuno sceglie il suo angolo, i soldati passano su tutti (m2e in 214
+  passi). Le foto: build/prova_montagne/ponte_editor_12.png,
+  ponte_gioco_12.png (m2e), ..._11.png (m2f).
