@@ -68,9 +68,40 @@ STYLES = {
         "c": ("modulo.png", (64.5, 180.5), ("modulo_ringhiera.png", (61, 131))),
         "e": ("rampa_uscita.png", (65, 138), ("rampa_uscita_ringhiera.png", (61, 132))),
     },
+    # [§9.250] il secondo stile (pietra: muretti al posto delle ringhiere,
+    # piano piu' stretto, moduli corti), cinque angoli su sei (manca il
+    # quinto, quasi orizzontale in giu'); il muretto davanti a parte. Gli
+    # angoli del piano presi al piede del muretto dietro e sulla linea dietro
+    # della cima di quello davanti (fin dove il piano si vede)
+    "m2": {
+        "s": ("rampa_ingresso.png", (127, 165), ("rampa_ingresso_ringhiera.png", (134, 76))),
+        "c": ("modulo.png", (122, 117), ("modulo_ringhiera.png", (134, 77))),
+        "e": ("rampa_uscita.png", (120, 100), ("rampa_uscita_ringhiera.png", (132, 76))),
+    },
+    "m2b": {
+        "s": ("rampa_ingresso.png", (183, 138), ("rampa_ingresso_ringhiera.png", (181, 28))),
+        "c": ("modulo.png", (186, 89), ("modulo_ringhiera.png", (182, 27))),
+        "e": ("rampa_uscita.png", (186, 80), ("rampa_uscita_ringhiera.png", (185, 27))),
+    },
+    "m2c": {
+        "s": ("rampa_ingresso.png", (29, 45), ("rampa_ingresso_ringhiera.png", (3, 29))),
+        "c": ("modulo.png", (20, 47), ("modulo_ringhiera.png", (4, 29))),
+        "e": ("rampa_uscita.png", (22, 44), ("rampa_uscita_ringhiera.png", (8, 28))),
+    },
+    "m2d": {
+        "s": ("rampa_ingresso.png", (32, 82), ("rampa_ingresso_ringhiera.png", (3, 76))),
+        "c": ("modulo.png", (26, 86), ("modulo_ringhiera.png", (4, 76))),
+        "e": ("rampa_uscita.png", (27, 87), ("rampa_uscita_ringhiera.png", (2, 76))),
+    },
+    "m2f": {
+        "s": ("rampa_ingresso.png", (48, 157), ("rampa_ingresso_ringhiera.png", (48, 105))),
+        "c": ("modulo.png", (47, 119), ("modulo_ringhiera.png", (47, 104))),
+        "e": ("rampa_uscita.png", (47, 113), ("rampa_uscita_ringhiera.png", (48, 104))),
+    },
 }
 # la cartella dei disegni di ogni stile (nuovi/ponti/<cartella>)
-DIRS = {"m1": "m1", "m1b": "m1_2", "m1c": "m1_3", "m1d": "m1_4", "m1e": "m1_5", "m1f": "m1_6"}
+DIRS = {"m1": "m1", "m1b": "m1_2", "m1c": "m1_3", "m1d": "m1_4", "m1e": "m1_5", "m1f": "m1_6",
+        "m2": "m2", "m2b": "m2_2", "m2c": "m2_3", "m2d": "m2_4", "m2f": "m2_6"}
 
 
 def cut_rail(im, line, pad=None, below=4):
@@ -267,8 +298,20 @@ CORNERS = {
             "e": ((52.5, -106), (232.5, -25), (167.5, 107.5))},
     "m1f": {"s": ((-57.5, -130), (120, -215), (172.5, -105)), "c": ((-60, -120), (172.5, -150), (225, -42.5)),
             "e": ((-58.5, -102.5), (119, -80), (166.5, 20))},
+    # §9.250
+    "m2": {"s": ((-118, -68), (-41, -145), (74, -76)), "c": ((-112, -65), (-59, -97), (55, -31)),
+           "e": ((-118, -69), (-29, -79), (85, -11))},
+    "m2b": {"s": ((-173, -26), (-145, -120), (24, -93)), "c": ((-173, -27), (-156, -70), (17, -42)),
+            "e": ((-174, -28), (-146, -62), (22, -35))},
+    "m2c": {"s": ((157, -25), (192, 8), (33, 31)), "c": ((168, -27), (187, 16), (15, 43)),
+            "e": ((173, -27), (193, 66), (25, 92))},
+    "m2d": {"s": ((109, -62), (190, -50), (82, 14)), "c": ((114, -66), (166, -34), (52, 31)),
+            "e": ((116, -69), (193, 10), (76, 77))},
+    "m2f": {"s": ((-41, -89), (65, -136), (103, -49)), "c": ((-39, -85), (36, -94), (72, -13)),
+            "e": ((-39, -88), (66, -69), (103, 12))},
 }
-TRAVEL = {"m1": (161, -102), "m1b": (49, -135), "m1c": (50, 130), "m1d": (163, 99), "m1e": (233, 38), "m1f": (232, -30)}
+TRAVEL = {"m1": (161, -102), "m1b": (49, -135), "m1c": (50, 130), "m1d": (163, 99), "m1e": (233, 38), "m1f": (232, -30),
+          "m2": (53, -32), "m2b": (17, -43), "m2c": (19, 43), "m2d": (52, 32), "m2f": (75, -9)}
 
 
 def fit_edge(img, origin, P0, P1, band=6, trim=0.18):

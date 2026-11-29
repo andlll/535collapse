@@ -15954,3 +15954,44 @@ ponte dovremmo avere tutto".
   partita quattro soldati passano su ognuno dei sei ponti (210-307 passi).
   Le foto nell'editor e nel gioco (con tre arcieri sul modulo di mezzo):
   build/prova_montagne/ponte_editor_1..6.png, ponte_gioco_1..6.png.
+
+### 9.250 Il secondo stile del ponte modulare (pietra)
+
+Richiesta dell'autore (29 novembre 2026, stessa PR, 0.2619), con i fogli
+del secondo stile: "apri la pr. ora ti do sei spritesheet di un secondo
+stile di ponte, implementalo allo stesso modo". Dei sei fogli ne sono
+arrivati cinque: manca il quinto angolo (quasi orizzontale, in giu', come
+m1e).
+
+- Lo stile 2 e' di pietra: muretti al posto delle ringhiere, il piano piu'
+  stretto (circa 160 px sul terreno invece di 225), moduli corti (70-80 px
+  sul terreno: tre volte meno di quelli di legno), sotto i moduli gli archi.
+  I fogli divisi (§9.246) in nuovi/ponti/m2, m2_2, m2_3, m2_4, m2_6 (la
+  cartella del quinto resta libera), coi nomi di quelli di legno; gli
+  sprite ponte_m2{,b,c,d,f}_{s,c,e}[_bala]; la casella dell'editor
+  ponte_m2 (Ponti), accanto a ponte_m1: l'editor sceglie fra i cinque
+  angoli quello piu' di traverso al fiume (§9.247).
+- Per ogni foglio: il modulo (quello con l'arco, la faccia di testa a
+  tutta altezza), l'ingresso e l'uscita (i muretti salgono verso il modulo;
+  la rampa ha una faccia di testa solo dalla parte alta e dalla parte di chi
+  guarda), il muretto a parte di ogni pezzo messo su quello davanti (la
+  ricerca sui due muretti trova entrambi; si prende quello dalla parte della
+  larghezza verso chi guarda).
+- Gli angoli del piano: presi con l'aiuto delle linee nere lette colonna per
+  colonna (le rette del bordo di partenza, di arrivo e dei muretti, poi le
+  intersezioni). Diversamente dal legno, sono gia' sul bordo della parte
+  percorribile: al piede del muretto dietro e sulla linea dietro della cima
+  di quello davanti (oltre, il piano non si vede). modbridge.js: lo stile
+  dice da dove a dove della larghezza si cammina (edge: STONE = 5%-95%;
+  senza, quello del legno, 12%-82%). Le rampe hanno in cima un pianerottolo
+  (due linee nere): il bordo d'attacco e' quella piu' fuori.
+- Le giunture calcolate come per il legno (§9.248: il bordo d'attacco sul
+  bordo d'uscita, il muretto davanti sulla retta di quello del pezzo prima);
+  composti a mano tre moduli per angolo: niente fessure, i muretti in fila.
+- I moduli corti: per un fiume largo 650 ne servono una decina; il tetto
+  passa da 14 a 30 moduli (MAX_MODULES).
+- Prove: modbridge.mjs con le due caselle e undici fiumi (sei per il legno,
+  cinque per la pietra, sulle due righe in piu' della mappa): ognuno sceglie
+  il suo angolo del suo stile, e nella partita i quattro soldati passano su
+  tutti e undici. Le foto: build/prova_montagne/ponte_editor_1..11.png,
+  ponte_gioco_1..11.png (7-11: la pietra).
