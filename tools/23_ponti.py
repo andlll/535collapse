@@ -216,6 +216,74 @@ def split_sheet(path, out_dir, gap=6, min_px=200):
         print(name, "riquadro", box, "misure", crop.shape[1], "x", crop.shape[0])
 
 
+# [§9.248] Gli attacchi fra i pezzi (modbridge.js joins): di quanto si sposta
+# l'origine dal pezzo a quello dopo. Due vincoli insieme: il bordo
+# d'attacco del piano del pezzo dopo (L-B: la linea nera, ritrovata vicino
+# agli angoli presi a mano) sul bordo d'uscita (T-R) di quello prima, e la
+# ringhiera di destra (il bordo in alto della trave) sulla stessa retta.
+# Coi soli angoli presi a mano le ringhiere facevano uno scalino; coi soli
+# estremi delle ringhiere (piu' lunghe del piano) restava una fessura fra i
+# piani. CORNERS: gli angoli L, T, R presi a mano (B e' l'origine); TRAVEL: la
+# direzione del ponte, all'incirca.
+CORNERS = {
+    "m1": {"s": ((-163, -96), (-32, -226), (131, -130)), "c": ((-163, -95), (-2, -197), (161, -102)),
+           "e": ((-166, -95), (-31, -111), (135, -16))},
+    "m1b": {"s": ((-225, -30), (-175, -192), (34, -160)), "c": ((-228, -33), (-173, -168), (44, -135)),
+            "e": ((-226, -33), (-173, -80), (24, -48))},
+}
+TRAVEL = {"m1": (161, -102), "m1b": (49, -135)}
+
+
+def fit_edge(img, origin, P0, P1, band=6, trim=0.18):
+    """la linea nera del bordo da P0 a P1 (locali): punto e direzione (PCA dei pixel scuri vicini)"""
+    im=np.asarray(img.convert('RGBA')).astype(int); ox,oy=origin
+    ys,xs=np.nonzero((im[:,:,3]>200)&(im[:,:,:3].max(axis=2)<80))
+    X=xs-ox; Y=ys-oy
+    P0=np.array(P0,float); P1=np.array(P1,float); d=P1-P0; L=np.hypot(*d); d/=L; n=np.array([-d[1],d[0]])
+    t=(X-P0[0])*d[0]+(Y-P0[1])*d[1]; s=(X-P0[0])*n[0]+(Y-P0[1])*n[1]
+    m=(t>trim*L)&(t<(1-trim)*L)&(np.abs(s)<band)
+    pts=np.vstack([X[m],Y[m]]).T.astype(float)
+    for _ in range(3):
+        c=pts.mean(0); u,sv,vt=np.linalg.svd(pts-c); dd=vt[0]; nn=np.array([-dd[1],dd[0]])
+        r=(pts-c)@nn; pts=pts[np.abs(r)<2.0]
+    return c, dd, len(pts)
+def rail_line(rail, bala_origin, dv):
+    """la retta del bordo in alto della trave della ringhiera di destra: punto e direzione"""
+    a=np.asarray(rail.convert('RGBA'))[:,:,3]>60
+    ys,xs=np.nonzero(a); bx,by=bala_origin; X=xs-bx; Y=ys-by
+    d=np.array(dv,float); d/=np.hypot(*d); n=np.array([d[1],-d[0]])
+    if n[1]>0: n=-n
+    t=X*d[0]+Y*d[1]; s=X*n[0]+Y*n[1]
+    bins={}
+    for ti,si in zip(np.round(t/2).astype(int), s): bins[ti]=max(bins.get(ti,-1e9),si)
+    T=np.array(sorted(bins))*2.0; S=np.array([bins[k] for k in sorted(bins)]); keep=np.ones(len(T),bool)
+    for _ in range(4):
+        coef=np.polyfit(T[keep],S[keep],1); keep=np.abs(S-np.polyval(coef,T))<2.5
+    p=lambda tt: tt*d+np.polyval(coef,tt)*n
+    a_,b_=p(T[keep].min()),p(T[keep].max()); dd=(b_-a_)/np.hypot(*(b_-a_))
+    return a_, dd
+def solve(A_edge, B_edge, A_rail, B_rail):
+    """j (origine di B - origine di A): il bordo d'attacco di B sul bordo di uscita di A, la ringhiera di B sulla retta di quella di A"""
+    (pa,wa),(pb,wb)=A_edge,B_edge; (ra,da),(rb,db)=A_rail,B_rail
+    na=np.array([-wa[1],wa[0]]); nr=np.array([-da[1],da[0]])
+    # na.(pb+j-pa)=0 ; nr.(rb+j-ra)=0
+    M=np.vstack([na,nr]); rhs=np.array([na@(pa-pb), nr@(ra-rb)])
+    return np.linalg.solve(M,rhs)
+
+
+def joins(style, pieces):
+    """pieces: k -> (immagine, origine, ringhiera, origine della ringhiera)"""
+    E = {}
+    for k, (img, origin, rail, borigin) in pieces.items():
+        L, T, R = CORNERS[style][k]
+        E[k] = {"LB": fit_edge(img, origin, L, (0, 0))[:2], "TR": fit_edge(img, origin, T, R)[:2],
+                "rail": rail_line(rail, borigin, TRAVEL[style])}
+    j = {"sc": solve(E["s"]["TR"], E["c"]["LB"], E["s"]["rail"], E["c"]["rail"]),
+         "cc": solve(E["c"]["TR"], E["c"]["LB"], E["c"]["rail"], E["c"]["rail"]),
+         "ce": solve(E["c"]["TR"], E["e"]["LB"], E["c"]["rail"], E["e"]["rail"])}
+    return {k: [round(float(x), 1) for x in v] for k, v in j.items()}
+
+
 def main():
     if len(sys.argv) >= 2 and sys.argv[1] == "--dividi":
         # python3 tools/23_ponti.py --dividi foglio.png cartella/
@@ -223,6 +291,7 @@ def main():
         return
     data = {}
     for style, pieces in STYLES.items():
+        got = {}
         for k, (fn, B, rail) in pieces.items():
             im = Image.open(os.path.join(SRC, DIRS[style], fn)).convert("RGBA")
             name = "ponte_%s_%s" % (style, k)
@@ -232,8 +301,10 @@ def main():
             else:
                 r, off = Image.open(os.path.join(SRC, DIRS[style], rail[0])).convert("RGBA"), rail[1]
             r.save(os.path.join(DST, name + "_bala.png"))
+            got[k] = (im, B, r, (B[0] - off[0], B[1] - off[1]))
             data[name] = {"size": list(im.size), "origin": list(B), "bala_origin": [B[0] - off[0], B[1] - off[1]],
                           "hull": hull(im, B), "cells": cells(im, B)}
+        data["joins_" + style] = joins(style, got)
     json.dump(data, sys.stdout, indent=1)
     print()
 

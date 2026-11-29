@@ -15892,3 +15892,29 @@ mandami gli screenshot" (il secondo angolo, dai pezzi divisi in §9.246).
 - Prove: modbridge.mjs (in piu': su un fiume quasi orizzontale il secondo
   angolo, sugli altri due il primo; quattro soldati passano su ognuno dei
   due ponti: 366 e 225 passi).
+
+### 9.248 Le giunture del ponte modulare
+
+Segnalazione dell'autore (29 novembre 2026, stessa PR, 0.2619), con lo
+screenshot segnato: "non e' allineato benissimo, se vedi ci sono dei gap tra
+un modulo e l'altro, secondo me hai abbinato il top di una ringhiera con la
+base del modulo dopo".
+
+- Un pezzo si attaccava al precedente facendo coincidere i punti di mezzo dei
+  bordi del piano, presi dagli angoli misurati a mano: il piano tornava, ma
+  le ringhiere no (uno scalino di qualche px a ogni giuntura, a destra e a
+  sinistra): sono sulla stessa retta solo se l'attacco e' esatto. Attaccando
+  invece gli estremi delle ringhiere (le travi di destra) le ringhiere
+  tornavano, ma fra i piani restava una striscia della parete del pezzo
+  dietro: le ringhiere sono disegnate ~18 px piu' lunghe del piano.
+- Ora l'attacco (modbridge.js joins, di quanto si sposta l'origine da un
+  pezzo al seguente) viene da due vincoli insieme, misurati sui pixel
+  (tools/23_ponti.py joins): il bordo d'attacco del piano del pezzo dopo
+  (L-B: la linea nera, ritrovata vicino agli angoli presi a mano) sul bordo
+  d'uscita (T-R) di quello prima, e la ringhiera di destra (il bordo in alto
+  della trave) sulla stessa retta. Le ringhiere si sovrappongono dove
+  sporgono; la ringhiera di sinistra torna da se'. Cambiato di 10-20 px
+  rispetto a prima (primo angolo: il modulo avanza di (171, -100), era (161,
+  -102); secondo: (62, -136), era (49, -135)).
+- Prove: modbridge.mjs come prima (i soldati passano: 366 e 227 passi); le
+  foto ravvicinate dei due angoli, le giunture continue.

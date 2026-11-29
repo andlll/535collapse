@@ -19,7 +19,9 @@
 // I numeri dei pezzi: px dall'origine dello sprite, l'angolo davanti a
 // sinistra del piano (B); L, T, R gli altri angoli (L dietro a sinistra, T
 // dietro a destra, R davanti a destra: la ringhiera di dietro va da L a T,
-// quella davanti da B a R). Gli angoli misurati a mano sui disegni; cells
+// quella davanti da B a R). Gli angoli misurati a mano sui disegni (per la
+// parte percorribile; [§9.248] gli attacchi fra i pezzi, joins, dalle linee
+// nere e dalle ringhiere: tools/23_ponti.py); cells
 // (la sagoma del disegno a celle di 8 px, per riga: [riga, da, a, ...]) da
 // tools/23_ponti.py.
 import { dhypot } from "./dmath.js"; // §9.152
@@ -29,6 +31,7 @@ const P = (L, T, R, cells, ends) => ({ L, T, R, B: [0, 0], cells, ends });
 export const MOD_STYLES = {
   m1: {
     item: "ponte_m1",
+    joins: { sc: [136.8, -135.0], cc: [171.2, -100.2], ce: [174.4, -97.0] }, // §9.248
     s: { obj: "ponte_m1_s", ...P([-163, -96], [-32, -226], [131, -130],
       [[-32,-5,-3],[-31,-6,-4],[-30,-7,-3],[-29,-8,-3],[-28,-9,-1],[-27,-10,0],[-26,-11,2],[-25,-12,4],[-24,-13,6],[-23,-14,7],[-22,-15,9],[-21,-16,11],[-20,-17,13,16,18],[-19,-18,14,15,17],[-18,-19,17],[-17,-20,18],[-16,-22,18],[-15,-22,18],[-14,-21,17],[-13,-21,17],[-12,-21,17],[-11,-19,17],[-10,-17,18],[-9,-16,17],[-8,-14,15],[-7,-12,13],[-6,-10,11],[-5,-9,10],[-4,-7,7],[-3,-6,6],[-2,-4,4],[-1,-2,2],[0,-1,1]], "LB") },
     c: { obj: "ponte_m1_c", ...P([-163, -95], [-2, -197], [161, -102],
@@ -40,6 +43,7 @@ export const MOD_STYLES = {
   // diviso, §9.246): stessi pezzi, stesse regole
   m1b: {
     item: "ponte_m1",
+    joins: { sc: [51.1, -160.7], cc: [61.6, -136.3], ce: [58.3, -134.3] }, // §9.248
     s: { obj: "ponte_m1b_s", ...P([-225, -30], [-175, -192], [34, -160],
       [[-28,-23,-22],[-27,-23,-22],[-26,-24,-22],[-25,-24,-22],[-24,-24,-16],[-23,-25,-10,5,7],[-22,-25,-3,5,7],[-21,-25,4,5,7],[-20,-25,7],[-19,-26,7],[-18,-26,7],[-17,-26,7],[-16,-27,7],[-15,-27,10],[-14,-27,9],[-13,-27,9],[-12,-28,8],[-11,-28,8],[-10,-28,7],[-9,-29,6],[-8,-29,6],[-7,-30,5],[-6,-29,5],[-5,-29,4],[-4,-28,3],[-3,-22,3],[-2,-16,2],[-1,-10,2],[0,-4,1]], "LB") },
     c: { obj: "ponte_m1b_c", ...P([-228, -33], [-173, -168], [44, -135],
@@ -149,8 +153,14 @@ const MARGIN = 30, MAX_MODULES = 14, STEP = 6, SPAN = 2400;
 const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 export function modLayout(style, x, y, wet) {
   const S = MOD_STYLES[style], s = S.s, c = S.c, e = S.e;
-  const join = (A, B) => sub(mid(A.T, A.R), mid(B.L, B.B)); // dall'origine di A a quella di B
-  const jSC = join(s, c), jCC = join(c, c), jCE = join(c, e);
+  // [§9.248, segnalazione dell'autore: "ci sono dei gap tra un modulo e
+  // l'altro"] di quanto si sposta l'origine da un pezzo al seguente: non dai
+  // punti di mezzo dei bordi del piano (gli angoli presi a mano: le ringhiere
+  // facevano uno scalino), ma da tools/23_ponti.py, coi due vincoli insieme:
+  // il bordo d'attacco del piano (L-B, la linea nera) sul bordo d'uscita (T-R)
+  // del pezzo prima, la ringhiera di destra sulla stessa retta di quella del
+  // pezzo prima (le ringhiere sono piu' lunghe del piano: si sovrappongono)
+  const jSC = S.joins.sc, jCC = S.joins.cc, jCE = S.joins.ce;
   const sLow = mid(s.L, s.B), eLow = mid(e.T, e.R);
   const tv = unit(jCC), wv = sub(c.B, c.L);
   // da piede a piede, con n moduli
