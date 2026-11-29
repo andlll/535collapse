@@ -36,7 +36,16 @@ STYLES = {
         "c": ("modulo.png", (175, 222), ("modulo_ringhiera.png", (168, 96))),
         "e": ("rampa_uscita.png", (173, 143), ("rampa_uscita_ringhiera.png", (167, 96))),
     },
+    # [§9.247] il secondo angolo (30 gradi piu' ripido), dal foglio diviso
+    # (§9.246); le tre ringhiere disegnate a parte
+    "m1b": {
+        "s": ("rampa_ingresso.png", (233, 222), ("rampa_ingresso_ringhiera.png", (228, 35))),
+        "c": ("modulo.png", (238, 195), ("modulo_ringhiera.png", (230, 36))),
+        "e": ("rampa_uscita.png", (233, 110), ("rampa_uscita_ringhiera.png", (228, 35))),
+    },
 }
+# la cartella dei disegni di ogni stile (nuovi/ponti/<cartella>)
+DIRS = {"m1": "m1", "m1b": "m1_2"}
 
 
 def cut_rail(im, line):
@@ -215,13 +224,13 @@ def main():
     data = {}
     for style, pieces in STYLES.items():
         for k, (fn, B, rail) in pieces.items():
-            im = Image.open(os.path.join(SRC, style, fn)).convert("RGBA")
+            im = Image.open(os.path.join(SRC, DIRS[style], fn)).convert("RGBA")
             name = "ponte_%s_%s" % (style, k)
             im.save(os.path.join(DST, name + ".png"))
             if rail[0] == "ritaglia":
                 r, off = cut_rail(im, rail[1])
             else:
-                r, off = Image.open(os.path.join(SRC, style, rail[0])).convert("RGBA"), rail[1]
+                r, off = Image.open(os.path.join(SRC, DIRS[style], rail[0])).convert("RGBA"), rail[1]
             r.save(os.path.join(DST, name + "_bala.png"))
             data[name] = {"size": list(im.size), "origin": list(B), "bala_origin": [B[0] - off[0], B[1] - off[1]],
                           "hull": hull(im, B), "cells": cells(im, B)}

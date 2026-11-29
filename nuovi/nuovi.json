@@ -998,6 +998,36 @@
       "fette": 16,
       "gruppo": "terreno"
     },
+    "ponte_m1b_s": {
+      "origin": [233, 222],
+      "gruppo": "terreno"
+    },
+    "ponte_m1b_s_bala": {
+      "origin": [5, 187],
+      "maschera": "alpha",
+      "fette": 16,
+      "gruppo": "terreno"
+    },
+    "ponte_m1b_c": {
+      "origin": [238, 195],
+      "gruppo": "terreno"
+    },
+    "ponte_m1b_c_bala": {
+      "origin": [8, 159],
+      "maschera": "alpha",
+      "fette": 16,
+      "gruppo": "terreno"
+    },
+    "ponte_m1b_e": {
+      "origin": [233, 110],
+      "gruppo": "terreno"
+    },
+    "ponte_m1b_e_bala": {
+      "origin": [5, 75],
+      "maschera": "alpha",
+      "fette": 16,
+      "gruppo": "terreno"
+    },
     "ponte_dx2_trasp": {
       "origin": [
         193,
@@ -1849,6 +1879,66 @@
       },
       "kit": false,
       "nota": "[§9.245] la ringhiera di destra di ponte_m1_e, a fette: davanti a chi passa sul ponte"
+    },
+    "ponte_m1b_s": {
+      "sprite": "ponte_m1b_s",
+      "parents": [],
+      "solid": false,
+      "depth": {
+        "y": 0
+      },
+      "kit": false,
+      "nota": "[§9.247] ponte modulare, stile 1, secondo angolo (30 gradi piu' ripido): la rampa d'ingresso (tools/23_ponti.py, game/src/modbridge.js); come ponte_m1_s"
+    },
+    "ponte_m1b_s_bala": {
+      "sprite": "ponte_m1b_s_bala",
+      "parents": [],
+      "solid": false,
+      "depth": {
+        "y": 0
+      },
+      "kit": false,
+      "nota": "[§9.247] la ringhiera di destra di ponte_m1b_s, a fette: davanti a chi passa sul ponte"
+    },
+    "ponte_m1b_c": {
+      "sprite": "ponte_m1b_c",
+      "parents": [],
+      "solid": false,
+      "depth": {
+        "y": 0
+      },
+      "kit": false,
+      "nota": "[§9.247] ponte modulare, stile 1, secondo angolo (30 gradi piu' ripido): il modulo centrale (tools/23_ponti.py, game/src/modbridge.js); come ponte_m1_c"
+    },
+    "ponte_m1b_c_bala": {
+      "sprite": "ponte_m1b_c_bala",
+      "parents": [],
+      "solid": false,
+      "depth": {
+        "y": 0
+      },
+      "kit": false,
+      "nota": "[§9.247] la ringhiera di destra di ponte_m1b_c, a fette: davanti a chi passa sul ponte"
+    },
+    "ponte_m1b_e": {
+      "sprite": "ponte_m1b_e",
+      "parents": [],
+      "solid": false,
+      "depth": {
+        "y": 0
+      },
+      "kit": false,
+      "nota": "[§9.247] ponte modulare, stile 1, secondo angolo (30 gradi piu' ripido): la rampa d'uscita (tools/23_ponti.py, game/src/modbridge.js); come ponte_m1_e"
+    },
+    "ponte_m1b_e_bala": {
+      "sprite": "ponte_m1b_e_bala",
+      "parents": [],
+      "solid": false,
+      "depth": {
+        "y": 0
+      },
+      "kit": false,
+      "nota": "[§9.247] la ringhiera di destra di ponte_m1b_e, a fette: davanti a chi passa sul ponte"
     },
     "ponte_m1": {
       "sprite": "ponte_m1_c",

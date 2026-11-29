@@ -15871,3 +15871,24 @@ una dall'altra? mi risparmi un sacco di lavoro".
   tre le ringhiere. In nuovi/ponti/m1_2/ (col foglio), per il prossimo passo:
   gli angoli dei piani, i pezzi nel gioco, l'editor che sceglie l'angolo piu'
   di traverso al fiume.
+
+### 9.247 Il secondo angolo del ponte modulare
+
+Richiesta dell'autore (29 novembre 2026, stessa PR, 0.2619): "si' procedi,
+mandami gli screenshot" (il secondo angolo, dai pezzi divisi in §9.246).
+
+- I pezzi (nuovi/ponti/m1_2 -> nuovi/sprites/ponte_m1b_*): gli angoli dei
+  piani misurati a mano (modbridge.js MOD_STYLES.m1b); il modulo avanza di
+  (49, -135) px sullo schermo, cioe' sul terreno 77 gradi contro i 45 del
+  primo angolo (32 gradi di piu': i "30" dell'autore). Le tre ringhiere di
+  destra disegnate a parte, messe sul pezzo cercando lo scostamento coi
+  colori piu' simili nella meta' destra (nella meta' sinistra combaciavano
+  anche con la ringhiera di dietro): scarto medio 15-17 su 255.
+- Una casella per stile ("ponte modulare"), piu' angoli: al clic si prova
+  ogni angolo (modLayoutBest) e si tiene quello che passa il fiume nel
+  tratto d'acqua piu' corto, misurato sul terreno (sullo schermo la
+  verticale e' schiacciata: un tratto ripido sembrerebbe piu' corto), cioe'
+  il piu' di traverso alla corrente; a pari tratto, meno moduli.
+- Prove: modbridge.mjs (in piu': su un fiume quasi orizzontale il secondo
+  angolo, sugli altri due il primo; quattro soldati passano su ognuno dei
+  due ponti: 366 e 225 passi).

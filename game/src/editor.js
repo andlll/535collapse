@@ -81,7 +81,7 @@ import { EditScene, CATALOG, START, STARTS, SYSTEM, groupsFor, tightBounds, pale
          FOG_OBJECTS, fogLook, FOG_SPAN } from "./editmap.js";
 import { saveMap, listMaps, loadMap, deleteMap, openMapFile, makeCover, saveMapAs, writeMapFile, putService, takeService } from "./mapstore.js";
 import { ISO, riverGeometry, riverCells, riverIn } from "./rivers.js";
-import { MOD_STYLES, modLayout } from "./modbridge.js"; // §9.245
+import { MOD_ITEMS, modLayoutBest } from "./modbridge.js"; // §9.245, §9.247
 import { MOUNTAIN_STEPS, PEAK_STEPS, MOUNTAIN_SKINS, crestProblem, baseProblem } from "./mountains.js"; // §9.214, §9.215 (§9.237: le pelli)
 import { MEADOW_KEYS, MEADOW_LABEL, MEADOW_STEPS, MEADOW_DEFAULT, MEADOW_LIMITS, meadowTotal } from "./meadows.js"; // §9.216
 import { strokeOutlines, forestStep, TreeGrid, pointInPoly } from "./editbrush.js";
@@ -868,10 +868,10 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     if (!st) return [];
     // [§9.245] un ponte modulare: rampa, moduli e rampa, quanti ne servono
     // per passare il fiume sotto il puntatore (senza simmetria, per ora)
-    const MS = Object.entries(MOD_STYLES).find(([, S]) => S.item === st.object);
-    if (MS) {
+    // ([§9.247] l'angolo piu' di traverso al fiume, fra quelli dello stile)
+    if (MOD_ITEMS.includes(st.object)) {
       const rc = riverCells(scene.world);
-      return modLayout(MS[0], x, y, (px, py) => !!rc && riverIn(rc, px - 2, py - 2, px + 2, py + 2));
+      return [...modLayoutBest(st.object, x, y, (px, py) => !!rc && riverIn(rc, px - 2, py - 2, px + 2, py + 2))];
     }
     const e = { object: st.object, x: Math.round(x), y: Math.round(y), scale_x: 1, scale_y: 1, rotation: 0 };
     if (st.sprite) e.sprite = st.sprite; // (la variante, come la scrive tools/12)

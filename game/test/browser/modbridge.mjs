@@ -72,19 +72,28 @@ await page.mouse.click((cell.x1 + cell.x2) / 2, (cell.y1 + cell.y2) / 2); await 
 await E(() => {
   const s = window.__editor.scene;
   s.addFeatures("rivers", [{ pts: [[1500, 300], [1900, 1300], [2300, 2300], [2600, 3400]], width: 300 },
-                           { pts: [[3700, 1800], [4100, 2800], [4500, 3800], [4800, 5000]], width: 650 }]);
+                           { pts: [[3700, 1800], [4100, 2800], [4500, 3800], [4800, 5000]], width: 650 },
+                           // [§9.247] quasi in orizzontale: il secondo angolo, piu' ripido
+                           { pts: [[600, 4300], [1600, 4420], [2800, 4350]], width: 420 }]);
   window.__editor.view.zoomAt(1, 0, 0);
 });
 const pieces = () => E(() => window.__editor.scene.map.instances.filter((e) => e.object.startsWith("ponte_m1")).map((e) => [e.object, e.x, e.y]));
-for (const [cx, cy] of [[1900, 1300], [4100, 2800]]) {
+for (const [cx, cy] of [[1900, 1300], [4100, 2800], [1600, 4420]]) {
   await E(([x, y]) => window.__editor.view.centre(x, y), [cx, cy]); await settle(200);
   await page.mouse.click(...(await toScreen([cx, cy]))); await settle(300);
 }
 const pcs = await pieces();
 const kinds = pcs.map((p) => p[0].slice(-1)).join("");
-check("fiume stretto: rampa, un modulo, rampa; largo: tre moduli", kinds === "ecs" + "ecccs", kinds);
+check("fiume stretto: rampa, un modulo, rampa; largo: tre moduli", kinds.slice(0, 8) === "ecs" + "ecccs", kinds);
+// [§9.247] sul fiume quasi orizzontale l'angolo piu' ripido (ponte_m1b), e
+// sugli altri due quello di prima
+const styles = pcs.map((p) => p[0].replace(/_[sce]$/, ""));
+check("l'angolo piu' di traverso al fiume", styles.slice(0, 8).every((x) => x === "ponte_m1") && styles.slice(8).length >= 3 && styles.slice(8).every((x) => x === "ponte_m1b"),
+      JSON.stringify(pcs.slice(8)));
 await E(() => { window.__editor.ed.pick = null; window.__editor.view.centre(4100, 2800); }); await page.mouse.move(10, 450); await settle(400);
 await page.screenshot({ path: join(SHOTS, "ponte_editor.png") });
+await E(() => { window.__editor.view.centre(1600, 4380); }); await settle(400);
+await page.screenshot({ path: join(SHOTS, "ponte_editor_2.png") });
 // la partita: soldati da una riva all'altra del fiume largo, passando dal ponte
 await E(() => {
   const s = window.__editor.scene;
@@ -99,26 +108,36 @@ const game = await E((pcs) => {
   if (!G) return null;
   const w = G.world;
   for (const m of [...w.all("sk_manager")]) w.destroy(m);
-  const big = pcs.slice(3), S = big.find((p) => p[0] === "ponte_m1_s"), Ee = big.find((p) => p[0] === "ponte_m1_e");
-  const a = [S[1] - 81 - 60, S[2] - 48 + 40], z = [Ee[1] + 52 + 70, Ee[2] - 63 - 40];
-  const us = [];
-  for (let k = 0; k < 4; k++) us.push(w.create("ally_warrior", a[0] - k * 30, a[1] + k * 20).id);
-  G.advance(2);
-  G.commands.issue("ordine", { ids: us, x: Math.round(z[0]), y: Math.round(z[1]), over: false }, w._stepNo + 1, 0);
-  // sul ponte: dentro la parte percorribile di un modulo, una volta o l'altra
-  const mods = [...w.all("ponte_m1_c")].map((i) => G.mod.modWalk(i));
   const inside = (x, y, q) => { let ins = false; for (let i = 0, j = q.length - 1; i < q.length; j = i++) { const [xa, ya] = q[i], [xb, yb] = q[j]; if ((ya > y) !== (yb > y) && x < ((xb - xa) * (y - ya)) / (yb - ya) + xa) ins = !ins; } return ins; };
-  let onBridge = 0, steps = 0;
-  for (; steps < 1500; steps++) {
+  // da poco prima del piede della rampa d'ingresso a poco dopo quello d'uscita
+  const cross = (st) => {
+    const P = pcs.filter((p) => p[0].replace(/_[sce]$/, "") === st), S = P.find((p) => p[0].endsWith("_s")), Ee = P.find((p) => p[0].endsWith("_e"));
+    const sp = G.mod.modWalk([...w.all(st + "_s")].pop()), ep = G.mod.modWalk([...w.all(st + "_e")].pop()); // (l'ultimo messo: del primo angolo, il ponte largo)
+    const a0 = [(sp[0][0] + sp[3][0]) / 2, (sp[0][1] + sp[3][1]) / 2], z0 = [(ep[1][0] + ep[2][0]) / 2, (ep[1][1] + ep[2][1]) / 2];
+    const go = [z0[0] - a0[0], z0[1] - a0[1]], l = Math.hypot(...go), u0 = [go[0] / l, go[1] / l];
+    const a = [a0[0] - u0[0] * 90, a0[1] - u0[1] * 90], z = [z0[0] + u0[0] * 90, z0[1] + u0[1] * 90];
+    const us = [];
+    for (let k = 0; k < 4; k++) us.push(w.create("ally_warrior", Math.round(a[0] - u0[1] * (k - 1.5) * 30), Math.round(a[1] + u0[0] * (k - 1.5) * 30)).id);
+    return { st, a, z, us, mods: [...w.all(st + "_c")].map((i) => G.mod.modWalk(i)), onBridge: 0, steps: 0, done: false };
+  };
+  // (il ponte largo del primo angolo, e quello del secondo: l'ultimo messo)
+  const runs = [cross("ponte_m1"), cross("ponte_m1b")];
+  G.advance(2);
+  for (const R of runs) G.commands.issue("ordine", { ids: R.us, x: Math.round(R.z[0]), y: Math.round(R.z[1]), over: false }, w._stepNo + 1, 0);
+  for (let s = 0; s < 1500 && runs.some((R) => !R.done); s++) {
     G.advance(1);
-    const units = w.byIds(us);
-    if (units.some((u) => mods.some((q) => inside(u.x, u.y, q)))) onBridge++;
-    if (units.every((u) => Math.hypot(u.x - z[0], u.y - z[1]) < 130)) break;
+    for (const R of runs) {
+      if (R.done) continue;
+      const units = w.byIds(R.us);
+      if (units.some((u) => R.mods.some((q) => inside(u.x, u.y, q)))) R.onBridge++;
+      R.steps = s;
+      if (units.every((u) => Math.hypot(u.x - R.z[0], u.y - R.z[1]) < 130)) R.done = true;
+    }
   }
   const rails = w.number("__fetta");
-  return { steps, onBridge, rails, water: !!w._riverCells, blocks: !!w._modCells };
+  return { runs: runs.map((R) => ({ st: R.st, steps: R.steps, onBridge: R.onBridge, done: R.done })), rails };
 }, pcs);
-check("nel gioco: i soldati passano il fiume largo sul ponte", game && game.onBridge > 20 && game.steps < 1000, JSON.stringify(game));
+check("nel gioco: i soldati passano i fiumi sui due ponti", game && game.runs.every((R) => R.done && R.onBridge > 20 && R.steps < 1000), JSON.stringify(game));
 check("le ringhiere a fette", game && game.rails > 30);
 await page.screenshot({ path: join(SHOTS, "ponte_gioco.png") });
 check("nessun errore nella pagina", !errs.length, errs.join(" | "));

@@ -23,7 +23,7 @@
 // (la sagoma del disegno a celle di 8 px, per riga: [riga, da, a, ...]) da
 // tools/23_ponti.py.
 import { dhypot } from "./dmath.js"; // §9.152
-import { PAINTED_BRIDGES, BRIDGE_RAILS } from "./rivers.js";
+import { PAINTED_BRIDGES, BRIDGE_RAILS, ISO } from "./rivers.js";
 
 const P = (L, T, R, cells, ends) => ({ L, T, R, B: [0, 0], cells, ends });
 export const MOD_STYLES = {
@@ -36,11 +36,22 @@ export const MOD_STYLES = {
     e: { obj: "ponte_m1_e", ...P([-166, -95], [-31, -111], [135, -16],
       [[-18,-8,-4],[-17,-16,-4],[-16,-22,-7,-6,-3],[-15,-22,-14,-13,-12,-10,-8,-7,-3],[-14,-22,-19,-17,-16,-14,-2],[-13,-22,-1],[-12,-22,1],[-11,-22,3],[-10,-22,5],[-9,-22,7],[-8,-22,8],[-7,-22,10],[-6,-22,12,14,17],[-5,-21,17],[-4,-19,18],[-3,-18,18],[-2,-16,16],[-1,-14,15],[0,-13,13],[1,-11,11],[2,-9,10],[3,-8,8],[4,-6,6],[5,-4,5],[6,-2,3],[7,-1,2]], "TR") },
   },
+  // [§9.247] il secondo angolo, 30 gradi piu' ripido (disegni da un foglio
+  // diviso, §9.246): stessi pezzi, stesse regole
+  m1b: {
+    item: "ponte_m1",
+    s: { obj: "ponte_m1b_s", ...P([-225, -30], [-175, -192], [34, -160],
+      [[-28,-23,-22],[-27,-23,-22],[-26,-24,-22],[-25,-24,-22],[-24,-24,-16],[-23,-25,-10,5,7],[-22,-25,-3,5,7],[-21,-25,4,5,7],[-20,-25,7],[-19,-26,7],[-18,-26,7],[-17,-26,7],[-16,-27,7],[-15,-27,10],[-14,-27,9],[-13,-27,9],[-12,-28,8],[-11,-28,8],[-10,-28,7],[-9,-29,6],[-8,-29,6],[-7,-30,5],[-6,-29,5],[-5,-29,4],[-4,-28,3],[-3,-22,3],[-2,-16,2],[-1,-10,2],[0,-4,1]], "LB") },
+    c: { obj: "ponte_m1b_c", ...P([-228, -33], [-173, -168], [44, -135],
+      [[-25,-22,-20],[-24,-22,-20],[-23,-23,-21],[-22,-23,-21],[-21,-23,-15],[-20,-24,-8,7,8],[-19,-24,-2,6,8],[-18,-25,4,6,7],[-17,-25,8],[-16,-26,8],[-15,-26,8],[-14,-27,8],[-13,-27,8],[-12,-27,12],[-11,-28,11],[-10,-28,11],[-9,-29,10],[-8,-29,10],[-7,-30,10],[-6,-30,9],[-5,-30,9],[-4,-30,8],[-3,-30,8],[-2,-30,7],[-1,-30,7],[0,-30,6],[1,-30,6],[2,-30,5],[3,-28,5],[4,-22,4],[5,-16,3],[6,-10,2],[7,-4,0]], null) },
+    e: { obj: "ponte_m1b_e", ...P([-226, -33], [-173, -80], [24, -48],
+      [[-14,-23,-21],[-13,-24,-21],[-12,-25,-21],[-11,-26,-21],[-10,-27,-16],[-9,-28,-10,5,7],[-8,-30,-2,4,7],[-7,-29,8],[-6,-29,8],[-5,-29,7],[-4,-29,7],[-3,-29,7],[-2,-29,7],[-1,-29,6],[0,-29,6],[1,-29,6],[2,-29,5],[3,-27,5],[4,-20,5],[5,-14,3],[6,-8,2],[7,-2,1]], "TR") },
+  },
 };
 // i pezzi di tutti gli stili: oggetto -> pezzo
 export const MOD_PIECES = new Map();
 for (const S of Object.values(MOD_STYLES)) for (const k of ["s", "c", "e"]) MOD_PIECES.set(S[k].obj, S[k]);
-export const MOD_ITEMS = Object.values(MOD_STYLES).map((S) => S.item);
+export const MOD_ITEMS = [...new Set(Object.values(MOD_STYLES).map((S) => S.item))]; // (§9.247: piu' angoli per casella)
 // la ringhiera di destra di ogni pezzo (rivers.js BRIDGE_RAILS)
 export const MOD_RAILS = Object.fromEntries([...MOD_PIECES.keys()].map((o) => [o, o + "_bala"]));
 // tutti i ponti con la balaustra a parte, e tutti quelli cotti nel suolo sopra i fiumi
@@ -164,13 +175,14 @@ export function modLayout(style, x, y, wet) {
     });
     return edge(L.os, s.L, s.B, -12) && edge(L.oe, e.T, e.R, 12);
   };
-  let n = 1, start;
+  let n = 1, start, cross = Infinity;
   if (t0 === null) start = -span(1) / 2;
   else {
     let ta = t0, tb = t0;
     while (ta - STEP > -SPAN && (wetAt(ta - STEP) || wetAt(ta - 2 * STEP))) ta -= STEP;
     while (tb + STEP < SPAN && (wetAt(tb + STEP) || wetAt(tb + 2 * STEP))) tb += STEP;
     const need = tb - ta + 2 * MARGIN;
+    cross = (tb - ta) * dhypot(tv[0], tv[1] / ISO); // (§9.247: sul terreno, per confrontare gli angoli)
     while (n < MAX_MODULES && span(n) < need) n++;
     start = (ta + tb) / 2 - span(n) / 2;
     // (le rampe sono storte rispetto alla riva: finche' un'estremita' e'
@@ -182,5 +194,19 @@ export function modLayout(style, x, y, wet) {
   out.push(entry(e.obj, oe));
   for (let k = cs.length - 1; k >= 0; k--) out.push(entry(c.obj, cs[k]));
   out.push(entry(s.obj, os));
+  out.cross = cross; out.n = n;
   return out;
+}
+
+// [§9.247] La casella `item` (piu' angoli dello stesso stile): l'angolo che
+// passa il fiume nel tratto d'acqua piu' corto (misurato sul terreno),
+// cioe' il piu' di traverso alla corrente; a pari tratto, meno moduli
+export function modLayoutBest(item, x, y, wet) {
+  let best = null;
+  for (const [k, S] of Object.entries(MOD_STYLES)) {
+    if (S.item !== item) continue;
+    const L = modLayout(k, x, y, wet);
+    if (!best || L.cross < best.cross - 1 || (Math.abs(L.cross - best.cross) <= 1 && L.n < best.n)) best = L;
+  }
+  return best || [];
 }
