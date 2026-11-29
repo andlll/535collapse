@@ -687,7 +687,7 @@ test("§9.198 password, ponti, lavoratori, salvataggi", async () => {
   assert.deepEqual(validateMap({ ...newMap(), lock: L }, allowed, objects).map.lock, L);
   assert.ok(validateMap({ ...newMap(), lock: { salt: "x", hash: "y" } }, allowed, objects).errors);
   assert.equal(mapHash({ ...newMap(), lock: L }), mapHash(newMap()), "la password non cambia la partita");
-  assert.deepEqual(CATALOG.find((k) => k.key === "bridges").objects, ["ponte_dx", "ponte_dx2", "ponte_m1", "ponte_m2"]); // (§9.245: il ponte modulare; §9.250: di pietra)
+  assert.deepEqual(CATALOG.find((k) => k.key === "bridges").objects, ["ponte_dx", "ponte_dx2", "ponte_m1", "ponte_m2", "ponte_m3"]); // (§9.245: il ponte modulare; §9.250: di pietra; §9.252: a croci)
   const sk = { difficulty: "normal", resources: "normal", pop: 75, style: "balanced" };
   assert.equal(skirmishEco({ ...sk, map: "custom" }).startWorkers, 0);
   assert.equal(skirmishEco({ ...sk, map: "sk_padus" }).startWorkers, 3);

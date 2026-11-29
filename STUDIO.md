@@ -16017,3 +16017,37 @@ quel caso ti basta sostituire pixel per pixel".
   ognuno sceglie il suo angolo, i soldati passano su tutti (m2e in 214
   passi). Le foto: build/prova_montagne/ponte_editor_12.png,
   ponte_gioco_12.png (m2e), ..._11.png (m2f).
+
+### 9.252 Il terzo stile del ponte modulare (legno a croci)
+
+Richiesta dell'autore (29 novembre 2026, stessa PR, 0.2619), con cinque
+fogli: "ti passo un terzo stile di ponte, implementa anche questo. vedo che
+non riesco a passarti piu' di cinque file alla volta, per cui intanto fai
+questi cinque poi ti giro il sesto". Manca il quarto angolo (in giu' a
+destra, come m1d e m2d).
+
+- Lo stile 3 e' di legno, con le ringhiere alte a croci di Sant'Andrea e sotto
+  il modulo un cavalletto a croci (al posto dell'arco); largo come quello di
+  legno (circa 225 px sul terreno), moduli lunghi poco piu' della meta'. I
+  fogli divisi (§9.246; il 20 con la distanza 2: una ringhiera toccava la
+  sua rampa) in nuovi/ponti/m3, m3_2, m3_3, m3_5, m3_6 (m3_4 libera per il
+  quarto); gli sprite ponte_m3{,b,c,e,f}_{s,c,e}[_bala]; la casella
+  ponte_m3 (Ponti).
+- Gli angoli del piano al piede delle due ringhiere: quella dietro si vede
+  (il piano finisce li'), quella davanti no (la copre la ringhiera stessa):
+  il suo piede e' la sua cima giu' di quanto e' alta quella dietro (circa 37
+  px). Lo stile dice dove si cammina: TRUSS = 6%-90% della larghezza (davanti
+  un po' prima: la base della ringhiera ha uno spessore).
+- Nei due angoli quasi verticali (m3b, m3c) le ringhiere a croci sono
+  inclinate e i bordi del piano dei due lati non vengono paralleli: gli
+  angoli presi con la direzione media (conta poco: la parte percorribile; le
+  giunture vengono dalle linee nere dei bordi d'attacco e dalla ringhiera).
+- Le giunture come per gli altri (§9.248); composti tre moduli per angolo:
+  niente fessure, le ringhiere in fila.
+- Prove: modbridge.mjs ora fa uno stile per volta, ognuno su una mappa nuova
+  (in un contesto nuovo del browser: niente localStorage della prova prima),
+  con sei fiumi (cinque per lo stile 3): diciassette fiumi non stavano in
+  una mappa da 6000. Le foto: build/prova_montagne/ponte_editor_N.png e
+  ponte_gioco_N.png, 1-6 il legno, 7-12 la pietra (m2, m2b, m2c, m2d, m2e,
+  m2f: m2e ora prima di m2f), 13-17 il legno a croci (m3, m3b, m3c, m3e,
+  m3f).

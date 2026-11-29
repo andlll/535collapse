@@ -103,10 +103,41 @@ STYLES = {
         "c": ("modulo.png", (47, 119), ("modulo_ringhiera.png", (47, 104))),
         "e": ("rampa_uscita.png", (47, 113), ("rampa_uscita_ringhiera.png", (48, 104))),
     },
+    # [§9.252] il terzo stile (legno, ringhiere a croci di Sant'Andrea, sotto
+    # il modulo il cavalletto), cinque angoli su sei (manca il quarto, in giu'
+    # a destra); la ringhiera davanti a parte. Gli angoli del piano al piede
+    # delle due ringhiere (quella davanti: la sua cima, giu' di quanto e' alta
+    # quella dietro)
+    "m3": {
+        "s": ("rampa_ingresso.png", (171, 234), ("rampa_ingresso_ringhiera.png", (167, 98))),
+        "c": ("modulo.png", (170, 186), ("modulo_ringhiera.png", (165, 95))),
+        "e": ("rampa_uscita.png", (178, 138), ("rampa_uscita_ringhiera.png", (166, 95))),
+    },
+    "m3b": {
+        "s": ("rampa_ingresso.png", (228, 191), ("rampa_ingresso_ringhiera.png", (226, 36))),
+        "c": ("modulo.png", (224, 147), ("modulo_ringhiera.png", (226, 34))),
+        "e": ("rampa_uscita.png", (228, 89), ("rampa_uscita_ringhiera.png", (227, 34))),
+    },
+    "m3c": {
+        "s": ("rampa_ingresso.png", (40, 65), ("rampa_ingresso_ringhiera.png", (0, 35))),
+        "c": ("modulo.png", (27, 70), ("modulo_ringhiera.png", (0, 36))),
+        "e": ("rampa_uscita.png", (30, 69), ("rampa_uscita_ringhiera.png", (0, 36))),
+    },
+    "m3e": {
+        "s": ("rampa_ingresso.png", (3, 203), ("rampa_ingresso_ringhiera.png", (0, 132))),
+        "c": ("modulo.png", (2, 173), ("modulo_ringhiera.png", (1, 130))),
+        "e": ("rampa_uscita.png", (2, 168), ("rampa_uscita_ringhiera.png", (0, 131))),
+    },
+    "m3f": {
+        "s": ("rampa_ingresso.png", (64, 238), ("rampa_ingresso_ringhiera.png", (60, 130))),
+        "c": ("modulo.png", (63, 186), ("modulo_ringhiera.png", (61, 131))),
+        "e": ("rampa_uscita.png", (63, 171), ("rampa_uscita_ringhiera.png", (60, 130))),
+    },
 }
 # la cartella dei disegni di ogni stile (nuovi/ponti/<cartella>)
 DIRS = {"m1": "m1", "m1b": "m1_2", "m1c": "m1_3", "m1d": "m1_4", "m1e": "m1_5", "m1f": "m1_6",
-        "m2": "m2", "m2b": "m2_2", "m2c": "m2_3", "m2d": "m2_4", "m2e": "m2_5", "m2f": "m2_6"}
+        "m2": "m2", "m2b": "m2_2", "m2c": "m2_3", "m2d": "m2_4", "m2e": "m2_5", "m2f": "m2_6",
+        "m3": "m3", "m3b": "m3_2", "m3c": "m3_3", "m3e": "m3_5", "m3f": "m3_6"}
 
 
 def cut_rail(im, line, pad=None, below=4):
@@ -316,9 +347,21 @@ CORNERS = {
             "e": ((42, -92), (147, -40), (107, 46))},
     "m2f": {"s": ((-41, -89), (65, -136), (103, -49)), "c": ((-39, -85), (36, -94), (72, -13)),
             "e": ((-39, -88), (66, -69), (103, 12))},
+    # §9.252
+    "m3": {"s": ((-162, -95), (-74, -194), (91, -97)), "c": ((-165, -95), (-71, -148), (95, -53)),
+           "e": ((-169, -98), (-79, -96), (82, -2))},
+    "m3b": {"s": ((-223, -34), (-191, -154), (32, -118)), "c": ((-213, -37), (-187, -111), (26, -76)),
+            "e": ((-213, -32), (-186, -52), (27, -17))},
+    "m3c": {"s": ((195, -32), (208, -11), (13, 20)), "c": ((210, -32), (230, 42), (18, 75)),
+            "e": ((200, -31), (225, 88), (27, 120))},
+    "m3e": {"s": ((61, -131), (179, -158), (120, -28)), "c": ((61, -130), (184, -110), (126, 19)),
+            "e": ((59, -124), (178, -56), (119, 72))},
+    "m3f": {"s": ((-60, -128), (59, -199), (118, -66)), "c": ((-60, -128), (70, -144), (129, -13)),
+            "e": ((-59, -130), (61, -92), (118, 35))},
 }
 TRAVEL = {"m1": (161, -102), "m1b": (49, -135), "m1c": (50, 130), "m1d": (163, 99), "m1e": (233, 38), "m1f": (232, -30),
-          "m2": (53, -32), "m2b": (17, -43), "m2c": (19, 43), "m2d": (52, 32), "m2e": (74, 13), "m2f": (75, -9)}
+          "m2": (53, -32), "m2b": (17, -43), "m2c": (19, 43), "m2d": (52, 32), "m2e": (74, 13), "m2f": (75, -9),
+          "m3": (94, -53), "m3b": (26, -75), "m3c": (20, 74), "m3e": (123, 20), "m3f": (130, -16)}
 
 
 def fit_edge(img, origin, P0, P1, band=6, trim=0.18):
