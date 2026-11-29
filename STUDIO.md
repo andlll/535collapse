@@ -15850,3 +15850,24 @@ una riva all'altra del fiume largo passano sui moduli e arrivano (in 348
 passi; prima della correzione delle giunture giravano attorno alla sorgente
 del fiume); le ringhiere a fette. Foto: build/prova_montagne/ponte_editor.png,
 ponte_gioco.png. rivers, lvl06, bridge, editor come prima.
+
+### 9.246 Un foglio di disegni diviso da solo
+
+Domanda dell'autore (29 novembre 2026, stessa PR, 0.2619), col foglio dei
+pezzi del secondo angolo del ponte (ruotato di 30 gradi rispetto a §9.245):
+"se ti giro tutto lo spritesheet [...] riesci anche a separare le immagini
+una dall'altra? mi risparmi un sacco di lavoro".
+
+- tools/23_ponti.py --dividi foglio.png cartella/: i disegni di un foglio a
+  sfondo trasparente, uno per file. Una zona e' un disegno se i suoi pixel
+  visibili sono attaccati, contando attaccati anche quelli a meno di 12 px
+  (l'ombra, un paletto staccato restano col loro disegno); ognuno
+  ritagliato col suo riquadro e coi soli pixel suoi; scartate le zone sotto
+  200 px; i file in ordine di lettura.
+- Sul foglio del secondo angolo: sei disegni, tutti i 142552 pixel visibili
+  nei ritagli. Letti come quelli del primo angolo: la rampa d'ingresso (sale,
+  le ringhiere piu' ripide) con la sua ringhiera di destra, il modulo con la
+  sua, la rampa d'uscita (scende) con la sua; questa volta ci sono tutte e
+  tre le ringhiere. In nuovi/ponti/m1_2/ (col foglio), per il prossimo passo:
+  gli angoli dei piani, i pezzi nel gioco, l'editor che sceglie l'angolo piu'
+  di traverso al fiume.

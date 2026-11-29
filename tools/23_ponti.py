@@ -11,6 +11,10 @@ dall'origine del pezzo, l'angolo davanti a sinistra del piano: game/src/
 modbridge.js li ha copiati, insieme agli angoli del piano misurati a mano).
 
     python3 tools/23_ponti.py
+    python3 tools/23_ponti.py --dividi foglio.png cartella/   (§9.246: un foglio di disegni, uno per file)
+
+Richiede numpy (si usa a mano: i suoi risultati sono in nuovi/, la CI non
+lo esegue).
 """
 import json
 import os
@@ -144,7 +148,70 @@ def cells(im, origin):
     return rows
 
 
+def split_sheet(path, out_dir, gap=6, min_px=200):
+    """[§9.246, richiesta dell'autore: "se ti giro tutto lo spritesheet [...]
+    riesci anche a separare le immagini una dall'altra?"] I disegni di un
+    foglio a sfondo trasparente, uno per file: le zone visibili attaccate,
+    contando attaccate anche quelle a meno di 2*gap px (l'ombra, un paletto
+    staccato restano col loro disegno); ognuna ritagliata col suo
+    riquadro, coi soli pixel suoi (un disegno vicino non ci entra). Scarta le
+    zone sotto min_px pixel (macchioline). I file: <nome>_<n>.png, in ordine
+    di lettura (dall'alto, poi da sinistra); stampa nome, riquadro e misure."""
+    from PIL import ImageFilter
+    im = Image.open(path).convert("RGBA")
+    W, H = im.size
+    vis = im.getchannel("A").point(lambda v: 255 if v > 10 else 0)
+    grown = np.asarray(vis.filter(ImageFilter.MaxFilter(2 * gap + 1))) > 0
+    a = np.asarray(vis) > 0
+    label = np.zeros((H, W), np.int32)
+    n = 0
+    for y0 in range(H):
+        for x0 in np.nonzero(grown[y0] & (label[y0] == 0))[0]:
+            if label[y0, x0]:
+                continue
+            n += 1
+            st = [(y0, x0)]
+            label[y0, x0] = n
+            while st:
+                y, x = st.pop()
+                for ny, nx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+                    if 0 <= ny < H and 0 <= nx < W and grown[ny, nx] and not label[ny, nx]:
+                        label[ny, nx] = n
+                        st.append((ny, nx))
+    src = np.asarray(im)
+    parts = []
+    for k in range(1, n + 1):
+        own = (label == k) & a
+        if own.sum() < min_px:
+            continue
+        ys, xs = np.nonzero(own)
+        x0, y0, x1, y1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
+        crop = np.zeros((y1 - y0, x1 - x0, 4), np.uint8)
+        m = own[y0:y1, x0:x1]
+        crop[m] = src[y0:y1, x0:x1][m]
+        parts.append(((y0 + y1) / 2, (x0 + x1) / 2, (int(x0), int(y0), int(x1), int(y1)), crop))
+    # in ordine di lettura: righe (centri a meno di 120 px), poi da sinistra
+    parts.sort(key=lambda q: (q[0], q[1]))
+    rows = []
+    for q in parts:
+        if rows and abs(rows[-1][0][0] - q[0]) < 120:
+            rows[-1].append(q)
+        else:
+            rows.append([q])
+    ordered = [q for r in rows for q in sorted(r, key=lambda q: q[1])]
+    os.makedirs(out_dir, exist_ok=True)
+    base = os.path.splitext(os.path.basename(path))[0]
+    for i, (_, _, box, crop) in enumerate(ordered, 1):
+        name = "%s_%d.png" % (base, i)
+        Image.fromarray(crop, "RGBA").save(os.path.join(out_dir, name))
+        print(name, "riquadro", box, "misure", crop.shape[1], "x", crop.shape[0])
+
+
 def main():
+    if len(sys.argv) >= 2 and sys.argv[1] == "--dividi":
+        # python3 tools/23_ponti.py --dividi foglio.png cartella/
+        split_sheet(sys.argv[2], sys.argv[3])
+        return
     data = {}
     for style, pieces in STYLES.items():
         for k, (fn, B, rail) in pieces.items():
