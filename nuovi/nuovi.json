@@ -1418,6 +1418,36 @@
       "fette": 16,
       "gruppo": "terreno"
     },
+    "ponte_m3d_s": {
+      "origin": [0, 136],
+      "gruppo": "terreno"
+    },
+    "ponte_m3d_s_bala": {
+      "origin": [0, 39],
+      "maschera": "alpha",
+      "fette": 16,
+      "gruppo": "terreno"
+    },
+    "ponte_m3d_c": {
+      "origin": [0, 137],
+      "gruppo": "terreno"
+    },
+    "ponte_m3d_c_bala": {
+      "origin": [-1, 41],
+      "maschera": "alpha",
+      "fette": 16,
+      "gruppo": "terreno"
+    },
+    "ponte_m3d_e": {
+      "origin": [1, 135],
+      "gruppo": "terreno"
+    },
+    "ponte_m3d_e_bala": {
+      "origin": [1, 40],
+      "maschera": "alpha",
+      "fette": 16,
+      "gruppo": "terreno"
+    },
     "ponte_m3e_s": {
       "origin": [3, 203],
       "gruppo": "terreno"
@@ -3179,6 +3209,66 @@
       },
       "kit": false,
       "nota": "[§9.252] la ringhiera davanti di ponte_m3c_e, a fette: davanti a chi passa sul ponte"
+    },
+    "ponte_m3d_s": {
+      "sprite": "ponte_m3d_s",
+      "parents": [],
+      "solid": false,
+      "depth": {
+        "y": 0
+      },
+      "kit": false,
+      "nota": "[§9.253] ponte modulare, stile 3 (legno a croci), quarto angolo (in giu' a destra): la rampa d'ingresso (tools/23_ponti.py, game/src/modbridge.js); come ponte_m1_s"
+    },
+    "ponte_m3d_s_bala": {
+      "sprite": "ponte_m3d_s_bala",
+      "parents": [],
+      "solid": false,
+      "depth": {
+        "y": 0
+      },
+      "kit": false,
+      "nota": "[§9.253] la ringhiera davanti di ponte_m3d_s, a fette: davanti a chi passa sul ponte"
+    },
+    "ponte_m3d_c": {
+      "sprite": "ponte_m3d_c",
+      "parents": [],
+      "solid": false,
+      "depth": {
+        "y": 0
+      },
+      "kit": false,
+      "nota": "[§9.253] ponte modulare, stile 3 (legno a croci), quarto angolo (in giu' a destra): il modulo centrale (tools/23_ponti.py, game/src/modbridge.js); come ponte_m1_c"
+    },
+    "ponte_m3d_c_bala": {
+      "sprite": "ponte_m3d_c_bala",
+      "parents": [],
+      "solid": false,
+      "depth": {
+        "y": 0
+      },
+      "kit": false,
+      "nota": "[§9.253] la ringhiera davanti di ponte_m3d_c, a fette: davanti a chi passa sul ponte"
+    },
+    "ponte_m3d_e": {
+      "sprite": "ponte_m3d_e",
+      "parents": [],
+      "solid": false,
+      "depth": {
+        "y": 0
+      },
+      "kit": false,
+      "nota": "[§9.253] ponte modulare, stile 3 (legno a croci), quarto angolo (in giu' a destra): la rampa d'uscita (tools/23_ponti.py, game/src/modbridge.js); come ponte_m1_e"
+    },
+    "ponte_m3d_e_bala": {
+      "sprite": "ponte_m3d_e_bala",
+      "parents": [],
+      "solid": false,
+      "depth": {
+        "y": 0
+      },
+      "kit": false,
+      "nota": "[§9.253] la ringhiera davanti di ponte_m3d_e, a fette: davanti a chi passa sul ponte"
     },
     "ponte_m3e_s": {
       "sprite": "ponte_m3e_s",

@@ -176,7 +176,7 @@ async function round(item, ANGLES, shot0) {
 // (gli angoli del ponte sul terreno, in gradi, dal modulo: tools/23_ponti.py joins cc)
 await round("ponte_m1", { ponte_m1: 136.7, ponte_m1b: 105.7, ponte_m1c: 75.1, ponte_m1d: 43.3, ponte_m1e: 14.5, ponte_m1f: 166.6 }, 0);
 await round("ponte_m2", { ponte_m2: 139.4, ponte_m2b: 107.2, ponte_m2c: 74.3, ponte_m2d: 41.9, ponte_m2e: 13.5, ponte_m2f: 164.6 }, 6); // §9.250, §9.251
-await round("ponte_m3", { ponte_m3: 136.1, ponte_m3b: 104.4, ponte_m3c: 76.5, ponte_m3e: 15.2, ponte_m3f: 167.5 }, 12); // §9.252 (manca m3d)
+await round("ponte_m3", { ponte_m3: 136.1, ponte_m3b: 104.4, ponte_m3c: 76.5, ponte_m3d: 44.1, ponte_m3e: 15.2, ponte_m3f: 167.5 }, 12); // §9.252, §9.253
 check("nessun errore nella pagina", !errs.length, errs.join(" | "));
 await browser.close();
 console.log(fails ? `${fails} prove fallite` : "tutto bene");

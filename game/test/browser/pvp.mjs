@@ -52,7 +52,18 @@ const plan = await A.evaluate(() => {
   return {
     c1: c1.id, c2: c2.id, om1: ids("ally_omino"), om2: ids("p2_omino"),
     t1: [Math.round(t1.x), Math.round(t1.y)], t2: [Math.round(t2.x), Math.round(t2.y)], spot,
-    mid: [Math.round(w.roomW / 2), Math.round(w.roomH / 2)],
+    // ([§9.253] vicino al mezzo della mappa, ma all'asciutto: a Padus nel
+    // mezzo c'e' il ponte modulare, e chi nasce nell'acqua o su una
+    // ringhiera non si muove)
+    mid: (() => {
+      const cx = Math.round(w.roomW / 2), cy = Math.round(w.roomH / 2);
+      const dry = (x, y) => [-320, -180, 180, 320].every((dx) => [-120, -50, 20, 90].every((dy) => !w.inTerrain(x + dx - 12, y + dy - 6, x + dx + 12, y + dy + 6)));
+      for (let k = 0; k < 400; k++) {
+        const a = k * 0.7, r = k * 12, x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r * 0.7);
+        if (dry(x, y)) return [x, y];
+      }
+      return [cx, cy];
+    })(),
     p2: { ...G.g.p2 }, p1: { food: G.g.food, wood: G.g.wood },
     eco: w.exists("enemy_eco"), centri: [w.number("centro"), w.number("p2_centro"), w.number("enemy_centro")],
     // [segnalazione dell'autore] nessun mulino sul centro blu: il suo deposito
@@ -104,6 +115,10 @@ const run = (page, from, n, cmds, wrong) => page.evaluate(([from, n, cmds, wrong
       }
     }
     G.advance(1);
+    // ([§9.253] i cadaveri piu' numerosi visti dopo la nascita degli
+    // eserciti: lontano dal ponte di Padus lo scontro finisce prima, e alla
+    // fine i cadaveri erano gia' spariti)
+    if (w._stepNo > ARMY_AT) window.__corpses = Math.max(window.__corpses || 0, w.number("warrior_corpse") + w.number("arciere_corpse"));
   }
   return G.hash();
 }, [from, n, cmds, wrong, plan, ARMY_AT]);
@@ -134,7 +149,7 @@ const after = await A.evaluate(([plan]) => {
     civili: [n("ally_omino"), n("p2_omino")],
     casaBlu: n("p2_casa") + n("p2_casa_fond"), caseRosse: n("casa") + n("casa_fond"),
     guerrieri: [n("ally_warrior"), n("p2_warrior")], arcieri: [n("ally_arciere"), n("p2_arciere")],
-    cadaveri: [n("warrior_corpse") + n("arciere_corpse"), n("p2_warrior_corpse") + n("p2_arciere_corpse")],
+    cadaveri: [Math.max(n("warrior_corpse") + n("arciere_corpse"), window.__corpses || 0), n("p2_warrior_corpse") + n("p2_arciere_corpse")],
     pop: [G.g.pop, G.g.p2.pop],
   };
 }, [plan]);

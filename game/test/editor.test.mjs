@@ -25,6 +25,7 @@ import { skForMap, fixedBy } from "../src/skuser.js";
 import { roomLabel } from "../src/menu.js";
 import { setLanguage } from "../src/i18n.js";
 import { TEXTS } from "../src/texts.js";
+import { expandModItems, MOD_ITEMS } from "../src/modbridge.js"; // §9.253
 
 test("§9.180 la mappa vuota e' uno scenario come quelli di tools/12", () => {
   const m = newMap();
@@ -263,7 +264,11 @@ test("§9.184 convalida delle mappe", { skip: !existsSync(OBJECTS) }, async () =
   const objects = JSON.parse(readFileSync(OBJECTS, "utf8")), allowed = allowedObjects();
   const dir = new URL("../../scenari/", import.meta.url);
   for (const f of readdirSync(dir).filter((n) => n.startsWith("sk_"))) {
-    const sc = JSON.parse(readFileSync(new URL(f, dir), "utf8"));
+    // ([§9.253] come l'editor apre un modello: le caselle dei ponti modulari
+    // diventano i pezzi, editor.js openTemplate)
+    const raw = JSON.parse(readFileSync(new URL(f, dir), "utf8"));
+    const sc = { ...roomToScenario(expandModItems(scenarioToRoom(raw))), name: raw.name };
+    assert.ok(!sc.instances.some((e) => MOD_ITEMS.includes(e.object)));
     const v = validateMap(sc, allowed, objects);
     assert.ok(v.map, `${f}: ${v.errors}`);
     // ([§9.232] della versione 1: un municipio sotto ogni partenza)
@@ -687,7 +692,7 @@ test("§9.198 password, ponti, lavoratori, salvataggi", async () => {
   assert.deepEqual(validateMap({ ...newMap(), lock: L }, allowed, objects).map.lock, L);
   assert.ok(validateMap({ ...newMap(), lock: { salt: "x", hash: "y" } }, allowed, objects).errors);
   assert.equal(mapHash({ ...newMap(), lock: L }), mapHash(newMap()), "la password non cambia la partita");
-  assert.deepEqual(CATALOG.find((k) => k.key === "bridges").objects, ["ponte_dx", "ponte_dx2", "ponte_m1", "ponte_m2", "ponte_m3"]); // (§9.245: il ponte modulare; §9.250: di pietra; §9.252: a croci)
+  assert.deepEqual(CATALOG.find((k) => k.key === "bridges").objects, ["ponte_m1", "ponte_m2", "ponte_m3"]); // (§9.245: il ponte modulare; §9.250: di pietra; §9.252: a croci; §9.253: quelli dipinti non piu)
   const sk = { difficulty: "normal", resources: "normal", pop: 75, style: "balanced" };
   assert.equal(skirmishEco({ ...sk, map: "custom" }).startWorkers, 0);
   assert.equal(skirmishEco({ ...sk, map: "sk_padus" }).startWorkers, 3);

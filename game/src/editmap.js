@@ -71,7 +71,7 @@ export const CATALOG = [
   // (cotti nel suolo sopra il fiume, rivers.js PAINTED_BRIDGES; il primo con
   // la sua balaustra); M li specchia (l'altro verso del fiume)
   // ([§9.245] e i ponti modulari: una casella per stile, al clic i pezzi)
-  { key: "bridges", label: "Bridges", objects: [...PAINTED_BRIDGES, ...MOD_ITEMS] },
+  { key: "bridges", label: "Bridges", objects: [...MOD_ITEMS] }, // (§9.253: solo i modulari; quelli dipinti restano per le mappe di prima, allowedObjects)
   { key: "city", label: "City",
     objects: [{ family: "house", objects: HOUSES }, "ocr_basilica", "ocr_teatro", "ocr_tempio",
               // ([§9.227, segnalazione dell'autore] le quattro statue: un oggetto con quattro stili)

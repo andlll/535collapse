@@ -816,8 +816,8 @@ def padus():
     M = HalfMap("sk_padus", 7000, 7000, "green1", seed=11)
     C = (M.cx, M.cy)
     # il fiume: vicino ai ponti inclinato come il ponte dipinto (~-22 gradi)
-    M.painted_bridge("pontedx specchiato", *C)
-    M.painted_bridge("pontedx specchiato", 1525, 4605)
+    M.painted_bridge("pontem1", *C)
+    M.painted_bridge("pontem1", 1525, 4605)
     # [§9.126] il Po con le anse (dritto solo ai ponti)
     M.river(M.meander([(-100, 5300), (500, 5050), (950, 4760), (1250, 4720), (1800, 4490), (2100, 4050),
                        (2550, 3950), (2950, 3760), (3250, 3600), C], amp=190, wl=1700, fix_end=True), width=170)
@@ -946,10 +946,10 @@ def rivoaltus():
         return py + (px - x) * T
     OFF = 2100
     # i ponti (prima dei canali: vicino ai ponti i canali restano dritti)
-    M.painted_bridge("pontedx specchiato", *C)
-    M.painted_bridge("pontedx specchiato", 1200, round(gy(1200, 0)))     # Canal Grande, a ovest
-    M.painted_bridge("pontedx specchiato", 1300, round(gy(1300, -OFF)))  # il parallelo a nord
-    M.painted_bridge("pontedx2", 2250, 2900)                             # il canale verticale
+    M.painted_bridge("pontem1", *C)
+    M.painted_bridge("pontem1", 1200, round(gy(1200, 0)))     # Canal Grande, a ovest
+    M.painted_bridge("pontem1", 1300, round(gy(1300, -OFF)))  # il parallelo a nord
+    M.painted_bridge("pontem2", 2250, 2900)                             # il canale verticale
     # [§9.126, richiesta dell'autore] le strisce di terra al posto di altri
     # ponti: il canale si interrompe (istmo) sul canale verticale in alto e in
     # basso e sul parallelo a nord, al centro

@@ -104,8 +104,8 @@ STYLES = {
         "e": ("rampa_uscita.png", (47, 113), ("rampa_uscita_ringhiera.png", (48, 104))),
     },
     # [§9.252] il terzo stile (legno, ringhiere a croci di Sant'Andrea, sotto
-    # il modulo il cavalletto), cinque angoli su sei (manca il quarto, in giu'
-    # a destra); la ringhiera davanti a parte. Gli angoli del piano al piede
+    # il modulo il cavalletto), i sei angoli (§9.253: il quarto, in giu' a destra,
+    # arrivato dopo); la ringhiera davanti a parte. Gli angoli del piano al piede
     # delle due ringhiere (quella davanti: la sua cima, giu' di quanto e' alta
     # quella dietro)
     "m3": {
@@ -123,6 +123,11 @@ STYLES = {
         "c": ("modulo.png", (27, 70), ("modulo_ringhiera.png", (0, 36))),
         "e": ("rampa_uscita.png", (30, 69), ("rampa_uscita_ringhiera.png", (0, 36))),
     },
+    "m3d": {  # §9.253: il quarto, arrivato dopo
+        "s": ("rampa_ingresso.png", (0, 136), ("rampa_ingresso_ringhiera.png", (0, 97))),
+        "c": ("modulo.png", (0, 137), ("modulo_ringhiera.png", (1, 96))),
+        "e": ("rampa_uscita.png", (1, 135), ("rampa_uscita_ringhiera.png", (0, 95))),
+    },
     "m3e": {
         "s": ("rampa_ingresso.png", (3, 203), ("rampa_ingresso_ringhiera.png", (0, 132))),
         "c": ("modulo.png", (2, 173), ("modulo_ringhiera.png", (1, 130))),
@@ -137,7 +142,7 @@ STYLES = {
 # la cartella dei disegni di ogni stile (nuovi/ponti/<cartella>)
 DIRS = {"m1": "m1", "m1b": "m1_2", "m1c": "m1_3", "m1d": "m1_4", "m1e": "m1_5", "m1f": "m1_6",
         "m2": "m2", "m2b": "m2_2", "m2c": "m2_3", "m2d": "m2_4", "m2e": "m2_5", "m2f": "m2_6",
-        "m3": "m3", "m3b": "m3_2", "m3c": "m3_3", "m3e": "m3_5", "m3f": "m3_6"}
+        "m3": "m3", "m3b": "m3_2", "m3c": "m3_3", "m3d": "m3_4", "m3e": "m3_5", "m3f": "m3_6"}
 
 
 def cut_rail(im, line, pad=None, below=4):
@@ -354,6 +359,8 @@ CORNERS = {
             "e": ((-213, -32), (-186, -52), (27, -17))},
     "m3c": {"s": ((195, -32), (208, -11), (13, 20)), "c": ((210, -32), (230, 42), (18, 75)),
             "e": ((200, -31), (225, 88), (27, 120))},
+    "m3d": {"s": ((161, -91), (248, -92), (81, 4)), "c": ((163, -91), (258, -40), (90, 55)),
+            "e": ((164, -93), (248, 9), (88, 99))},
     "m3e": {"s": ((61, -131), (179, -158), (120, -28)), "c": ((61, -130), (184, -110), (126, 19)),
             "e": ((59, -124), (178, -56), (119, 72))},
     "m3f": {"s": ((-60, -128), (59, -199), (118, -66)), "c": ((-60, -128), (70, -144), (129, -13)),
@@ -361,7 +368,7 @@ CORNERS = {
 }
 TRAVEL = {"m1": (161, -102), "m1b": (49, -135), "m1c": (50, 130), "m1d": (163, 99), "m1e": (233, 38), "m1f": (232, -30),
           "m2": (53, -32), "m2b": (17, -43), "m2c": (19, 43), "m2d": (52, 32), "m2e": (74, 13), "m2f": (75, -9),
-          "m3": (94, -53), "m3b": (26, -75), "m3c": (20, 74), "m3e": (123, 20), "m3f": (130, -16)}
+          "m3": (94, -53), "m3b": (26, -75), "m3c": (20, 74), "m3d": (95, 51), "m3e": (123, 20), "m3f": (130, -16)}
 
 
 def fit_edge(img, origin, P0, P1, band=6, trim=0.18):

@@ -66,7 +66,7 @@ import { audio } from "./audio.js"; // §9.137
 import { musicPlan } from "./music.js"; // §9.161
 import { meadowFlat } from "./meadows.js"; // §9.224
 import { MM } from "./minimap.js"; // §9.239: le prove della minimappa (window.__game.mm)
-import { MOD_PIECES, modCells, modWalk, clearWalk, ALL_RAILS as BRIDGE_RAILS } from "./modbridge.js"; // §9.245
+import { MOD_PIECES, modCells, modWalk, clearWalk, expandModItems, ALL_RAILS as BRIDGE_RAILS } from "./modbridge.js"; // §9.245
 
 // lvl03, lvl04, lvl05: scenari da Tiled (§9.10, §9.40, §9.74)
 const ROOMS = ["menu", "match", "lvl01", "lvl02", "lvl03", "lvl04", "lvl05", "lvl06", "lvl07", ...SK_ROOMS, "editor", "custom"]; // lvl06: §9.100; lvl07: §9.178; SK_ROOMS: §9.118; editor: §9.180; custom: §9.188
@@ -222,6 +222,7 @@ async function main() {
   // (una copia: skirmishPrepare cambia le istanze, e la room della mappa
   // dell'editor va nei salvataggi com'era)
   const room = custom ? JSON.parse(JSON.stringify(custom.room)) : await (await fetch(`assets/rooms/${roomName}.json`)).json();
+  expandModItems(room); // §9.253: le caselle dei ponti modulari dei livelli (Tiled) diventano i pezzi
   setDomText($("loading-text"), t("loading"), { font: "GUI_1", colour: "#e8e2d0" });
   await assets.load(assets.groupsOfTier(...TIERS[roomName]),
                     [...room.backgrounds.map((b) => b.name), "fiume_acqua", "fiume_sassi", "fiume_carta", ...(room.mountains ? ["monte_roccia", ...room.mountains.map((m) => SKIN_BG[m.skin]).filter(Boolean)] : []), // (§9.237: colline e dune)

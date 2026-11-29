@@ -702,7 +702,16 @@ sola mappa aperta non parte; serve Tiled 1.8 o piu' recente). Nel menu
 Il livello `anteprima` non va nel gioco: lo script lo ignora. Puoi
 nasconderlo o cancellarlo quando vuoi; il comando lo rifa'.
 
-**Ponti dipinti** (come `ponte_dx`, `ponte_dx2` del livello 6). Un punto
+**Ponti modulari** (quelli dei livelli). Un punto (*Inserisci punto*) nel
+livello `fiumi` o `strade`, in mezzo al fiume, chiamato `pontem1` (legno),
+`pontem2` (pietra) o `pontem3` (legno a croci). Il gioco, all'apertura,
+sceglie l'angolo del ponte piu' di traverso al fiume e mette rampa
+d'ingresso, quanti moduli servono e rampa d'uscita, come al clic
+nell'editor; sotto il piano niente acqua, la ringhiera davanti copre chi
+passa.
+
+**Ponti dipinti** (di prima: `ponte_dx`, `ponte_dx2`; i livelli ora hanno i
+modulari). Un punto
 (*Inserisci punto*) nel livello `fiumi` o `strade`, chiamato col nome dello
 sprite senza trattino (`pontedx`, `pontedx2`), nel centro del piano del
 ponte; con `specchiato` nel nome (per esempio `pontedx specchiato`) il

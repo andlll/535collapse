@@ -93,6 +93,10 @@ PATCH_BG, PATCH_FEATHER = "city2", 40
 # dello sprite senza trattino (pontedx, pontedx2), al centro del piano;
 # "specchiato" nel nome lo specchia sull'asse verticale
 PAINTED_BRIDGES = {"pontedx": "ponte_dx", "pontedx2": "ponte_dx2"}
+# [§9.253] i ponti modulari (game/src/modbridge.js): un punto pontem1 (legno),
+# pontem2 (pietra) o pontem3 (legno a croci) in mezzo al fiume; il gioco
+# all'apertura sceglie l'angolo piu' di traverso e mette rampa, moduli e rampa
+MOD_BRIDGES = {"pontem1": "ponte_m1", "pontem2": "ponte_m2", "pontem3": "ponte_m3"}
 # [§9.101] i percorsi della regia dei livelli (livello regia): la colonna
 # del livello 6, i giri delle pattuglie; [§9.178] i banchi di nebbia del
 # livello 7 (una polilinea orizzontale: i due capi fra cui il banco va e
@@ -179,7 +183,10 @@ def category(name, info, nuovi_objects=()):
         return "nuovi"
     if name in ALLY_UNITS:
         return "unita"
-    if name in ALLY_BUILDINGS or re.fullmatch(r"\w+_fond", name):
+    # ([§9.253] le fondamenta del giocatore: il campo nemico da seminare,
+    # enemy_campo_fond (§9.237, kit: false), entrava fra gli edifici e
+    # spostava di uno le tile dopo di lui nelle mappe gia' fatte)
+    if name in ALLY_BUILDINGS or (re.fullmatch(r"\w+_fond", name) and not name.startswith("enemy_")):
         return "edifici"
     if name in ENEMY:
         return "nemici"

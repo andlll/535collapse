@@ -25,7 +25,7 @@
 // (la sagoma del disegno a celle di 8 px, per riga: [riga, da, a, ...]) da
 // tools/23_ponti.py.
 import { dhypot } from "./dmath.js"; // §9.152
-import { PAINTED_BRIDGES, BRIDGE_RAILS, ISO } from "./rivers.js";
+import { PAINTED_BRIDGES, BRIDGE_RAILS, ISO, riverJoin, riverGeometry, bridgeGeometry, riverCells, riverIn } from "./rivers.js";
 
 const P = (L, T, R, cells, ends) => ({ L, T, R, B: [0, 0], cells, ends });
 // [§9.250] lo stile 2 (pietra): gli angoli del piano presi al piede del
@@ -189,6 +189,16 @@ export const MOD_STYLES = {
       [[-9,25,26],[-8,25,27],[-7,25,27],[-6,25,28],[-5,25,28],[-4,-4,-2,21,29],[-3,-4,-1,14,29],[-2,-4,-1,7,29],[-1,-4,30],[0,-4,31],[1,-3,31],[2,-3,32],[3,-3,32],[4,-3,33],[5,-3,33],[6,-3,34],[7,-3,34],[8,-2,35],[9,-1,33],[10,-1,32],[11,-1,24,29,30],[12,0,18],[13,0,11],[14,0,5],[15,1,3]], null) },
     e: { obj: "ponte_m3c_e", ...P([200, -31], [225, 88], [27, 120],
       [[-9,25,26],[-8,24,26],[-7,24,26],[-6,24,26],[-5,25,27],[-4,-4,-2,21,27],[-3,-4,-2,14,27],[-2,-4,-2,8,27],[-1,-4,-1,1,28],[0,-4,30],[1,-4,30],[2,-4,30],[3,-4,30],[4,-3,31],[5,-3,31],[6,-4,31],[7,-4,31],[8,-3,31],[9,-3,31],[10,-3,30],[11,-1,27,28,29],[12,-1,22],[13,-1,15],[14,0,9],[15,0,4]], "TR") },
+  },
+  m3d: { // §9.253: stile 3 (legno a croci), quarto angolo (in giu' a destra)
+    item: "ponte_m3", edge: TRUSS,
+    joins: { sc: [72.8, 8.5], cc: [91.3, 54.8], ce: [93.1, 53.6] },
+    s: { obj: "ponte_m3d_s", ...P([161, -91], [248, -92], [81, 4],
+      [[-17,21,33],[-16,21,33],[-15,21,33],[-14,21,22,23,33],[-13,21,33],[-12,20,33],[-11,18,32],[-10,16,35],[-9,14,37],[-8,13,35],[-7,11,34],[-6,9,32],[-5,0,30],[-4,0,28],[-3,0,27],[-2,0,25],[-1,0,23],[0,0,21],[1,2,20],[2,6,18],[3,7,16],[4,7,14],[5,10,13],[6,11,12]], "LB") },
+    c: { obj: "ponte_m3d_c", ...P([163, -91], [258, -40], [90, 55],
+      [[-18,21,22],[-17,21,23],[-16,21,24],[-15,21,26],[-14,21,28],[-13,21,30],[-12,20,31],[-11,18,33],[-10,16,34],[-9,14,34],[-8,13,34],[-7,11,34],[-6,9,34],[-5,0,2,7,34],[-4,0,4,5,36],[-3,0,38],[-2,0,37],[-1,0,35],[0,0,34],[1,0,33],[2,0,30],[3,0,29],[4,0,27],[5,0,25],[6,0,23],[7,2,22],[8,5,20],[9,8,18],[10,9,16],[11,10,15],[12,10,13],[13,12,13]], null) },
+    e: { obj: "ponte_m3d_e", ...P([164, -93], [248, 9], [88, 99],
+      [[-17,21,22],[-16,21,23],[-15,21,24],[-14,21,24],[-13,21,25],[-12,20,26],[-11,18,27],[-10,16,28],[-9,14,29],[-8,12,29],[-7,11,30],[-6,9,31],[-5,-1,1,7,32],[-4,0,2,5,32],[-3,0,3,4,32],[-2,0,33],[-1,0,34],[0,0,33],[1,0,31],[2,1,29],[3,2,27],[4,2,26],[5,0,24],[6,0,22],[7,3,20],[8,3,5,6,19],[9,7,17],[10,8,16],[11,8,14],[12,10,12]], "TR") },
   },
   m3e: { // §9.252: stile 3 (legno a croci), quinto angolo (quasi orizzontale, in giu')
     item: "ponte_m3", edge: TRUSS,
@@ -381,3 +391,23 @@ export function modLayoutBest(item, x, y, wet) {
   }
   return best || [];
 }
+
+// [§9.253, richiesta dell'autore: "sostituire in tutti i livelli [...] coi
+// ponti nuovi modulari"] Nei livelli (le mappe di Tiled: un punto pontem1,
+// pontem2, pontem3 sul fiume, tools/12) c'e' la casella del ponte
+// (ponte_m1...): all'apertura della room diventa rampa, moduli e rampa come
+// al clic nell'editor (modLayoutBest, sull'acqua dei fiumi della room senza
+// ponti). room: quella del gioco (istanze [oggetto, x, y, ...]); la cambia.
+export function expandModItems(room) {
+  if (!room.instances.some((e) => MOD_ITEMS.includes(e[0]))) return room;
+  const R = [room.width, room.height];
+  const w = { roomW: room.width, roomH: room.height, all: () => [], bridges: (room.bridges || []).map(bridgeGeometry),
+              rivers: riverJoin(room.rivers || [], (rv) => riverGeometry({ ...rv, room: R })) };
+  const rc = riverCells(w);
+  const wet = (px, py) => !!rc && riverIn(rc, px - 2, py - 2, px + 2, py + 2);
+  room.instances = room.instances.flatMap((e) => !MOD_ITEMS.includes(e[0]) ? [e]
+    : modLayoutBest(e[0], e[1], e[2], wet).map((p) => [p.object, p.x, p.y, 1, 1, 0, 4294967295]));
+  if (Array.isArray(room.objects)) room.objects = [...new Set(room.instances.map((e) => e[0]))].sort();
+  return room;
+}
+

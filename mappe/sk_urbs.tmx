@@ -800,12 +800,12 @@
   <object id="726" gid="62" x="6720" y="5361" width="396" height="276" />
   <object id="727" gid="62" x="686" y="3521" width="396" height="276" />
   <object id="728" gid="62" x="6314" y="3479" width="396" height="276" />
-  <object id="729" gid="59" x="3850" y="1185" width="348" height="308" />
-  <object id="730" gid="59" x="3150" y="5815" width="348" height="308" />
-  <object id="731" gid="59" x="513" y="5604" width="348" height="308" />
-  <object id="732" gid="59" x="6487" y="1396" width="348" height="308" />
-  <object id="733" gid="59" x="5222" y="479" width="348" height="308" />
-  <object id="734" gid="59" x="1778" y="6521" width="348" height="308" />
+  <object id="729" gid="59" x="3850" y="1185" width="348" height="310" />
+  <object id="730" gid="59" x="3150" y="5815" width="348" height="310" />
+  <object id="731" gid="59" x="513" y="5604" width="348" height="310" />
+  <object id="732" gid="59" x="6487" y="1396" width="348" height="310" />
+  <object id="733" gid="59" x="5222" y="479" width="348" height="310" />
+  <object id="734" gid="59" x="1778" y="6521" width="348" height="310" />
   <object id="735" gid="61" x="4220" y="1807" width="376" height="236" />
   <object id="736" gid="61" x="2780" y="5193" width="376" height="236" />
   <object id="737" gid="61" x="6558" y="208" width="376" height="236" />

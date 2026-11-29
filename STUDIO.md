@@ -16051,3 +16051,55 @@ destra, come m1d e m2d).
   ponte_gioco_N.png, 1-6 il legno, 7-12 la pietra (m2, m2b, m2c, m2d, m2e,
   m2f: m2e ora prima di m2f), 13-17 il legno a croci (m3, m3b, m3c, m3e,
   m3f).
+
+### 9.253 Il sesto angolo del ponte a croci; i ponti modulari nei livelli
+
+Richiesta dell'autore (29 novembre 2026, stessa PR, 0.2619), col foglio
+mancante: "perfetto, ti passo quello mancante. Prossimo task: sostituire in
+tutti i livelli (tranne il 4 della campagna che ha il ponte da costruire che
+e' un caso a parte) coi ponti nuovi modulari (episodi della campagna, mappe
+della schermaglia) togliamo dall'editor i ponti non modulari".
+
+- m3d (in giu' a destra): in nuovi/ponti/m3_4, misurato come gli altri
+  (§9.252). L'angolo davanti all'inizio (B) cade un poco fuori dal disegno,
+  sotto la ringhiera: preso sul bordo (x 0).
+- I ponti dei livelli: solo tre mappe ne avevano, tutti dipinti (§9.100,
+  §9.122): il livello 6 (due ponte_dx, un ponte_dx2), Padus (tre ponte_dx),
+  Rivoaltus (cinque ponte_dx, due ponte_dx2). Il livello 4 (il ponte da
+  riparare) resta com'e'. Al posto di ognuno il modulare che gli somiglia di
+  piu': ponte_dx (pietra con la ringhiera di legno) -> legno (ponte_m1),
+  ponte_dx2 (pietra ad archi) -> pietra (ponte_m2).
+- Come: in Tiled un punto pontem1 / pontem2 / pontem3 nello stesso posto del
+  ponte dipinto (tools/tiledkit.py MOD_BRIDGES, tools/12: la casella
+  ponte_m1... nello scenario); il gioco all'apertura della room la fa
+  diventare rampa, moduli e rampa (modbridge.js expandModItems: l'acqua dei
+  fiumi della room senza ponti, modLayoutBest come al clic nell'editor),
+  prima di tutto il resto (gli atlanti dei pezzi, l'acqua tolta sotto il
+  piano, l'ostacolo). Anche l'editor, quando apre una schermaglia come
+  modello: i pezzi, che poi si spostano e si cancellano come gli altri. Lo
+  stesso calcolo in ogni partita e su ogni client (posizioni intere).
+  tools/16_schermaglia.py scrive pontem1 / pontem2 dove scriveva i ponti
+  dipinti; nel livello 6 il punto e' rinominato a mano.
+- Il livello 6: la regia segnava il ponte di destra (ponte_dx2) come
+  obiettivo della fase 2: ora il mezzo dei pezzi del ponte di pietra. Le
+  altre coordinate (la strada degli incursori dal ponte di sinistra, passX)
+  restano buone: i ponti nuovi sono sugli stessi punti.
+- L'editor: nella scheda Ponti solo le tre caselle dei modulari; i dipinti
+  restano fra gli oggetti ammessi (le mappe salvate che li hanno si aprono).
+- Trovato strada facendo: rigenerando il kit di Tiled le mappe a mano
+  (lvl02-lvl07) si importavano con oggetti sbagliati (mura al posto di
+  fondamenta...). Il campo nemico da seminare (enemy_campo_fond, §9.237,
+  kit: false) entrava fra gli edifici del giocatore per la regola *_fond e
+  spostava di uno tutte le tile dopo di lui. tiledkit.category: le *_fond
+  nemiche no. Rigenerate le mappe della schermaglia con tools/16 (cambiavano
+  gia' prima: tools/16 --check falliva, per le misure di due immagini e per
+  quella tile in piu'); gli scenari cambiano solo nei ponti.
+- Le cartoline di Padus e Rivoaltus rifatte (tools/17): coi ponti nuovi.
+- Prove: editor.test (la convalida dei modelli: come li apre l'editor, coi
+  pezzi); modbridge.mjs con m3d; lvl06.mjs (anche ponteAlto: tre volte
+  arrivati), orders.mjs lvl06, soak e saves su lvl06, sk_padus, sk_rivo,
+  enemyfields (sk_rivo), determinism sk_padus, replay (anche a due),
+  editor.mjs, skcustom.mjs. pvp.mjs: i due eserciti nascevano nel mezzo
+  della mappa, a Padus sul ponte: ora vicino al mezzo ma all'asciutto, e i
+  cadaveri si contano al massimo visto (lo scontro finisce prima e alla fine
+  erano gia' spariti).

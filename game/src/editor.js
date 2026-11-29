@@ -81,7 +81,7 @@ import { EditScene, CATALOG, START, STARTS, SYSTEM, groupsFor, tightBounds, pale
          FOG_OBJECTS, fogLook, FOG_SPAN } from "./editmap.js";
 import { saveMap, listMaps, loadMap, deleteMap, openMapFile, makeCover, saveMapAs, writeMapFile, putService, takeService } from "./mapstore.js";
 import { ISO, riverGeometry, riverCells, riverIn } from "./rivers.js";
-import { MOD_ITEMS, modLayoutBest } from "./modbridge.js"; // §9.245, §9.247
+import { MOD_ITEMS, modLayoutBest, expandModItems } from "./modbridge.js"; // §9.245, §9.247, §9.253
 import { MOUNTAIN_STEPS, PEAK_STEPS, MOUNTAIN_SKINS, crestProblem, baseProblem } from "./mountains.js"; // §9.214, §9.215 (§9.237: le pelli)
 import { MEADOW_KEYS, MEADOW_LABEL, MEADOW_STEPS, MEADOW_DEFAULT, MEADOW_LIMITS, meadowTotal } from "./meadows.js"; // §9.216
 import { strokeOutlines, forestStep, TreeGrid, pointInPoly } from "./editbrush.js";
@@ -828,7 +828,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   };
   // [§9.182] un modello: la mappa della schermaglia diventa una mappa nuova
   const openTemplate = (room) => busy(async () => {
-    const data = await (await fetch(`assets/rooms/${room}.json`)).json();
+    const data = expandModItems(await (await fetch(`assets/rooms/${room}.json`)).json()); // §9.253: i ponti modulari, pezzo per pezzo
     const v = validateMap({ ...roomToScenario(data), name: "" }, allowedObjects(), objects); // (anche i modelli: le informazioni di partenza)
     if (v.errors) throw new Error("modello non valido: " + v.errors.join(", "));
     setScene(await EditScene.load(ctx, v.map, progress), tr("New map from {map}", { map: mapLabel(room) }));

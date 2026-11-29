@@ -278,6 +278,10 @@ def load_map(path, kit=None):
             # [§9.100] un ponte dipinto: un punto col nome dello sprite
             nm = (o.get("name") or "").lower()
             key = nm.replace("specchiato", "").replace(" ", "").replace("_", "")
+            if o.find("point") is not None and key in tk.MOD_BRIDGES:  # §9.253
+                entries.append((oid, [{"object": tk.MOD_BRIDGES[key], "x": round(float(o.get("x", 0))),
+                                       "y": round(float(o.get("y", 0))), "scale_x": 1, "scale_y": 1, "rotation": 0}]))
+                continue
             if o.find("point") is not None and key in tk.PAINTED_BRIDGES:
                 entries.append((oid, [{"object": tk.PAINTED_BRIDGES[key], "x": round(float(o.get("x", 0))),
                                        "y": round(float(o.get("y", 0))), "scale_x": -1 if "specchiato" in nm else 1,
