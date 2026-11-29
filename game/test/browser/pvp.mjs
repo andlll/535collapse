@@ -198,10 +198,24 @@ const end = await Promise.all([A, B].map((P) => P.evaluate(() => {
   for (let k = 0; k < 40; k++) G.advance(1);
   return { vince: G.g.skWinner || 0, vittoria: w.exists("victory_manager"), sconfitta: w.exists("gameover_manager") };
 })));
+// [§9.254, segnalazione dell'autore: nella partita online nessuno vedeva i
+// pulsanti di costruzione ne' di produzione] un civile del blu che il rosso
+// non vede (visible: la vista dell'avversario) e' selezionato in B: la sua
+// interfaccia (scheda e pulsanti, Draw GUI) si disegna lo stesso
+const gui = await B.evaluate(() => {
+  const G = window.__game, w = G.world, u = [...w.all("p2_omino")][0];
+  if (!u) return null;
+  const was = [u.visible, u.selected];
+  u.visible = false; u.selected = 1;
+  const seen = [], fire = w.fire.bind(w);
+  w.fire = (i, ev, ...a) => { if (ev === "drawGUI") seen.push(i.id); return fire(i, ev, ...a); };
+  try { w.drawGUI(new Proxy({}, { get: () => () => 0 })); } finally { delete w.fire; [u.visible, u.selected] = was; }
+  return seen.includes(u.id);
+});
 await browser.close();
 
 const fought = after.cadaveri[0] + after.cadaveri[1] > 0 && (after.guerrieri[0] + after.arcieri[0] < 6) && (after.guerrieri[1] + after.arcieri[1] < 6);
-const ok = errs.length === 0 && !bad && control && hashes.length === Math.ceil(STEPS / EVERY)
+const ok = errs.length === 0 && !bad && control && gui === true && hashes.length === Math.ceil(STEPS / EVERY)
   && plan.centri[1] === 1 && plan.centri[2] === 0 && plan.mulini === 0 && plan.deposito.length === 1 && plan.deposito.every(([sp]) => !sp)
   && !fog0[0].vede && !fog0[1].vede && fog0[0].shade === 0 && fog0[1].shade === 0 && !plan.eco && plan.om2.length === 3
   && after.legna[0] > 0 && after.legna[1] > 0 && after.casaBlu >= 1 && after.caseRosse === 0 && after.civili[1] >= 4 && fought
@@ -218,6 +232,7 @@ console.log("  blu   ", JSON.stringify(look));
 console.log("  porte ", JSON.stringify(gates));
 console.log("  fine  ", JSON.stringify({ rosso: end[0], blu: end[1] }));
 console.log("  controllo (un ordine blu diverso cambia la partita):", control ? "si'" : "NO");
+console.log("  interfaccia del blu non visto dal rosso (Draw GUI):", gui ? "si'" : "NO");
 if (errs.length) console.log(errs.slice(0, 3));
 console.log(ok ? "ok" : "NON VA");
 process.exit(ok ? 0 : 1);

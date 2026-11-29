@@ -1135,14 +1135,20 @@ export class World {
   // l'interfaccia di vetro il cerchio del pannello e' un passaggio che
   // ridisegna il mondo sfocato: se il pannello veniva dopo il pulsante (la
   // depth dipende da dove sta l'unita' rispetto alla view) lo copriva.
+  // ([§9.254, segnalazione dell'autore: "nessuno dei due giocatori riesce a
+  // vedere pulsanti della GUI di costruzione o creazione unita'"] come il
+  // disegno del mondo, shown: nella partita a due `visible` delle istanze di
+  // una parte dice se le vede l'AVVERSARIO (multiplayer.js pvpVisibility);
+  // con la nebbia il civile o il centro selezionati, lontani da lui, non
+  // disegnavano la loro scheda ne' i pulsanti. Da soli shown e' visible)
   drawGUI(d) {
     const list = this.sorted();
-    for (const i of list) if (i.visible) this.fire(i, "drawGUI", d);
-    for (const i of list) if (i.visible) this.fire(i, "drawGUITop", d);
+    for (const i of list) if (this.shown(i)) this.fire(i, "drawGUI", d);
+    for (const i of list) if (this.shown(i)) this.fire(i, "drawGUITop", d);
   }
 
   // Draw GUI End [I]: dopo il Draw GUI di tutte le istanze (i *_blink).
   drawGUIEnd(d) {
-    for (const i of this.sorted()) if (i.visible) this.fire(i, "drawGUIEnd", d);
+    for (const i of this.sorted()) if (this.shown(i)) this.fire(i, "drawGUIEnd", d);
   }
 }

@@ -16103,3 +16103,35 @@ della schermaglia) togliamo dall'editor i ponti non modulari".
   della mappa, a Padus sul ponte: ora vicino al mezzo ma all'asciutto, e i
   cadaveri si contano al massimo visto (lo scontro finisce prima e alla fine
   erano gia' spariti).
+
+### 9.254 Partita online: i pulsanti di costruzione e di produzione spariti
+
+Segnalazione dell'autore (29 novembre 2026, stessa PR, 0.2619): "Bug grosso
+da risolvere sull'online: nessuno dei due giocatori riesce a vedere pulsanti
+della GUI di costruzione o creazione unita', il resto pare funzionare".
+
+- Riprodotto con due pagine e il lockstep vero (net=fake, il canale portato
+  dalla prova come in netfake.mjs, il gioco che gira): selezionato un
+  civile, le istanze dei pulsanti (*_clicker) ci sono, visibili, ma non si
+  vedono ne' i pulsanti ne' la scheda del civile (il piccone, 50/50);
+  selezionato il centro, niente pulsanti del civile ne' scheda. Lo stesso
+  nella partita a due in locale (?pvp=1) con la nebbia; senza nebbia, o da
+  soli con la nebbia, tutto a posto. Online la nebbia c'e' sempre.
+- La causa: nella partita a due `visible` delle istanze di una parte vuol dire
+  "le vede l'avversario" (multiplayer.js pvpVisibility); il disegno del mondo
+  lo sa (world.shown: le proprie istanze si vedono sempre), il Draw GUI no
+  (world.drawGUI, drawGUITop, drawGUIEnd: `if (i.visible)`). Il civile o il
+  centro selezionati, lontani dall'avversario, non disegnavano la loro
+  interfaccia: la scheda e i pulsanti (li disegna chi e' selezionato). Non e'
+  di questa PR: c'era da quando c'e' la partita a due (§9.155).
+- La correzione: il Draw GUI con shown, come il mondo (da soli shown e'
+  visible: niente cambia). Lo stesso errore per i suoni degli attrezzi dei
+  propri civili (ascia, piccone, zappa, martello) e della spada: muti
+  online finche' l'avversario non li vedeva; ora con shown (il suono non e'
+  stato della partita). Il lancio dei semi resta com'era: sono particelle.
+- Prove: le foto prima e dopo (rosso e blu, civile e centro selezionati);
+  pvp.mjs controlla che un civile del blu non visto dal rosso, selezionato,
+  disegni la sua interfaccia (senza la correzione: NO); pvp, netfake (tutto
+  bene a parte audio.json che qui non c'e': gli effetti sonori li fa
+  tools/18 con ffmpeg), determinism sk_padus, soak su match, lvl01, lvl04,
+  sk_padus.

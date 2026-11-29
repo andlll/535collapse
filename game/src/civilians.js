@@ -117,6 +117,11 @@ function fieldTo(w, p, i, tx, ty, fallback = true) {
 // deposito tornava all'albero piu' vicino al deposito.
 // [§9.155] i civili blu della partita a due conoscono le risorse scoperte
 // dal blu (vis2, reveal)
+// [§9.254] i colpi degli attrezzi: non dei lavoratori nascosti nella nebbia
+// a chi guarda (world.shown: nella partita a due `visible` di una parte e'
+// la vista dell'avversario, e i propri civili restavano muti; il suono non
+// e' stato della partita)
+const heard = (w, i) => (w.shown ? w.shown(i) : i.visible) !== false;
 const known = (i, r) => !sideOf(i).player || (i.object.startsWith("p2_") ? r.vis2 === true : r.visible === true);
 function nearestKnown(w, i, name, x, y) {
   let best = null, bd = Infinity;
@@ -1273,17 +1278,17 @@ function workTick(i, w) {
       const t = w.nearest(ax, ay, "albero");
       if (t) { t.wood -= 2; t.hitAt = w._stepNo; if (t.wood === 0) w.destroy(t); } // §9.105: lo scossone (ambience.js treeSway)
       // [§9.137] il colpo d'ascia; non dei lavoratori nemici nascosti nella nebbia
-      if (t && i.visible !== false) audio.play("legno", ax, ay);
+      if (t && heard(w, i)) audio.play("legno", ax, ay);
     } else if (a === 3) {
       i.gold += 1;
       const t = w.nearest(ax, ay, "miniera_oro");
       if (t) { t.gold -= 1; if (t.gold === 0) w.destroy(t); }
-      if (t && i.visible !== false) audio.play("piccone", ax, ay); // §9.138: il colpo di piccone
+      if (t && heard(w, i)) audio.play("piccone", ax, ay); // §9.138: il colpo di piccone
     } else {
       i.stone += 1;
       const t = w.nearest(ax, ay, "stone_parent");
       if (t) { t.stone -= 1; if (t.stone === 0) w.destroy(t); }
-      if (t && i.visible !== false) audio.play("piccone", ax, ay); // §9.138
+      if (t && heard(w, i)) audio.play("piccone", ax, ay); // §9.138
     }
     // [§9.107] il colpo di piccone: schegge e polvere (ambience.js workChips)
     if (a !== 2) { i.workHit = w._stepNo; i.workKind = a === 3 ? "gold" : "stone"; i.workX = ax; i.workY = ay; }
@@ -1434,7 +1439,7 @@ function otherWorkTick(i, w) {
     // [§9.168] il colpo di zappa; non dei contadini nemici nella nebbia
     // [§9.212, richiesta dell'autore] al campo un po' piu' basso (60%): lo
     // stesso suono delle frecce che colpiscono e del fuoco, che restano
-    if (i.visible !== false) audio.play("zappa", i.workX, i.workY, FIELD_HOE_VOL);
+    if (heard(w, i)) audio.play("zappa", i.workX, i.workY, FIELD_HOE_VOL);
     return;
   }
   // semina [C]: +5 a ogni scatto; alla terza fase lancia i semi
@@ -1494,7 +1499,7 @@ function otherWorkTick(i, w) {
   // [§9.140] il colpo di martello (costruzione e riparazione): la vita sale a
   // ogni fase (13 passi), il colpo una volta per ciclo (39 passi, come
   // l'ascia), alla fine; non dei lavoratori nemici nascosti nella nebbia
-  if (hammer && i.step === 2 && i.visible !== false) audio.play("martello", i.x, i.y);
+  if (hammer && i.step === 2 && heard(w, i)) audio.play("martello", i.x, i.y);
   i.step = i.step === 0 ? 1 : i.step === 1 ? 2 : 0;
   i.alarm.set(2, 13);
 }
