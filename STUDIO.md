@@ -16206,3 +16206,8 @@ automaticamente se il fiume si allarga o si restringe".
   sentiero tolto (via il ponte), Ctrl+Z (tornano). La foto:
   build/prova_montagne/ponti_auto_4.png. editor.mjs, mountains.mjs e i test
   di unita' passano.
+- La CI (run 548) e' caduta in skcustom.mjs, che non tocca questi ponti:
+  `waitForFunction` leggeva window.__game.world senza guardare se c'era, e
+  durante un caricamento della pagina (dopo i clic nel menu) l'errore ferma
+  l'attesa invece di riprovare. Le sei attese di quel tipo ora guardano prima
+  che ci siano __game e il menu (enemy_manager_menu); la prova passa.
