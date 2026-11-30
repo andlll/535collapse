@@ -15,6 +15,9 @@
 //              mostra il riquadro dello stile; un clic sul tondo della
 //              pietra: lo stesso ponte di pietra (stesso angolo, stessa
 //              lettera), ancora scelto; Ctrl+Z lo rimette di legno
+//   [§9.256] seguono: il punto del sentiero trascinato (il ponte va sul nuovo
+//              incrocio); il fiume piu' largo e piu' stretto (i ponti piu'
+//              lunghi e piu' corti); il sentiero tolto (via il ponte), Ctrl+Z
 // Le foto: build/prova_montagne/ponti_auto_*.png. Esce con 1 se qualcosa non va.
 //
 //   node game/test/browser/editorbridge.mjs [cartella delle foto]
@@ -140,6 +143,42 @@ if (BL) {
   await key("KeyZ", true);
   check("Ctrl+Z: di nuovo di legno", (await bridges()).some((q) => q.style === wood.style));
 }
+// [§9.256] i ponti seguono le linee: con la polilinea il punto in fondo
+// del sentiero trascinato di 400 px a est (il ponte di legno va sul nuovo
+// incrocio); il fiume largo 440 (ponti piu' lunghi) e poi 60 (piu' corti);
+// il sentiero tolto con Canc (via il suo ponte), Ctrl+Z (tornano)
+const lb = await btn("line");
+await page.mouse.click(lb.x, lb.y); await settle();
+const woodOf = async () => (await bridges()).find((q) => /^m1/.test(q.style));
+const w0 = await woodOf();
+const drag = async ([x0, y0], [x1, y1]) => {
+  const a = await toScreen([x0, y0]), z = await toScreen([x1, y1]);
+  await page.mouse.move(...a); await page.mouse.down();
+  for (let k = 1; k <= 6; k++) await page.mouse.move(a[0] + ((z[0] - a[0]) * k) / 6, a[1] + ((z[1] - a[1]) * k) / 6);
+  await page.mouse.up(); await settle(300);
+};
+await drag([2060, 2650], [2460, 2650]);
+const w1 = await woodOf();
+check("il sentiero spostato: il suo ponte lo segue", !!w0 && !!w1 && w1.x - w0.x > 150 && (await bridges()).filter((q) => /^m1/.test(q.style)).length === 1, JSON.stringify({ w0, w1 }));
+if (await E(() => !!window.__editor.ed.lsel)) await key("Escape");
+await page.mouse.click(...(await toScreen([2400, 2250]))); await settle();
+const LL = await E(() => window.__editor.lineLayout());
+const slAt = (G, n, i) => [G.track[0] + ((G.track[1] - G.track[0]) * i) / (n - 1), G.track[2]];
+const sizes = async () => Object.fromEntries((await bridges()).filter((q) => Math.abs(q.y - 2220) < 200 && q.x < 3600).map((q) => [q.style.slice(0, 2), q.n]));
+const n0 = await sizes();
+await page.mouse.click(...slAt(LL.width, 9, 8)); await settle(300);
+const n1 = await sizes();
+check("il fiume piu' largo: i ponti piu' lunghi", (await E(() => window.__editor.scene.map.rivers[0].width)) === 440 && n1.m1 > n0.m1 && n1.m2 > n0.m2, JSON.stringify({ n0, n1 }));
+await page.screenshot({ path: join(SHOTS, "ponti_auto_4.png") });
+await page.mouse.click(...slAt(LL.width, 9, 1)); await settle(300);
+const n2 = await sizes();
+check("piu' stretto: i ponti piu' corti", (await E(() => window.__editor.scene.map.rivers[0].width)) === 60 && n2.m1 < n1.m1 && n2.m2 < n1.m2, JSON.stringify({ n1, n2 }));
+await key("Escape");
+await page.mouse.click(...(await toScreen([2000, 1300]))); await settle();
+await key("Delete");
+check("il sentiero tolto: via il suo ponte", !(await bridges()).some((q) => /^m1/.test(q.style)) && (await E(() => window.__editor.scene.map.roads.length)) === 3);
+await key("KeyZ", true);
+check("Ctrl+Z: tornano sentiero e ponte", (await bridges()).some((q) => /^m1/.test(q.style)) && (await E(() => window.__editor.scene.map.roads.length)) === 4);
 check("nessun errore nella pagina", !errs.length, errs.join(" | "));
 await browser.close();
 console.log(fails ? `${fails} prove fallite` : "tutto bene");

@@ -16179,3 +16179,30 @@ seleziona un ponte nell'editor l'utente deve poterne cambiare lo stile".
   ancora scelti, Ctrl+Z lo rimette di legno. Le foto:
   build/prova_montagne/ponti_auto_1..3.png. editor.mjs, modbridge.mjs e i
   test di unita' passano.
+
+### 9.256 Editor: i ponti seguono strade e fiumi
+
+Richieste dell'autore (30 novembre 2026, stessa PR, 0.2619): "se riusciamo a
+spostare il ponte automaticamente quando uno dei due tra sentiero e fiume si
+sposta sarebbe il top. Altra cosa: se riusciamo a modificare il ponte
+automaticamente se il fiume si allarga o si restringe".
+
+- Ogni cambio di una strada o di un fiume (un punto trascinato, aggiunto o
+  tolto, la larghezza, la linea tolta con Canc, le linee spostate attorno a
+  una montagna, §9.237) passa da withBridges: prima del cambio gli incroci
+  della linea con le linee dell'altro tipo; dopo, quelli nuovi. Un ponte che
+  stava su un incrocio vecchio (il suo mezzo a meno di 180 px) si rifa'
+  sull'incrocio nuovo della stessa coppia strada-fiume (il piu' vicino), nel
+  suo stile (legno, pietra o a croci, anche se cambiato a mano), nella
+  direzione della strada di adesso e lungo quanto serve sul fiume di adesso
+  (rampe e moduli: modLayout); se e' uguale a prima non si tocca. Senza
+  incrocio (la strada non passa piu' il fiume, o e' stata tolta) va via. Gli
+  incroci nuovi hanno il loro ponte, come una linea nuova (§9.255). Cambio e
+  ponti: un passo solo da annullare (anche lo slider trascinato).
+- I ponti messi a mano lontano dagli incroci non si toccano.
+- Prove: editorbridge.mjs: il punto in fondo del sentiero trascinato di 400
+  px (il ponte di legno passa da x 2046 a 2325, sul nuovo incrocio); il fiume
+  largo 440 (legno da 3 a 4 pezzi, pietra da 3 a 8) e poi 60 (3 e 3); il
+  sentiero tolto (via il ponte), Ctrl+Z (tornano). La foto:
+  build/prova_montagne/ponti_auto_4.png. editor.mjs, mountains.mjs e i test
+  di unita' passano.

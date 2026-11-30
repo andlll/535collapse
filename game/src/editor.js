@@ -1024,13 +1024,15 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
         const step = (k) => clampW(k + dir);
         if (ed.lsel) {
           const { key, e } = ed.lsel;
-          scene.modifyFeatures(key, lineAndTwin(key, e), (f) => {
-            const w = f.width, we = f.widthEnd ?? f.width;
-            if (q === "w") { const nw = LINE_WIDTHS[step(nearestW(w))]; return we === w ? { width: nw } : { width: nw, widthEnd: we }; }
-            const ne = LINE_WIDTHS[step(nearestW(we))];
-            return ne === w ? { widthEnd: undefined } : { widthEnd: ne };
+          withBridges(key, lineAndTwin(key, e), () => { // (§9.256: il fiume piu' largo o piu' stretto, i suoi ponti)
+            scene.modifyFeatures(key, lineAndTwin(key, e), (f) => {
+              const w = f.width, we = f.widthEnd ?? f.width;
+              if (q === "w") { const nw = LINE_WIDTHS[step(nearestW(w))]; return we === w ? { width: nw } : { width: nw, widthEnd: we }; }
+              const ne = LINE_WIDTHS[step(nearestW(we))];
+              return ne === w ? { widthEnd: undefined } : { widthEnd: ne };
+            });
+            for (const f of lineAndTwin(key, e)) if (f.widthEnd === undefined) delete f.widthEnd;
           });
-          for (const f of lineAndTwin(key, e)) if (f.widthEnd === undefined) delete f.widthEnd;
         } else {
           const k = ed.line.kind, W0 = ed.line.w, E0 = ed.line.we;
           if (q === "w") { const linked = E0[k] === W0[k]; W0[k] = step(W0[k]); if (linked) E0[k] = W0[k]; } else E0[k] = step(E0[k]);
@@ -1284,6 +1286,57 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     }
     return n;
   };
+  // [§9.256, richieste dell'autore: "spostare il ponte automaticamente
+  // quando uno dei due tra sentiero e fiume si sposta"; "modificare il ponte
+  // automaticamente se il fiume si allarga o si restringe"] fn() cambia le
+  // linee `lines` (strade o fiumi: punti, larghezze, via): i ponti che
+  // stavano su un loro incrocio si rifanno sull'incrocio nuovo (lo stesso
+  // fiume e la stessa strada: il piu' vicino), nel loro stile, lunghi quanto
+  // il fiume adesso; senza piu' incrocio vanno via; gli incroci nuovi hanno
+  // il loro ponte (come una linea nuova). Tutto in un passo da annullare.
+  const withBridges = (key, lines, fn) => {
+    const olds = lines.map((e) => ({ pts: e.pts.map((q) => q.slice()), kind: e.kind }));
+    scene.begin();
+    fn();
+    syncBridges(key, lines, olds);
+    scene.end();
+    tidySel();
+  };
+  const syncBridges = (key, lines, olds) => {
+    const others = scene.map[key === "roads" ? "rivers" : "roads"] || [], live = scene.map[key] || [];
+    const cross = (d, i) => others.flatMap((o, j) => {
+      const [r, v] = key === "roads" ? [d, o] : [o, d];
+      return crossings(r.pts, v.pts).map((c) => ({ ...c, id: i + ":" + j, kind: r.kind }));
+    });
+    const oldC = olds.flatMap(cross), newC = lines.flatMap((e, i) => (live.includes(e) ? cross(e, i) : []));
+    if (!oldC.length && !newC.length) return;
+    const wet = waterOnly(scene.world), used = new Set();
+    const groups = bridgeGroups(scene.map.instances).map((g) => ({ g, c: bridgeCenter(g), claimed: false }));
+    const dist = (a, b) => dhypot(a.x - b.x, a.y - b.y);
+    const same = (L, P) => L.length === P.length && L.every((q) => P.some((e) => e.object === q.object && e.x === q.x && e.y === q.y));
+    for (const oc of oldC) {
+      const G = groups.find((q) => !q.claimed && dhypot(q.c[0] - oc.x, q.c[1] - oc.y) < BRIDGE_NEAR);
+      if (!G) continue;
+      G.claimed = true;
+      let nc = null;
+      for (const q of newC) if (q.id === oc.id && !used.has(q) && (!nc || dist(q, oc) < dist(nc, oc))) nc = q;
+      if (!nc) { scene.remove(G.g.pieces); G.gone = true; continue; }
+      used.add(nc);
+      const L = roadBridge(itemOfStyle(G.g.style), nc.x, nc.y, nc.dx, nc.dy, wet);
+      if (!L.length || !L.every((q) => inMap(q.x, q.y)) || same(L, G.g.pieces)) continue;
+      scene.remove(G.g.pieces);
+      scene.add(L);
+      G.c = bridgeCenter({ pieces: L });
+    }
+    const made = groups.filter((q) => !q.gone).map((q) => q.c);
+    for (const nc of newC) {
+      if (used.has(nc) || made.some(([x, y]) => dhypot(x - nc.x, y - nc.y) < BRIDGE_NEAR)) continue;
+      const L = roadBridge(nc.kind === 2 ? "ponte_m1" : "ponte_m2", nc.x, nc.y, nc.dx, nc.dy, wet);
+      if (!L.length || !L.every((q) => inMap(q.x, q.y))) continue;
+      scene.add(L);
+      made.push(bridgeCenter({ pieces: L }));
+    }
+  };
   const linePick = (x, y) => {
     const tol = 10 * view.scale, lists = ["rivers", "roads"].map((key) => [key, scene.map[key] || []]);
     for (const [key, l] of lists) for (const e of l) for (let k = 0; k < e.pts.length; k++) if (dhypot(x - e.pts[k][0], y - e.pts[k][1]) <= tol) return { key, e, vi: k };
@@ -1300,9 +1353,10 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   // la linea scelta e la gemella (con la simmetria dello strumento)
   const lineAndTwin = (key, e) => { const t = scene.twinLine(key, e, symMode()); return t ? [e, t] : [e]; };
   // un cambio ai punti: alla linea e, a specchio, alla gemella
+  // ([§9.256] e i ponti sui suoi incroci la seguono)
   const linePts = (key, e, fn) => {
     const t = scene.twinLine(key, e, symMode());
-    scene.modifyFeatures(key, t ? [e, t] : [e], (f) => ({ pts: fn(f.pts.map((q) => q.slice()), f === t) }));
+    withBridges(key, t ? [e, t] : [e], () => scene.modifyFeatures(key, t ? [e, t] : [e], (f) => ({ pts: fn(f.pts.map((q) => q.slice()), f === t) })));
   };
 
   // ------------------------------------------------------------ montagne
@@ -1355,9 +1409,15 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     const gone = scene.underMountains(geos), trees = gone.filter((e) => TREES.has(e.object)).length;
     if (gone.length) scene.remove(gone);
     const moved = scene.reroute(geos);
+    // ([§9.256] i ponti sugli incroci delle linee spostate le seguono)
+    const before = moved.map(({ e }) => ({ pts: e.pts.map((q) => q.slice()), kind: e.kind }));
     for (const { key, e, pts } of moved) {
       if (pts) scene.modifyFeatures(key, [e], () => ({ pts }));
       else scene.removeFeatures(key, [e]);
+    }
+    for (const k of ["rivers", "roads"]) {
+      const idx = moved.map((q, i) => (q.key === k ? i : -1)).filter((i) => i >= 0);
+      if (idx.length) syncBridges(k, idx.map((i) => moved[i].e), idx.map((i) => before[i]));
     }
     // (i fiumi spostati, come i fiumi nuovi, tolgono gli alberi nell'acqua)
     const wet = scene.treesInRivers(moved.filter((q) => q.key === "rivers" && q.pts).map((q) => q.e));
@@ -1871,7 +1931,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     } else if (ed.tool === "line" && ed.lsel) {
       const { key, e, vi } = ed.lsel;
       if (K(27)) { ed.lsel = null; return; }
-      if (K(46)) { scene.removeFeatures(key, lineAndTwin(key, e)); ed.lsel = null; return; } // Canc: via la linea
+      if (K(46)) { const L = lineAndTwin(key, e); withBridges(key, L, () => scene.removeFeatures(key, L)); ed.lsel = null; return; } // Canc: via la linea (§9.256: e i suoi ponti)
       if (K(8) && vi !== null && e.pts.length > 2) { // Backspace: via il punto
         linePts(key, e, (pts) => { pts.splice(vi, 1); return pts; });
         ed.lsel = { key, e, vi: null };
