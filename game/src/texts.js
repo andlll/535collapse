@@ -1687,4 +1687,77 @@ export const TEXTS = {
   "Map received: the game is starting.": { it: "Mappa arrivata: la partita comincia.", es: "Mapa recibido: la partida empieza.", pt: "Mapa recebido: a partida está começando.", de: "Karte empfangen: Das Spiel beginnt.", fr: "Carte reçue : la partie commence." },
   "The map was saved among your maps.": { it: "La mappa è stata salvata fra le tue mappe.", es: "El mapa se ha guardado entre tus mapas.", pt: "O mapa foi salvo entre os seus mapas.", de: "Die Karte wurde bei deinen Karten gespeichert.", fr: "La carte a été enregistrée parmi tes cartes." },
   "The map of this game could not be received.": { it: "Non è stato possibile ricevere la mappa di questa partita.", es: "No se ha podido recibir el mapa de esta partida.", pt: "Não foi possível receber o mapa desta partida.", de: "Die Karte dieses Spiels konnte nicht empfangen werden.", fr: "Impossible de recevoir la carte de cette partie." },
+  // [§9.260] livello 8: dialoghi, obiettivi, vittoria e storia (da rivedere con l'autore)
+  "The city is lost and our stores are empty. Down in the valley the invaders have farms, storehouses and mines: we will raid them to survive.": {
+    it: "La città è perduta e i nostri magazzini sono vuoti. Giù nella valle gli invasori hanno fattorie, magazzini e miniere: li razzieremo per sopravvivere.",
+    es: "La ciudad está perdida y nuestros almacenes, vacíos. Abajo, en el valle, los invasores tienen granjas, almacenes y minas: los saquearemos para sobrevivir.",
+    pt: "A cidade está perdida e nossos armazéns estão vazios. Lá embaixo, no vale, os invasores têm fazendas, armazéns e minas: vamos saqueá-los para sobreviver.",
+    de: "Die Stadt ist verloren und unsere Vorräte sind leer. Unten im Tal haben die Eindringlinge Höfe, Lagerhäuser und Minen: Wir werden sie plündern, um zu überleben.",
+    fr: "La ville est perdue et nos réserves sont vides. En bas, dans la vallée, les envahisseurs ont des fermes, des entrepôts et des mines : nous les pillerons pour survivre." },
+  "Kill their workers and destroy their houses, granaries, storehouses and fields: whatever we take feeds our army, and the barracks can train new soldiers. Then, far to the south, bring down the two castles of their base.": {
+    it: "Uccidete i loro lavoratori e distruggete case, granai, magazzini e campi: tutto ciò che prendiamo sfama l'esercito, e le caserme possono addestrare nuovi soldati. Poi, lontano a sud, abbattete i due castelli della loro base.",
+    es: "Matad a sus trabajadores y destruid sus casas, graneros, almacenes y campos: todo lo que tomemos alimenta al ejército, y los cuarteles pueden entrenar nuevos soldados. Después, lejos al sur, derribad los dos castillos de su base.",
+    pt: "Matem seus trabalhadores e destruam suas casas, celeiros, armazéns e campos: tudo o que tomarmos alimenta o exército, e os quartéis podem treinar novos soldados. Depois, bem ao sul, derrubem os dois castelos da base deles.",
+    de: "Tötet ihre Arbeiter und zerstört ihre Häuser, Kornspeicher, Lagerhäuser und Felder: Alles, was wir nehmen, ernährt unser Heer, und die Kasernen können neue Soldaten ausbilden. Dann, weit im Süden, reißt die zwei Burgen ihrer Basis nieder.",
+    fr: "Tuez leurs ouvriers et détruisez leurs maisons, greniers, entrepôts et champs : tout ce que nous prenons nourrit l'armée, et les casernes peuvent former de nouveaux soldats. Puis, loin au sud, abattez les deux châteaux de leur base." },
+  "Their supplies are ours! Keep raiding, but be quick: their workers run back to the base as soon as they see us.": {
+    it: "Le loro provviste sono nostre! Continuate a razziare, ma in fretta: i loro lavoratori scappano verso la base appena ci vedono.",
+    es: "¡Sus provisiones son nuestras! Seguid saqueando, pero deprisa: sus trabajadores huyen hacia la base en cuanto nos ven.",
+    pt: "Os suprimentos deles são nossos! Continuem saqueando, mas rápido: os trabalhadores deles fogem para a base assim que nos veem.",
+    de: "Ihre Vorräte gehören uns! Plündert weiter, aber schnell: Ihre Arbeiter fliehen zur Basis, sobald sie uns sehen.",
+    fr: "Leurs provisions sont à nous ! Continuez à piller, mais vite : leurs ouvriers s'enfuient vers la base dès qu'ils nous voient." },
+  "Soldiers are coming up from the south: their base is sending reinforcements to patrol the lands we raided.": {
+    it: "Soldati in arrivo da sud: la loro base manda rinforzi a pattugliare le terre che abbiamo razziato.",
+    es: "Llegan soldados desde el sur: su base envía refuerzos a patrullar las tierras que hemos saqueado.",
+    pt: "Soldados estão subindo do sul: a base deles está enviando reforços para patrulhar as terras que saqueamos.",
+    de: "Aus dem Süden rücken Soldaten heran: Ihre Basis schickt Verstärkung, um die geplünderten Ländereien zu bewachen.",
+    fr: "Des soldats arrivent du sud : leur base envoie des renforts patrouiller les terres que nous avons pillées." },
+  "A castle by the gold mines, behind its own walls... Its storehouses must be full of gold. It is well defended, but worth the risk.": {
+    it: "Un castello accanto alle miniere d'oro, dietro le sue mura... I suoi magazzini saranno pieni d'oro. È ben difeso, ma vale il rischio.",
+    es: "Un castillo junto a las minas de oro, tras sus propias murallas... Sus almacenes deben de estar llenos de oro. Está bien defendido, pero vale la pena el riesgo.",
+    pt: "Um castelo junto às minas de ouro, atrás de suas próprias muralhas... Seus armazéns devem estar cheios de ouro. É bem defendido, mas vale o risco.",
+    de: "Eine Burg bei den Goldminen, hinter eigenen Mauern... Ihre Lagerhäuser müssen voller Gold sein. Sie ist gut verteidigt, aber das Risiko lohnt sich.",
+    fr: "Un château près des mines d'or, derrière ses propres murailles... Ses entrepôts doivent être pleins d'or. Il est bien défendu, mais le risque en vaut la peine." },
+  "The enemy base! Two castles stand behind those walls: bring them both down and the valley is free.": {
+    it: "La base nemica! Dietro quelle mura ci sono due castelli: abbatteteli entrambi e la valle sarà libera.",
+    es: "¡La base enemiga! Tras esas murallas se alzan dos castillos: derribad los dos y el valle quedará libre.",
+    pt: "A base inimiga! Dois castelos se erguem atrás daquelas muralhas: derrubem os dois e o vale estará livre.",
+    de: "Die feindliche Basis! Hinter diesen Mauern stehen zwei Burgen: Reißt beide nieder, und das Tal ist frei.",
+    fr: "La base ennemie ! Deux châteaux se dressent derrière ces murailles : abattez-les tous les deux et la vallée sera libre." },
+  "One castle has fallen! Only one left.": {
+    it: "Un castello è caduto! Ne manca solo uno.",
+    es: "¡Ha caído un castillo! Solo queda uno.",
+    pt: "Um castelo caiu! Só falta um.",
+    de: "Eine Burg ist gefallen! Nur noch eine.",
+    fr: "Un château est tombé ! Plus qu'un." },
+  "Raid the enemy: kill workers, destroy houses, granaries, storehouses and fields": {
+    it: "Razziate il nemico: uccidete lavoratori, distruggete case, granai, magazzini e campi",
+    es: "Saquead al enemigo: matad trabajadores, destruid casas, graneros, almacenes y campos",
+    pt: "Saqueiem o inimigo: matem trabalhadores, destruam casas, celeiros, armazéns e campos",
+    de: "Plündert den Feind: Tötet Arbeiter, zerstört Häuser, Kornspeicher, Lagerhäuser und Felder",
+    fr: "Pillez l'ennemi : tuez les ouvriers, détruisez maisons, greniers, entrepôts et champs" },
+  "Destroy the two castles of the enemy base ({n}/{m})": {
+    it: "Distruggete i due castelli della base nemica ({n}/{m})",
+    es: "Destruid los dos castillos de la base enemiga ({n}/{m})",
+    pt: "Destruam os dois castelos da base inimiga ({n}/{m})",
+    de: "Zerstört die zwei Burgen der feindlichen Basis ({n}/{m})",
+    fr: "Détruisez les deux châteaux de la base ennemie ({n}/{m})" },
+  "Optional: plunder the gold of the castle by the mines ({n}/{m})": {
+    it: "Facoltativo: saccheggiate l'oro del castello delle miniere ({n}/{m})",
+    es: "Opcional: saquead el oro del castillo de las minas ({n}/{m})",
+    pt: "Opcional: saqueiem o ouro do castelo das minas ({n}/{m})",
+    de: "Optional: Plündert das Gold der Burg bei den Minen ({n}/{m})",
+    fr: "Facultatif : pillez l'or du château des mines ({n}/{m})" },
+  "The invaders' base has fallen: the valley is ours": {
+    it: "La base degli invasori è caduta: la valle è nostra",
+    es: "La base de los invasores ha caído: el valle es nuestro",
+    pt: "A base dos invasores caiu: o vale é nosso",
+    de: "Die Basis der Eindringlinge ist gefallen: Das Tal gehört uns",
+    fr: "La base des envahisseurs est tombée : la vallée est à nous" },
+  "Our soldiers have broken out of the city, but with no town hall, no farms and no workers there is nothing to eat. The invaders' valley is full of fields, storehouses and mines: to survive, the army must live off the enemy's land, raid after raid, all the way to their base in the south.": {
+    it: "I nostri soldati sono usciti dalla città, ma senza municipio, fattorie né lavoratori non c'è nulla da mangiare. La valle degli invasori è piena di campi, magazzini e miniere: per sopravvivere l'esercito deve vivere della terra nemica, razzia dopo razzia, fino alla loro base a sud.",
+    es: "Nuestros soldados han salido de la ciudad, pero sin ayuntamiento, granjas ni trabajadores no hay nada que comer. El valle de los invasores está lleno de campos, almacenes y minas: para sobrevivir, el ejército debe vivir de la tierra enemiga, saqueo tras saqueo, hasta su base en el sur.",
+    pt: "Nossos soldados saíram da cidade, mas sem prefeitura, fazendas ou trabalhadores não há nada para comer. O vale dos invasores está cheio de campos, armazéns e minas: para sobreviver, o exército deve viver da terra inimiga, saque após saque, até a base deles no sul.",
+    de: "Unsere Soldaten sind aus der Stadt ausgebrochen, doch ohne Rathaus, Höfe und Arbeiter gibt es nichts zu essen. Das Tal der Eindringlinge ist voller Felder, Lagerhäuser und Minen: Um zu überleben, muss das Heer vom Land des Feindes leben, Raubzug um Raubzug, bis zu ihrer Basis im Süden.",
+    fr: "Nos soldats ont quitté la ville, mais sans hôtel de ville, sans fermes et sans ouvriers, il n'y a rien à manger. La vallée des envahisseurs est pleine de champs, d'entrepôts et de mines : pour survivre, l'armée doit vivre sur la terre ennemie, pillage après pillage, jusqu'à leur base au sud." },
 };

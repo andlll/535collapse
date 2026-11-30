@@ -65,6 +65,8 @@ export const STORY = {
   6: "The invaders' city has fallen, and the road home crosses the City of a Hundred Towers. We find it in ruins: its garrison is dead, its armory looted, its towers crumbling. Enemy patrols still roam the streets, and a great column is marching to cross the eastern bridge. The citizens have only their bows left: with them, and with their towers, they must hold.",
   // [§9.178] scritto per il porting dalla regia dell'autore, da rivedere con lui
   7: "The column has been stopped, but the road home is lost in a fog that should not be there in this season. Alone and cut off from the others, an archer must slip past the enemy patrols, find the siege engines the invaders have seized and open the gates of their city.",
+  // [§9.260] scritto per il porting dalla regia dell'autore, da rivedere con lui
+  8: "Our soldiers have broken out of the city, but with no town hall, no farms and no workers there is nothing to eat. The invaders' valley is full of fields, storehouses and mines: to survive, the army must live off the enemy's land, raid after raid, all the way to their base in the south.",
 };
 // i codici del lucchetto [C, Mouse_GlobalLeftReleased]: livello -> cifre
 export const CODES = { 2: [4, 9, 2, 1, 7], 3: [5, 8, 4, 2, 1], 4: [9, 3, 0, 7, 6], 5: [1, 2, 7, 9, 4], 6: [8, 0, 6, 5, 3],

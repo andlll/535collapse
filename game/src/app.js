@@ -50,6 +50,7 @@ import { PauseMenu } from "./pause.js";
 import { enemyManagerMenu, fogController, fog01, VERSION, skLayout } from "./menu.js";
 import { fogBank, stealthMarks, shotClicker, shotAction, provaNebbia, fogCard, fogCardButton } from "./stealth.js"; // §9.148; §9.257: la scheda
 import { enemyManagerLv7 } from "./lvl07.js"; // §9.178
+import { enemyManagerLv8 } from "./lvl08.js"; // §9.260
 import { captureGame, restoreGame, stateHash, stateDump } from "./snapshot.js";
 import { simSeed, freshSeed, simSeedValue } from "./rng.js"; // §9.152
 import { Commands } from "./commands.js"; // §9.153
@@ -364,6 +365,7 @@ async function main() {
   world.register("enemy_manager_lv5", enemyManagerLv5(path)); // §9.76
   world.register("enemy_manager_lv6", enemyManagerLv6(path)); // §9.101
   world.register("enemy_manager_lv7", enemyManagerLv7()); // §9.178
+  world.register("enemy_manager_lv8", enemyManagerLv8()); // §9.260
   world.register("ally_cavaliere", cavaliere(path));
   world.register("ally_omino", { ...omino(path), ...controlGroups(true) });
   world.register("ally_warrior", infantry("ally_warrior", path));
@@ -582,6 +584,7 @@ async function main() {
     if (roomName === "lvl05") { lvl05Setup(world); world.create("enemy_manager_lv5", 0, 0); world.create("objective_button", 0, 0); } // §9.75, §9.76
     if (roomName === "lvl06") { world.create("enemy_manager_lv6", 0, 0); world.create("objective_button", 0, 0); } // §9.101
     if (roomName === "lvl07") { world.create("enemy_manager_lv7", 0, 0); world.create("objective_button", 0, 0); } // §9.178
+    if (roomName === "lvl08") { world.create("enemy_manager_lv8", 0, 0); world.create("objective_button", 0, 0); } // §9.260
     if (skStarts) skirmishStart(world, g, manager, fog, cam, skParams, skStarts); // §9.118
     if (world.mp) world.mp.truce = pvpTruce(g); // §9.156
   }

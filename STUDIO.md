@@ -16373,3 +16373,95 @@ per istanza e forma per forma, a quella di "Prova mappa" (provato).
   unita' (l'andata e ritorno scenario-room ora sa che stile e
   impostazioni delle mappe dell'editor arrivano alla room). Le foto della
   mappa intera senza nebbia, dall'alto in basso, mandate all'autore.
+
+### 9.260 Livello 8: la regia delle razzie
+
+Richiesta dell'autore (30 novembre 2026, stessa PR di §9.258, 0.2620), la
+regia del livello 8 (§9.259): "non ci sono municipi, il giocatore deve
+razziare e uccidere lavoratori nemici, case magazzini granai e campi per
+raccogliere risorse. Ogni volta che fa questo riceve la risorsa con
+l'animazione al pari di quando distrugge le casse. La base nemica in fondo
+alla mappa genera soldati senza economia a intervalli regolari. Non ho
+aggiunto al livello nebbia sottile, fallo tu a tua discrezione.
+L'obiettivo e' di distruggere i due castelli della base in fondo alla
+mappa. C'e' un terzo castello nemico vicino al delle miniere circondato da
+mura. In quei magazzini c'e' parecchio oro come reward per la difficolta'.
+I soldati nemici gia' piazzati hanno un atteggiamento difensivo verso le
+risorse e i lavoratori piu' vicini. Se uccisi vengono mandati rinforzi
+dalla base nemica a pattugliare l'area. Come dialoghi ne serve uno iniziale
+in cui i soldati decidono di razziare per sopravvivere e pochi altri
+direi. I lavoratori nemici possono scappare verso la base in modo da
+aumentare la difficolta', per poi tornare al posto di lavoro quando il
+pericolo e' passato." Confermato anche: le bandierine non sono municipi.
+
+La regia e' `game/src/lvl08.js` (enemy_manager_lv8; i numeri in LV8):
+- *La partenza.* Nella mappa il rosso ha solo edifici: la regia gli da'
+  l'esercito dei sopravvissuti dentro le mura, davanti alla porta (6
+  guerrieri, 4 picchieri, 4 arcieri, 2 cavalieri: 34 di popolazione) e la
+  popolazione massima a 60 (niente case ne' lavoratori: altrimenti le
+  caserme non potevano addestrare nessuno); le risorse di sempre
+  (100/50/50). La vista parte sull'esercito (la vista della mappa e' larga
+  quanto la mappa e cominciava dal bordo sinistro). Scelte mie, da tarare.
+- *Il bottino.* Un lavoratore ucciso (40 della risorsa del suo lavoro), una
+  casa (100 cibo, 80 legna), un campo (150 cibo), un mulino-granaio (400
+  cibo), un magazzino (200 legna, 120 oro), con un soldato alleato a meno di
+  700 px: le risorse e l'icona che sale, come le casse del livello 1
+  (*_prizedrawer). I due magazzini dentro le mura del castello delle
+  miniere: 1000 d'oro l'uno. La regia guarda ogni 5 passi chi non c'e' piu'.
+- *I posti di guardia.* I 41 soldati piazzati fuori dalla base, a gruppi
+  (vicini fra loro entro 350 px): 7 posti (i picchieri dei campi in alto, la
+  caserma a sinistra, i cavalieri delle miniere in alto, gli arcieri del
+  mulino, i due gruppi dentro le mura del castello delle miniere, i
+  cavalieri delle rovine). Ogni posto ha i lavoratori a meno di 1500 px. Le
+  guardie vanno contro l'alleato a meno di 700 px dal posto o di 350 da uno
+  dei suoi lavoratori; se no tornano al loro posto (chi inseguiva un
+  alleato ormai lontano lo lascia), come scr_difendi del livello 2.
+- *I rinforzi.* Un posto che ha perso soldati, dopo 20 s, riceve dalla base
+  quanti ne mancano fra i soldati che la base ha fatto nascere (i piu'
+  vicini), al piu' due volte per posto: camminano fin li' e pattugliano
+  l'area (il posto e i luoghi di lavoro dei suoi lavoratori, tappe ad
+  almeno 400 px: piu' vicine arrivavano subito e restavano fermi),
+  difendendola come gli altri. Per i tragitti lunghi il campo dei nemici,
+  che passa dalle loro porte (come le pattuglie del livello 7): con la
+  sola andatura dritta chi usciva dalla base restava contro le mura.
+- *La base* (sotto le mura a y 9076): un soldato ogni 30 s, a turno dalle
+  caserme (guerriero, picchiere, arciere) e dalle stalle (cavaliere)
+  rimaste, finche' ne ha 16 suoi; 4 alla partenza. Tutti i soldati della
+  base la difendono (1300 px dal suo mezzo). Niente economia nemica.
+- *I lavoratori* (41): al lavoro sulla risorsa piu' vicina al loro posto
+  (campi, miniere, alberi). Un soldato alleato a meno di 450 px: scappano
+  verso la base; tornano al lavoro quando per 5 s nessun alleato e' a meno
+  di 900 px da loro e dal posto di lavoro. (Colpito, un lavoratore scatta
+  via di 200 px per conto suo e perdeva la fuga: ora riparte verso la
+  base.)
+- *La nebbia sottile:* cinque sk_nebbia (§9.122) lungo la valle, densita'
+  0,25, nuvole lente.
+- *Vittoria:* i due castelli della base distrutti (codice del livello 9, 3
+  5 1 6 0). *Sconfitta:* quella senza mosse di sempre (§9.39; tolta la
+  sospensione provvisoria di §9.259).
+- *Dialoghi* (hints.js dialogo_8_0..8_6, il soldato): la partenza
+  (razziare per sopravvivere, poi cosa razziare e la base), il primo
+  bottino (i lavoratori scappano), i primi rinforzi, il castello delle
+  miniere (l'oro), la base, il primo castello caduto. *Obiettivi:* razziare;
+  i due castelli (n/2); facoltativo l'oro del castello delle miniere (n/2);
+  segnalini sulla minimappa per castelli e magazzini dell'oro, una volta
+  visti. Storia nel menu, testo della vittoria. Tutto scritto da me dalla
+  regia e tradotto nelle sei lingue, da rivedere con l'autore.
+
+**Prove.** `game/test/browser/lvl08.mjs` (in CI), oltre alla mappa: la
+partenza (16 soldati dentro le mura, popolazione 60, 7 posti con 41
+soldati, la base coi primi 4, 37 lavoratori al lavoro dopo 20 s, 5 nebbie,
+niente economia, il dialogo, la vista sull'esercito); la fuga (un guerriero
+fra i campi in alto: gli 8 lavoratori verso la base, 5 guardie contro di
+lui; via lui, tornano tutti al lavoro); il bottino (un minatore +40 oro e
+l'icona; una casa +100 cibo +80 legna; il dialogo); i rinforzi (uccisi i 6
+cavalieri delle rovine: dopo 20 s ne partono 5, quanti la base ne aveva, poi
+la seconda ondata; arrivano e girano); la base (uno in piu' in 30 s); l'oro
+(+1000); la vittoria (il dialogo al primo castello, poi la vittoria); la
+sconfitta senza mosse. soak.mjs (3000 passi) e saves.mjs (ripristino
+identico) su lvl08, lvl07.mjs, test di unita'. Foto della partenza mandata
+all'autore.
+
+**Da provare giocando e tarare** (LV8): l'esercito e la popolazione di
+partenza, quanto rende ogni razzia, la cadenza della base e dei rinforzi,
+quanto scappano i lavoratori.
