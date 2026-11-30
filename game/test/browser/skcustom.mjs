@@ -110,7 +110,7 @@ const menu = () => page.evaluate(() => {
 });
 await click(W / 2, colTop(4) + 35); // "Single player" (§9.208: il primo)
 await click(W / 2, colTop(3) + 180 + 35); // "Skirmish" (§9.208: terzo di tre, dopo il tutorial e la campagna)
-await page.waitForFunction(() => { const i = window.__game.world.all("enemy_manager_menu").next().value; return i.skmenu === 1 && i.userMaps; }, null, { timeout: 20000 });
+await page.waitForFunction(() => { const G = window.__game, i = G && G.world && G.world.all("enemy_manager_menu").next().value; if (!i) return false; /* §9.256: durante il caricamento non ci sono ancora __game ne' il menu */ return i.skmenu === 1 && i.userMaps; }, null, { timeout: 20000 });
 const L = await page.evaluate(([w, h]) => window.__game.skLayout(w, h, false), [W, H]);
 const row = (kind, key, dir) => L.rows.find((r) => r.kind === kind && (key === undefined || r.key === key) && (dir === undefined || r.dir === dir));
 const at = (r) => (r.circle ? [r.circle[0], r.circle[1]] : [(r.x1 + r.x2) / 2, (r.y1 + r.y2) / 2]);
@@ -118,7 +118,7 @@ let s = await menu();
 check("elenco: le tre mappe del browser dopo le cinque", s.n === 3 && s.names.join("|") === "Una partenza|Con copertina|Pianura di prova");
 // A: a sinistra della prima
 await click(...at(row("map", undefined, -1)));
-await page.waitForFunction(() => { const i = window.__game.world.all("enemy_manager_menu").next().value; const m = i.userMaps[i.skMap - 5]; return m && m.cover && m.cover.startsWith("__"); }, null, { timeout: 20000 });
+await page.waitForFunction(() => { const G = window.__game, i = G && G.world && G.world.all("enemy_manager_menu").next().value; if (!i) return false; /* §9.256: durante il caricamento non ci sono ancora __game ne' il menu */ const m = i.userMaps[i.skMap - 5]; return m && m.cover && m.cover.startsWith("__"); }, null, { timeout: 20000 });
 s = await menu();
 res.A = s.user;
 check("A: il disegno, partenze rossa e blu, CPU fissata", s.user.name === "Pianura di prova" && s.user.sprite && s.user.sides && s.user.cpu.style === "static");
@@ -129,7 +129,7 @@ check("A: difficolta' e stile bloccati", s.sk.difficulty === "easy" && s.sk.styl
 if (shots) await page.screenshot({ path: shots + "/sk_editor_A.png" });
 // B
 await click(...at(row("map", undefined, -1)));
-await page.waitForFunction(() => { const i = window.__game.world.all("enemy_manager_menu").next().value; const m = i.userMaps[i.skMap - 5]; return m && m.cover && m.cover.startsWith("__"); }, null, { timeout: 20000 });
+await page.waitForFunction(() => { const G = window.__game, i = G && G.world && G.world.all("enemy_manager_menu").next().value; if (!i) return false; /* §9.256: durante il caricamento non ci sono ancora __game ne' il menu */ const m = i.userMaps[i.skMap - 5]; return m && m.cover && m.cover.startsWith("__"); }, null, { timeout: 20000 });
 s = await menu();
 res.B = s.user;
 await click(...at(row("opt", "difficulty", 1)));
@@ -147,7 +147,7 @@ if (shots) await page.screenshot({ path: shots + "/sk_editor_B_municipio.png" })
 await click(...at(row("opt", "victory", -1)));
 // C
 await click(...at(row("map", undefined, -1)));
-await page.waitForFunction(() => { const i = window.__game.world.all("enemy_manager_menu").next().value; const m = i.userMaps[i.skMap - 5]; return m && m.state === "ok"; }, null, { timeout: 20000 });
+await page.waitForFunction(() => { const G = window.__game, i = G && G.world && G.world.all("enemy_manager_menu").next().value; if (!i) return false; /* §9.256: durante il caricamento non ci sono ancora __game ne' il menu */ const m = i.userMaps[i.skMap - 5]; return m && m.state === "ok"; }, null, { timeout: 20000 });
 await click(...at(row("start")));
 await page.waitForTimeout(500);
 s = await menu();
@@ -204,13 +204,13 @@ await page.waitForURL(/room=menu/, { timeout: 30000 });
 await ready();
 await click(W / 2, colTop(4) + 35);
 await click(W / 2, colTop(3) + 180 + 35);
-await page.waitForFunction(() => { const i = window.__game.world.all("enemy_manager_menu").next().value; return i.skmenu === 1 && i.userMaps && i.skMap !== null; }, null, { timeout: 20000 });
+await page.waitForFunction(() => { const G = window.__game, i = G && G.world && G.world.all("enemy_manager_menu").next().value; if (!i) return false; /* §9.256: durante il caricamento non ci sono ancora __game ne' il menu */ return i.skmenu === 1 && i.userMaps && i.skMap !== null; }, null, { timeout: 20000 });
 s = await menu();
 check("ricordata: si riapre su A", s.user && s.user.name === "Pianura di prova");
 // da file (il testo del file finto: l'init script lo azzera a ogni pagina)
 await page.evaluate((t) => { window.__fs.text = t; }, ids.fileText);
 await click(...at(row("file")));
-await page.waitForFunction(() => { const i = window.__game.world.all("enemy_manager_menu").next().value; return i.userMaps.length === 4 && i.skMap === 8; }, null, { timeout: 20000 });
+await page.waitForFunction(() => { const G = window.__game, i = G && G.world && G.world.all("enemy_manager_menu").next().value; if (!i) return false; /* §9.256: durante il caricamento non ci sono ancora __game ne' il menu */ return i.userMaps.length === 4 && i.skMap === 8; }, null, { timeout: 20000 });
 s = await menu();
 check("da file: aggiunta e mostrata", s.user.name === "Dal file" && s.user.file && s.user.state === "ok");
 // online: niente mappe dell'editor

@@ -3016,12 +3016,12 @@
   <object id="2873" gid="62" x="4346" y="4369" width="396" height="276" />
   <object id="2874" gid="62" x="2068" y="1555" width="396" height="276" />
   <object id="2875" gid="62" x="4932" y="5445" width="396" height="276" />
-  <object id="2876" gid="59" x="1882" y="1325" width="348" height="308" />
-  <object id="2877" gid="59" x="5118" y="5675" width="348" height="308" />
-  <object id="2878" gid="59" x="1931" y="1335" width="348" height="308" />
-  <object id="2879" gid="59" x="5069" y="5665" width="348" height="308" />
-  <object id="2880" gid="59" x="662" y="2703" width="348" height="308" />
-  <object id="2881" gid="59" x="6338" y="4297" width="348" height="308" />
+  <object id="2876" gid="59" x="1882" y="1325" width="348" height="310" />
+  <object id="2877" gid="59" x="5118" y="5675" width="348" height="310" />
+  <object id="2878" gid="59" x="1931" y="1335" width="348" height="310" />
+  <object id="2879" gid="59" x="5069" y="5665" width="348" height="310" />
+  <object id="2880" gid="59" x="662" y="2703" width="348" height="310" />
+  <object id="2881" gid="59" x="6338" y="4297" width="348" height="310" />
   <object id="2882" gid="61" x="569" y="1161" width="376" height="236" />
   <object id="2883" gid="61" x="6431" y="5839" width="376" height="236" />
   <object id="2884" gid="61" x="2985" y="3505" width="376" height="236" />

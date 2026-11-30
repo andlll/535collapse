@@ -566,10 +566,10 @@
   <object id="401" gid="62" x="5946" y="3302" width="396" height="276" />
   <object id="402" gid="62" x="3223" y="2323" width="396" height="276" />
   <object id="403" gid="62" x="3777" y="4677" width="396" height="276" />
-  <object id="404" gid="59" x="639" y="2087" width="348" height="308" />
-  <object id="405" gid="59" x="6361" y="4913" width="348" height="308" />
-  <object id="406" gid="59" x="642" y="2130" width="348" height="308" />
-  <object id="407" gid="59" x="6358" y="4870" width="348" height="308" />
+  <object id="404" gid="59" x="639" y="2087" width="348" height="310" />
+  <object id="405" gid="59" x="6361" y="4913" width="348" height="310" />
+  <object id="406" gid="59" x="642" y="2130" width="348" height="310" />
+  <object id="407" gid="59" x="6358" y="4870" width="348" height="310" />
   <object id="408" gid="61" x="3880" y="534" width="376" height="236" />
   <object id="409" gid="61" x="3120" y="6466" width="376" height="236" />
   <object id="410" gid="61" x="3395" y="1483" width="376" height="236" />

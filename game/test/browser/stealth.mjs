@@ -10,7 +10,8 @@
 //   nebbia      col soldato dentro un banco (e il nemico fuori), a 300 px
 //               davanti non si vede (la vista si dimezza: 200); a 150 px si'
 //   furtivo     il tiro furtivo dell'arciere della nebbia su un nemico ignaro
-//               lo uccide e nessuno dei vicini va in allarme; su uno in
+//               lo uccide subito (§9.257: entro 60 passi) e nessuno dei
+//               vicini va in allarme; su uno in
 //               allarme gli toglie 18 di vita (3 volte 6) e non lo uccide
 //   rapido      un colpo rapido mette in allarme il colpito e i vicini (entro
 //               300 px), che vanno verso l'arciere; non chi e' lontano
@@ -86,6 +87,11 @@ const res = await page.evaluate(() => {
   };
   const scene = (mode, alertTarget) => {
     for (const e of [...w.all("enemy_unit")]) w.destroy(e);
+    // ([§9.257] col tiro furtivo subito, la scena prima ne aveva gia'
+    // scoccato un altro: la freccia in volo colpiva il bersaglio nuovo, nello
+    // stesso punto. Via le frecce e l'ordine di prima)
+    for (const b of [...w.all("arciere_bullet")]) w.destroy(b);
+    Object.assign(hunter, { atkorder: 0, atktarget: null, step: 0, shot: null });
     w.setPos(hunter, CX - 500, CY - 600); hunter.shotMode = mode; hunter.action = 0; hunter.warwork = 0; hunter.life = 1e6; hunter.direction = 0;
     const t = w.create("enemy_warrior", CX, CY - 600);
     const near = w.create("enemy_warrior", CX + 200, CY - 600 + 60);
@@ -155,7 +161,7 @@ const ok = errs.length === 0
   && r.pattuglie.length === 4 && r.pattuglie.every((d) => d > 600)
   && r.davanti.davanti300 && !r.davanti.spalle300 && r.davanti.spalle60
   && !r.nebbia.davanti300 && r.nebbia.davanti150
-  && r.furtivo.ignaro.morto && r.furtivo.ignaro.colpito >= 100 && !r.furtivo.ignaro.vicinoInAllarme
+  && r.furtivo.ignaro.morto && r.furtivo.ignaro.colpito < 60 && !r.furtivo.ignaro.vicinoInAllarme // (§9.257: subito; prima >= 100, il caricamento)
   && !r.furtivo.inAllarme.morto && r.furtivo.inAllarme.vita === 75 - 18
   && !r.rapido.morto && r.rapido.vita === 75 - 6 && r.rapido.colpito < 60 && r.rapido.vicinoInAllarme && r.rapido.vicinoVaVerso !== null
   // (verso l'arciere: la meta e' il punto in cui sta lui, occupato, e la regola

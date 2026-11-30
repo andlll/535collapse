@@ -225,25 +225,25 @@
    </properties>
    <polyline points="0,0 56,36 119,62 184,78 247,92 302,101 354,97 409,83 467,65" />
   </object>
-  <object id="432" name="pontedx specchiato" x="3500" y="3500">
+  <object id="432" name="pontem1" x="3500" y="3500">
    <point />
   </object>
-  <object id="433" name="pontedx specchiato" x="1200" y="4429">
+  <object id="433" name="pontem1" x="1200" y="4429">
    <point />
   </object>
-  <object id="434" name="pontedx specchiato" x="5800" y="2571">
+  <object id="434" name="pontem1" x="5800" y="2571">
    <point />
   </object>
-  <object id="435" name="pontedx specchiato" x="1300" y="2124">
+  <object id="435" name="pontem1" x="1300" y="2124">
    <point />
   </object>
-  <object id="436" name="pontedx specchiato" x="5700" y="4876">
+  <object id="436" name="pontem1" x="5700" y="4876">
    <point />
   </object>
-  <object id="437" name="pontedx2" x="2250" y="2900">
+  <object id="437" name="pontem2" x="2250" y="2900">
    <point />
   </object>
-  <object id="438" name="pontedx2" x="4750" y="4100">
+  <object id="438" name="pontem2" x="4750" y="4100">
    <point />
   </object>
  </objectgroup>
@@ -587,10 +587,10 @@
   <object id="337" gid="62" x="6624" y="6051" width="396" height="276" />
   <object id="338" gid="62" x="374" y="3356" width="396" height="276" />
   <object id="339" gid="62" x="6626" y="3644" width="396" height="276" />
-  <object id="340" gid="59" x="4319" y="2093" width="348" height="308" />
-  <object id="341" gid="59" x="2681" y="4907" width="348" height="308" />
-  <object id="342" gid="59" x="303" y="2116" width="348" height="308" />
-  <object id="343" gid="59" x="6697" y="4884" width="348" height="308" />
+  <object id="340" gid="59" x="4319" y="2093" width="348" height="310" />
+  <object id="341" gid="59" x="2681" y="4907" width="348" height="310" />
+  <object id="342" gid="59" x="303" y="2116" width="348" height="310" />
+  <object id="343" gid="59" x="6697" y="4884" width="348" height="310" />
   <object id="344" gid="61" x="450" y="855" width="376" height="236" />
   <object id="345" gid="61" x="6550" y="6145" width="376" height="236" />
   <object id="346" gid="61" x="248" y="5466" width="376" height="236" />

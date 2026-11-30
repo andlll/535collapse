@@ -21,6 +21,7 @@ import { startFarm } from "./economy.js";
 import { sendRepair } from "./buildings.js";
 import { c } from "./colours.js";
 import { dhypot } from "./dmath.js"; // §9.152
+import { modPieces } from "./modbridge.js"; // §9.253
 
 function createIfPorted(w, name, x, y) {
   return w.behaviours[name] ? w.create(name, x, y) : null;
@@ -1449,7 +1450,9 @@ export function objectiveMarks(w) {
   }
   if (w.room === "lvl06") {
     const L = g.l6 || { phase: 0 };
-    if (L.phase === 2) { const b = w.all("ponte_dx2").next().value; if (b) at(b.x, b.y); } // fermare la colonna prima del ponte di destra
+    // fermare la colonna prima del ponte di destra ([§9.253] il ponte di
+    // pietra modulare: il mezzo dei suoi pezzi)
+    if (L.phase === 2) { const ps = modPieces(w).filter((i) => i.object.startsWith("ponte_m2")); if (ps.length) at(ps.reduce((s, i) => s + i.x, 0) / ps.length, ps.reduce((s, i) => s + i.y, 0) / ps.length); }
   }
   // [§9.178] livello 7: la porta, una volta vista (o con le macchine); poi il
   // palo piu' in alto. Le macchine no: dove sono non si dice

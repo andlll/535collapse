@@ -16,6 +16,11 @@
 //              ne' loro ne' la torcia, e non scoprono la nebbia attorno),
 //              tranne dove un alleato li vede gia'; l'arciere vicino a uno
 //              velato lo svela, e la nebbia attorno si scopre
+//   §9.257     la scheda della nebbia dopo i dialoghi d'inizio, il "?"; un
+//              punto di vita al secondo; il clic sul corpo di un picchiere
+//              lo sceglie; il tiro furtivo parte entro 25 passi dall'ordine;
+//              una torre si mostra quando la vista tocca il disegno (non
+//              ancora la pianta)
 // Esce con codice 1 se qualcosa non torna.
 //
 //   python3 -m http.server 8123 --directory game     (in un altro terminale)
@@ -154,6 +159,59 @@ res.mura = await page.evaluate(() => {
 });
 res.mura.ok = res.mura.fermoCamminando <= 20 && res.mura.azione !== 1;
 if (!res.mura.ok) ok = false;
+
+// [§9.257, richieste dell'autore sul livello 7] la scheda dopo i due
+// dialoghi d'inizio e il pulsante "?"; un punto di vita al secondo; il clic
+// destro sul corpo e sulla testa di un picchiere lo sceglie (la maschera e'
+// ai piedi); il tiro furtivo parte subito; un edificio si mostra quando la
+// vista tocca il suo disegno, prima della pianta
+await open();
+res.l257 = await page.evaluate(async () => {
+  const G = window.__game, w = G.world, T = window.__t;
+  const R = await import("./src/ranged.js"), F = await import("./src/fog.js");
+  G.advance(70);
+  const d0 = w.all("dialogo_7_0").next().value;
+  if (d0) w.destroy(d0);
+  const d1 = w.all("dialogo_7_1").next().value;
+  if (d1) w.destroy(d1);
+  const card = w.exists("scheda_nebbia"), button = w.exists("scheda_nebbia_button");
+  for (const c of [...w.all("scheda_nebbia")]) w.destroy(c);
+  // la vita
+  const a = T.a();
+  a.life = a.slife - 20;
+  const l0 = a.life;
+  T.run(300);
+  const regen = a.life - l0;
+  // il picchiere: col clic sul corpo
+  const pk = [...w.all("enemy_picchiere")][0];
+  pk.visible = true;
+  const pick = { maschera: w.instancePosition(pk.x, pk.y - 40, "enemy_unit") === pk, corpo: R.huntPick(w, pk.x, pk.y - 40) === pk, testa: R.huntPick(w, pk.x, pk.y - 70) === pk };
+  // il tiro furtivo: dall'ordine alla freccia
+  T.tp(a.x, a.y);
+  const e = w.create("enemy_warrior", a.x - 380, a.y);
+  e.visible = true;
+  G.advance(2);
+  a.shotMode = "furtivo"; a.selected = 1; w.g.sel = 1;
+  w.act("ordine", { ids: [a.id], x: e.x, y: e.y, over: true });
+  let arrow = -1;
+  for (let k = 0; k < 240 && arrow < 0; k++) { G.advance(1); if (w.number("arciere_bullet") > 0) arrow = k; }
+  // l'edificio: l'arciere che arriva da nord verso una torre nemica nascosta
+  const t = [...w.all("enemy_torre")].find((q) => q.visible === false) || [...w.all("enemy_build")].find((q) => q.visible === false);
+  let drawnFirst = null, revealed = null;
+  if (t) {
+    for (let dy = 2400; dy >= 0; dy -= 20) {
+      T.tp(t.x, t.y - dy);
+      if (F.inHunterSightDrawn(w, t)) { drawnFirst = { dy, pianta: F.inHunterSight(w, t) }; break; }
+    }
+    t.visible = false;
+    G.advance(1);
+    revealed = t.visible === true;
+  }
+  return { card, button, regen, pick, arrow, edificio: t && t.object, drawnFirst, revealed };
+});
+res.l257.ok = res.l257.card && res.l257.button && res.l257.regen >= 4 && res.l257.regen <= 6 && !res.l257.pick.maschera && res.l257.pick.corpo && res.l257.pick.testa
+  && res.l257.arrow >= 0 && res.l257.arrow <= 25 && !!res.l257.drawnFirst && res.l257.drawnFirst.pianta === false && res.l257.revealed;
+if (!res.l257.ok) ok = false;
 
 if (errs.length) { ok = false; res.errori = errs.slice(0, 5); }
 for (const [k, v] of Object.entries(res)) console.log(k.padEnd(9), JSON.stringify(v));

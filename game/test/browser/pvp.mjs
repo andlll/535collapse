@@ -52,7 +52,18 @@ const plan = await A.evaluate(() => {
   return {
     c1: c1.id, c2: c2.id, om1: ids("ally_omino"), om2: ids("p2_omino"),
     t1: [Math.round(t1.x), Math.round(t1.y)], t2: [Math.round(t2.x), Math.round(t2.y)], spot,
-    mid: [Math.round(w.roomW / 2), Math.round(w.roomH / 2)],
+    // ([§9.253] vicino al mezzo della mappa, ma all'asciutto: a Padus nel
+    // mezzo c'e' il ponte modulare, e chi nasce nell'acqua o su una
+    // ringhiera non si muove)
+    mid: (() => {
+      const cx = Math.round(w.roomW / 2), cy = Math.round(w.roomH / 2);
+      const dry = (x, y) => [-320, -180, 180, 320].every((dx) => [-120, -50, 20, 90].every((dy) => !w.inTerrain(x + dx - 12, y + dy - 6, x + dx + 12, y + dy + 6)));
+      for (let k = 0; k < 400; k++) {
+        const a = k * 0.7, r = k * 12, x = Math.round(cx + Math.cos(a) * r), y = Math.round(cy + Math.sin(a) * r * 0.7);
+        if (dry(x, y)) return [x, y];
+      }
+      return [cx, cy];
+    })(),
     p2: { ...G.g.p2 }, p1: { food: G.g.food, wood: G.g.wood },
     eco: w.exists("enemy_eco"), centri: [w.number("centro"), w.number("p2_centro"), w.number("enemy_centro")],
     // [segnalazione dell'autore] nessun mulino sul centro blu: il suo deposito
@@ -104,6 +115,10 @@ const run = (page, from, n, cmds, wrong) => page.evaluate(([from, n, cmds, wrong
       }
     }
     G.advance(1);
+    // ([§9.253] i cadaveri piu' numerosi visti dopo la nascita degli
+    // eserciti: lontano dal ponte di Padus lo scontro finisce prima, e alla
+    // fine i cadaveri erano gia' spariti)
+    if (w._stepNo > ARMY_AT) window.__corpses = Math.max(window.__corpses || 0, w.number("warrior_corpse") + w.number("arciere_corpse"));
   }
   return G.hash();
 }, [from, n, cmds, wrong, plan, ARMY_AT]);
@@ -134,7 +149,7 @@ const after = await A.evaluate(([plan]) => {
     civili: [n("ally_omino"), n("p2_omino")],
     casaBlu: n("p2_casa") + n("p2_casa_fond"), caseRosse: n("casa") + n("casa_fond"),
     guerrieri: [n("ally_warrior"), n("p2_warrior")], arcieri: [n("ally_arciere"), n("p2_arciere")],
-    cadaveri: [n("warrior_corpse") + n("arciere_corpse"), n("p2_warrior_corpse") + n("p2_arciere_corpse")],
+    cadaveri: [Math.max(n("warrior_corpse") + n("arciere_corpse"), window.__corpses || 0), n("p2_warrior_corpse") + n("p2_arciere_corpse")],
     pop: [G.g.pop, G.g.p2.pop],
   };
 }, [plan]);
@@ -183,10 +198,24 @@ const end = await Promise.all([A, B].map((P) => P.evaluate(() => {
   for (let k = 0; k < 40; k++) G.advance(1);
   return { vince: G.g.skWinner || 0, vittoria: w.exists("victory_manager"), sconfitta: w.exists("gameover_manager") };
 })));
+// [§9.254, segnalazione dell'autore: nella partita online nessuno vedeva i
+// pulsanti di costruzione ne' di produzione] un civile del blu che il rosso
+// non vede (visible: la vista dell'avversario) e' selezionato in B: la sua
+// interfaccia (scheda e pulsanti, Draw GUI) si disegna lo stesso
+const gui = await B.evaluate(() => {
+  const G = window.__game, w = G.world, u = [...w.all("p2_omino")][0];
+  if (!u) return null;
+  const was = [u.visible, u.selected];
+  u.visible = false; u.selected = 1;
+  const seen = [], fire = w.fire.bind(w);
+  w.fire = (i, ev, ...a) => { if (ev === "drawGUI") seen.push(i.id); return fire(i, ev, ...a); };
+  try { w.drawGUI(new Proxy({}, { get: () => () => 0 })); } finally { delete w.fire; [u.visible, u.selected] = was; }
+  return seen.includes(u.id);
+});
 await browser.close();
 
 const fought = after.cadaveri[0] + after.cadaveri[1] > 0 && (after.guerrieri[0] + after.arcieri[0] < 6) && (after.guerrieri[1] + after.arcieri[1] < 6);
-const ok = errs.length === 0 && !bad && control && hashes.length === Math.ceil(STEPS / EVERY)
+const ok = errs.length === 0 && !bad && control && gui === true && hashes.length === Math.ceil(STEPS / EVERY)
   && plan.centri[1] === 1 && plan.centri[2] === 0 && plan.mulini === 0 && plan.deposito.length === 1 && plan.deposito.every(([sp]) => !sp)
   && !fog0[0].vede && !fog0[1].vede && fog0[0].shade === 0 && fog0[1].shade === 0 && !plan.eco && plan.om2.length === 3
   && after.legna[0] > 0 && after.legna[1] > 0 && after.casaBlu >= 1 && after.caseRosse === 0 && after.civili[1] >= 4 && fought
@@ -203,6 +232,7 @@ console.log("  blu   ", JSON.stringify(look));
 console.log("  porte ", JSON.stringify(gates));
 console.log("  fine  ", JSON.stringify({ rosso: end[0], blu: end[1] }));
 console.log("  controllo (un ordine blu diverso cambia la partita):", control ? "si'" : "NO");
+console.log("  interfaccia del blu non visto dal rosso (Draw GUI):", gui ? "si'" : "NO");
 if (errs.length) console.log(errs.slice(0, 3));
 console.log(ok ? "ok" : "NON VA");
 process.exit(ok ? 0 : 1);

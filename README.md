@@ -61,7 +61,7 @@ acqua, sassolini, grana di carta) si rifanno con `python3 tools/15_fiumi.py` (do
 (dopo `tools/01`); la sabbia del pennello (`nuovi/sfondi/sabbia.png`, §9.219: il prato ricolorato) con `python3 tools/22_sabbia.py` (dopo `tools/01`); la prova di stile delle montagne (fogli PNG accanto ai disegni dell'autore) con
 `node tools/21_prova_montagne.mjs`; la prova nel browser dello strumento montagna dell'editor con `node game/test/browser/mountains.mjs` (senza server: i file li serve Playwright). Le mappe della schermaglia
 (`mappe/sk_*.tmx`, simmetriche, §9.118) le scrive `python3 tools/16_schermaglia.py`
-(poi `tools/12` come per gli altri livelli; `--check` ne controlla la simmetria). La foto di ogni mappa nella schermata della
+(poi `tools/12` come per gli altri livelli; `--check` ne controlla la simmetria). I ponti dei livelli sono quelli modulari: in Tiled un punto `pontem1`, `pontem2` o `pontem3` (legno, pietra, legno a croci) in mezzo al fiume, che il gioco all'apertura fa diventare rampe e moduli (`game/src/modbridge.js` `expandModItems`, §9.253). La foto di ogni mappa nella schermata della
 schermaglia (`nuovi/sprites/sk_*_cartolina.png`, §9.121) la fa `node tools/17_cartoline.mjs` col gioco
 in esecuzione (e poi `tools/05`). Le foto delle macchie a particelle nella scheda "Natura" dell'editor
 (`nuovi/sprites/ed_natura_*.png`, §9.203) le fa `node tools/19_natura.mjs` allo stesso modo (poi `tools/05`). Gli effetti sonori (`nuovi/audio/`: i file d'origine, i tagli
@@ -158,6 +158,10 @@ node game/test/browser/economy.mjs                     # economia nemica: raccol
 node game/test/browser/enemyarmy.mjs                   # economia nemica: soldati pagati, attacco, riparazioni, ricostruzione
 node game/test/browser/enemydepots.mjs                 # economia nemica: magazzini e mulini nuovi dove mancano
 node game/test/browser/enemydefense.mjs                # economia nemica: difesa della base e ondate d'attacco
+node game/test/browser/modbridge.mjs                   # ponte modulare (tre stili, sei angoli): rampe e moduli quanti ne servono, si passa sopra (§9.245, §9.250, §9.252, §9.253)
+node game/test/browser/editorbridge.mjs                # editor: il ponte dove una strada passa un fiume (sentiero: legno, strada: pietra); lo stile del ponte scelto (§9.255)
+node game/test/browser/edgarrison.mjs                  # editor: arcieri di partenza in torri e fortezze (Inserisci, Sposta, partita) (§9.243)
+node game/test/browser/enemyfields.mjs                 # CPU: niente edifici sui fiumi, campi seminati da un lavoratore, campi bruciati senza crollo (§9.237)
 node game/test/browser/lvl04.mjs                       # livello 4: ponte, ondate dalla base nord, base sud, vittoria
 node game/test/browser/lvl07.mjs                       # livello 7: nebbia, pattuglie, lavoratori, macchine, notte, porta, cavalieri, vittoria e sconfitte (§9.178)
 node game/test/browser/hunter.mjs                      # livello 7: i nemici visti con la vista allargata dell'arciere, l'arciere che insegue e tira al bersaglio scelto (§9.209)

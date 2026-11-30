@@ -74,13 +74,16 @@ import { glowText } from "./menu.js";
 import { glassBackdrop } from "./glass.js"; // §9.203
 import { dcos, dsin, dhypot } from "./dmath.js";
 import { newMap, roomToScenario, validateMap, MAP_SIZE, mapSizeOk, MAP_BACKGROUNDS, CPU_DIFFICULTY, CPU_STYLE, SYMMETRY, NAME_MAX, DESC_MAX,
-         testRoom, TEST_ROOM, sidesOk, SIDES, lockOf, lockOpens, isStart, FOG_SETTINGS, FOG_DEFAULTS, fogOf, fogDiff } from "./mapfile.js";
+         testRoom, TEST_ROOM, sidesOk, SIDES, lockOf, lockOpens, isStart, FOG_SETTINGS, FOG_DEFAULTS, fogOf, fogDiff,
+         GARRISON_SETTINGS, EDIT_SETTINGS, EDIT_DEFAULTS, settingsOf, settingsPatch } from "./mapfile.js"; // §9.243
 import { EditScene, CATALOG, START, STARTS, SYSTEM, groupsFor, tightBounds, paletteItems, stylesOf, catalogObjects, allowedObjects,
          mirrorDelta, mirrorPoint, TREES, paletteCount, sideLook, freePluses, wallStep, GATE_SWAP, WALL_KIND, FLAG_SCALE, FAKE, fakeMark,
          FOG_OBJECTS, fogLook, FOG_SPAN } from "./editmap.js";
 import { saveMap, listMaps, loadMap, deleteMap, openMapFile, makeCover, saveMapAs, writeMapFile, putService, takeService } from "./mapstore.js";
-import { ISO, riverGeometry } from "./rivers.js";
-import { MOUNTAIN_STEPS, PEAK_STEPS, crestProblem, baseProblem } from "./mountains.js"; // §9.214, §9.215
+import { ISO, riverGeometry, riverCells, riverIn } from "./rivers.js";
+import { MOD_ITEMS, MOD_PIECES, modLayoutBest, expandModItems, bridgeGroups, bridgeCenter, restyleBridge, roadBridge, crossings,
+         waterOnly, styleOf, itemOfStyle } from "./modbridge.js"; // §9.245, §9.247, §9.253, §9.255
+import { MOUNTAIN_STEPS, PEAK_STEPS, MOUNTAIN_SKINS, crestProblem, baseProblem } from "./mountains.js"; // §9.214, §9.215 (§9.237: le pelli)
 import { MEADOW_KEYS, MEADOW_LABEL, MEADOW_STEPS, MEADOW_DEFAULT, MEADOW_LIMITS, meadowTotal } from "./meadows.js"; // §9.216
 import { strokeOutlines, forestStep, TreeGrid, pointInPoly } from "./editbrush.js";
 import { vrand } from "./rng.js";
@@ -204,15 +207,29 @@ export const SYM_NAMES = { none: "Off", diagonal: "Diagonal", horizontal: "Horiz
 // subito dopo "-", il valore, "+"; fra un gruppo e l'altro GROUP_STEP px,
 // piu' dello spazio dentro il gruppo
 export const GROUP_STEP = 280;
-// (il valore in mezzo ha ~90 px: "600 px", "Uguale" non toccano i cerchi)
-export const pmAt = (x, cy, r = 16) => ({ label: [x, cy], minus: [x + 82, cy, r], value: [x + 143, cy], plus: [x + 204, cy, r] });
+// [§9.237, richiesta dell'autore: "proviamo a sostituire i pulsanti piu' e
+// meno delle varie funzioni con degli slider, lascia piu' e meno solo per le
+// particelle del pennello bouquet"] Un valore a passi (larghezze, densita',
+// altezze, impostazioni della nebbia) e' uno slider: l'icona (o l'etichetta),
+// la guida coi passi (track: [x0, x1, cy]; la manopola sul passo scelto) e il
+// valore a destra (in `room` px). Si clicca o si trascina sulla guida.
+// (il valore ha ~80 px: "600 px", "Uguale" non toccano la guida)
+export const slAt = (x, cy) => ({ label: [x, cy], track: [x + 64, x + 172, cy], value: [x + 224, cy], room: 80 });
+export const SLIDER_KNOB = 9;
+// il passo (0..n-1) sotto il punto mx, la x della manopola al passo i, il
+// puntatore sulla guida (con un margine attorno)
+export const sliderIndex = (G, n, mx) => (n <= 1 ? 0 : Math.round(Math.max(0, Math.min(1, (mx - G.track[0]) / (G.track[1] - G.track[0]))) * (n - 1)));
+export const sliderX = (G, n, i) => G.track[0] + (n <= 1 ? 0 : ((G.track[1] - G.track[0]) * i) / (n - 1));
+export const onSlider = (G, mx, my) => mx >= G.track[0] - 14 && mx <= G.track[1] + 14 && Math.abs(my - G.track[2]) <= 15;
 export const MTN_KEYS = ["height", "width", "rough", "detail"];
 export const MTN_LABEL = { height: "Height", width: "Width", rough: "Roughness", detail: "Detail" };
 export function mountainLayout(panel) {
   // ([§9.231] due righe: altezza e larghezza, asperita' e dettaglio; i due
   // pulsanti, pillole con l'icona, nella terza colonna)
   const [x1, y1] = panel, cy1 = y1 + 84, cy2 = y1 + 130, x = x1 + 30, bx = x + 2 * GROUP_STEP;
-  return { height: pmAt(x, cy1), width: pmAt(x + GROUP_STEP, cy1), rough: pmAt(x, cy2), detail: pmAt(x + GROUP_STEP, cy2),
+  // ([§9.237] la pelle: roccia, colline, dune; tre tondi accanto ai pulsanti)
+  const sy = (cy1 + cy2) / 2, skins = MOUNTAIN_SKINS.map((skin, k) => ({ skin, x: bx + 140 + k * 44, y: sy, r: 16 }));
+  return { skins, height: slAt(x, cy1), width: slAt(x + GROUP_STEP, cy1), rough: slAt(x, cy2), detail: slAt(x + GROUP_STEP, cy2),
            seed: [bx, cy1 - 17, bx + 100, cy1 + 17], auto: [bx, cy2 - 17, bx + 100, cy2 + 17] };
 }
 // [§9.214, richiesta dell'autore: "strumenti di controllo per evitare
@@ -234,17 +251,25 @@ export const MTN_HINTS = {
   // [§9.215] una cima scelta: la sua altezza
   peak: "Peak {n}: + and - raise and lower it. Esc: the whole mountain.", // (§9.221: "Altezza" ora e' un'icona)
 };
-export const MTN_TEXTS = [...Object.values(MTN_LABEL), ...Object.values(MTN_PROBLEM.crest), ...Object.values(MTN_PROBLEM.base), MTN_OVERLAP, MTN_TWIN,
-  ...Object.values(MTN_HINTS), "Peak height", "New variant", "Automatic base", "Trees removed under the mountain: {n}", "Objects removed under the mountain: {n}",
+// [§9.239] la montagna scelta con Sposta
+export const MTN_PICK_HINT = "Mountain: drag it to move it. Del: delete it (with its twin, with symmetry).";
+export const MTN_TEXTS = [MTN_PICK_HINT, ...Object.values(MTN_LABEL), ...Object.values(MTN_PROBLEM.crest), ...Object.values(MTN_PROBLEM.base), MTN_OVERLAP, MTN_TWIN,
+  ...Object.values(MTN_HINTS), "Peak height", "New variant", "Automatic base", "Rock", "Hills (meadow)", "Dunes (sand)", // (§9.237) "Trees removed under the mountain: {n}", "Objects removed under the mountain: {n}",
   "Rivers and roads moved around the mountain: {n}", "Rivers and roads removed (under the mountain): {n}", "This peak would go off the map."];
+// [§9.237] le pelli della montagna: il nome (nel suggerimento) e il colore del tondo
+export const SKIN_LABEL = { rock: "Rock", grass: "Hills (meadow)", sand: "Dunes (sand)" };
+const SKIN_TINT = { rock: 0x8e9396, grass: 0x4f8a5e, sand: 0x7ab4d2 }; // (BGR)
 export const mtnValue = (k, v) => (k === "rough" || k === "detail" ? Math.round(v * 100) + "%" : v + " px");
 
+// [§9.255] gli stili dei ponti modulari (il riquadro del ponte scelto con "Sposta")
+export const BRIDGE_STYLE_LABEL = { ponte_m1: "Wooden bridge", ponte_m2: "Stone bridge", ponte_m3: "Truss bridge" };
 export const EDITOR_TEXTS = ["Map editor", "Coming soon", "Open map", "This map could not be opened", HELP, SELECT_HINTS,
                              "Skirmish maps, as templates for a new map", "New map from {map}", "{n} selected",
                              "Click: place. Right click: stop.", "Choose an object", "S: style {i}/{n}", "Each side has one starting position.", "Red side (S: blue)", "Blue side (S: red)", "Units",
                              "Red side (S: horizontal / vertical)", "Blue side (S: horizontal / vertical)", "Left: erase. Shift + wheel: width.",
                              "Red side (S: style {i}/{n})", "Blue side (S: style {i}/{n})", // §9.203: la casa
                              "Trees removed from the river: {n}", // §9.204
+                             "Bridges added: {n}", "Bridge style", ...Object.values(BRIDGE_STYLE_LABEL), // §9.255
                              "Random style: on", "Random style: off", // §9.227
                              "Bouquet", "Particles every 100 x 100 px", ...Object.values(MEADOW_LABEL), "Choose at least one kind of particle.", // §9.216
                              "Too much grass on this map: erase some first.",
@@ -560,33 +585,45 @@ export function meadowLayout(panel) {
   });
   return { box, groups, title: [x1 + 32, box[1] + 22] };
 }
-// Il riquadro del pennello: le schede (come la tavolozza) e, sotto, i "-" e
-// "+" di larghezza e densita' (cerchi [x, y, r]) coi loro valori
+// Il riquadro del pennello: le schede (come la tavolozza) e, sotto, gli
+// slider di larghezza e densita' (§9.237: erano "-" e "+") coi loro valori
 export function brushLayout(panel) {
   const [x1, y1, x2] = panel, n = BRUSH_KINDS.length, tw = (x2 - x1 - 40) / n;
   const tabs = BRUSH_KINDS.map((kind, k) => ({ kind, x1: x1 + 20 + k * tw + 3, y1: y1 + 62, x2: x1 + 20 + (k + 1) * tw - 3, y2: y1 + 90 }));
   // ([§9.231] i gruppi compatti: l'etichetta e' un'icona)
   const cy = y1 + 128;
-  return { tabs, width: pmAt(x1 + 30, cy), density: pmAt(x1 + 30 + GROUP_STEP, cy) };
+  return { tabs, width: slAt(x1 + 30, cy), density: slAt(x1 + 30 + GROUP_STEP, cy) }; // (§9.237: slider)
 }
 
 // [§9.206, richiesta dell'autore] Le impostazioni della nebbia (mapfile.js
 // FOG_SETTINGS) in un riquadro di vetro sopra il pannello, quando una nebbia
 // e' scelta in "Inserisci" (quelle nuove) o con "Sposta" (quelle scelte):
-// per ognuna l'etichetta, "-", il valore e "+", tre per riga
-export const FOG_LABEL = { density: "Density", speed: "Speed", range: "Range", life: "Duration", count: "Clouds", every: "Every" };
+// per ognuna l'etichetta, lo slider (§9.237: erano "-" e "+") e il valore,
+// tre per riga
+export const FOG_LABEL = { garrison: "Archers inside", density: "Density", speed: "Speed", range: "Range", life: "Duration", count: "Clouds", every: "Every" };
+// [§9.255] il riquadro dello stile del ponte scelto (con "Sposta"), sopra il
+// riquadro dello strumento: l'etichetta e un tondo per stile, con la
+// miniatura del modulo
+export function bridgeLayout(panel) {
+  const [x1, y1] = panel, h = 70, box = [x1, y1 - 14 - h, x1 + 400, y1 - 14], cy = box[1] + h / 2;
+  return { box, label: [x1 + 32, cy], opts: MOD_ITEMS.map((item, k) => ({ item, x: x1 + 230 + k * 58, y: cy, r: 24 })) };
+}
 export function fogLayout(panel, object) {
-  const [x1, y1, x2] = panel, keys = Object.keys(FOG_SETTINGS[object]), per = 3, gw = (x2 - x1 - 40) / per;
+  // ([§9.243] anche gli arcieri dentro: una sola, larga quanto due)
+  const [x1, y1, x2] = panel, keys = Object.keys(EDIT_SETTINGS[object]), per = keys.length === 1 ? 1.5 : 3, gw = (x2 - x1 - 40) / per;
   const rows = Math.ceil(keys.length / per), h = 24 + rows * 40, box = [x1, y1 - 14 - h, x2, y1 - 14];
   const groups = keys.map((key, k) => {
     const x = x1 + 20 + (k % per) * gw, cy = box[1] + 32 + Math.floor(k / per) * 40;
-    return { key, label: [x + 12, cy], minus: [x + gw - 132, cy, 14], value: [x + gw - 82, cy], plus: [x + gw - 32, cy, 14] };
+    // ([§9.243] una sola impostazione: la guida subito dopo l'etichetta, lunga)
+    if (keys.length === 1) return { key, label: [x + 12, cy], track: [x + 200, x + 380, cy], value: [x + 432, cy], room: 80 };
+    return { key, label: [x + 12, cy], track: [x + gw - 156, x + gw - 82, cy], value: [x + gw - 38, cy], room: 64 };
   });
   return { box, groups };
 }
 // il valore come si legge: la densita' in %, le velocita' in px al secondo
 // (« a sinistra, » a destra: il banco va e viene), l'ampiezza in px, i tempi in s
 export function fogValue(object, key, v) {
+  if (key === "garrison") return v + " / " + (GARRISON_SETTINGS[object].garrison.length - 1); // §9.243: gli arcieri, sui posti
   if (key === "density") return Math.round(v * 100) + "%";
   if (key === "speed") { const p = Math.round(Math.abs(v) * 60); return object === "nebbia_banco" || !v ? String(p) : v < 0 ? "« " + p : p + " »"; }
   if (key === "range") return v + " px";
@@ -606,7 +643,7 @@ export const LINE_LABEL = { river: "River", road1: "Road", road2: "Track" };
 export const LINE_WIDTHS = [40, 60, 80, 110, 150, 200, 260, 340, 440];
 const LINE_TINT = { river: 0xa8783c, road1: 0x88b4c8, road2: 0x8cb0a0 };
 export const lineKind = (key, e) => (key === "rivers" ? "river" : e.kind === 2 ? "road2" : "road1");
-// il riquadro: le tre schede, larghezza e larghezza finale coi "-" e "+"
+// il riquadro: le tre schede, larghezza e larghezza finale (slider, §9.237)
 export function lineLayout(panel) {
   const B = brushLayout(panel), [x1, y1, x2] = panel, n = LINE_KINDS.length, tw = (x2 - x1 - 40) / n;
   const tabs = LINE_KINDS.map((kind, k) => ({ kind, x1: x1 + 20 + k * tw + 3, y1: y1 + 62, x2: x1 + 20 + (k + 1) * tw - 3, y2: y1 + 90 }));
@@ -685,7 +722,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
                sideFilter: "red",
                colScroll: 0, // [§9.196] la colonna che scorre (schermi bassi)
                // [§9.206] le impostazioni della nebbia nuova (Inserisci) e il "-" o "+" sotto il puntatore
-               fogSet: Object.fromEntries(Object.entries(FOG_DEFAULTS).map(([k, v]) => [k, { ...v }])), fogHover: null,
+               fogSet: Object.fromEntries(Object.entries(EDIT_DEFAULTS).map(([k, v]) => [k, { ...v }])), slHover: null, slide: null, // §9.237: lo slider sotto il puntatore, quello trascinato
                // [§9.187] la polilinea: il tipo e le larghezze di partenza (indici, per tipo),
                // la linea che si disegna (punti), la linea scelta ({ key, e, vi }), il punto trascinato
                line: { kind: "river", w: { river: 4, road1: 3, road2: 3 }, we: { river: 4, road1: 3, road2: 3 } },
@@ -694,7 +731,9 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
                // che si disegna ({ step: "crest" | "base", crest, base, seed, edit }), la scelta
                // ({ e }), il punto trascinato, le forme gia' fatte (l'anteprima)
                dice: false, // [§9.227] Inserisci: lo stile a caso a ogni inserimento
-               mtn: { height: 4, width: 4, rough: 2, detail: 2 }, mdraw: null, msel: null, mdrag: null, mcache: new Map() };
+               mtn: { height: 4, width: 4, rough: 2, detail: 2, skin: "rock" }, mdraw: null, msel: null, mdrag: null, mcache: new Map(),
+               mmove: null, mover: null, // [§9.237] la montagna trascinata con Sposta, quella sotto il puntatore
+               mpick: null }; // [§9.239] la montagna scelta con Sposta (Canc la toglie)
   const symMode = () => ed.sym[ed.tool] || "none";
   // [§9.183] la casella scelta, il suo stile ({ object, sprite? }) e quanti ne ha
   const pickedItem = () => (ed.pick ? ITEMS[ed.pick.cat][ed.pick.i] : null);
@@ -800,7 +839,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   };
   // [§9.182] un modello: la mappa della schermaglia diventa una mappa nuova
   const openTemplate = (room) => busy(async () => {
-    const data = await (await fetch(`assets/rooms/${room}.json`)).json();
+    const data = expandModItems(await (await fetch(`assets/rooms/${room}.json`)).json()); // §9.253: i ponti modulari, pezzo per pezzo
     const v = validateMap({ ...roomToScenario(data), name: "" }, allowedObjects(), objects); // (anche i modelli: le informazioni di partenza)
     if (v.errors) throw new Error("modello non valido: " + v.errors.join(", "));
     setScene(await EditScene.load(ctx, v.map, progress), tr("New map from {map}", { map: mapLabel(room) }));
@@ -816,13 +855,13 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     catalog = "loading";
     const names = catalogObjects();
     assets.load([...new Set([...assets.groupsOfTier("core", "gioco"), ...groupsFor(assets, objects, names)])], BRUSH_KINDS.filter((k) => BG_NAMES[k])) // §9.185: gli sfondi delle texture
-      .then(() => { catalog = "ready"; }, (e) => { console.error(e); catalog = "no"; });
+      .then(() => { catalog = "ready"; if (scene && scene.ground) scene.ground.reset(); }, (e) => { console.error(e); catalog = "no"; }); // ([§9.255] i ponti gia' messi, cotti senza i loro sprite: da cuocere di nuovo)
   };
   const setTool = (t) => {
     if (ed.stroke || ed.ldrag || ed.erasing || ed.mdrag) return;
     if (t !== ed.tool) Object.assign(ed, { drawing: null, lsel: null, wall: null, mdraw: null, msel: null }); // §9.187; §9.194: il prolungamento delle mura; §9.214
     ed.tool = t;
-    if (t === "insert" || t === "brush") ensureCatalog();
+    if (t === "insert" || t === "brush" || t === "line" || t === "select") ensureCatalog(); // (§9.255: i ponti delle strade, e il loro stile)
   };
 
   // ---------------------------------------------------------- modifiche
@@ -838,11 +877,19 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   const toPlace = (x, y) => {
     const st = pickedStyle();
     if (!st) return [];
+    // [§9.245] un ponte modulare: rampa, moduli e rampa, quanti ne servono
+    // per passare il fiume sotto il puntatore (senza simmetria, per ora)
+    // ([§9.247] l'angolo piu' di traverso al fiume, fra quelli dello stile)
+    if (MOD_ITEMS.includes(st.object)) {
+      const rc = riverCells(scene.world);
+      return [...modLayoutBest(st.object, x, y, (px, py) => !!rc && riverIn(rc, px - 2, py - 2, px + 2, py + 2))];
+    }
     const e = { object: st.object, x: Math.round(x), y: Math.round(y), scale_x: 1, scale_y: 1, rotation: 0 };
     if (st.sprite) e.sprite = st.sprite; // (la variante, come la scrive tools/12)
     if (st.side) e.side = st.side; // §9.191
     if (st.hall) e.hall = true; // §9.203: un municipio, non una partenza
-    if (FOG_SETTINGS[st.object]) { const f = fogDiff(st.object, ed.fogSet[st.object]); if (f) e.fog = f; } // §9.206
+    // ([§9.206] la nebbia; [§9.243] gli arcieri dentro)
+    if (EDIT_SETTINGS[st.object]) for (const [k, v] of Object.entries(settingsPatch(st.object, ed.fogSet[st.object]))) if (v !== undefined) e[k] = v;
     const t = scene.twinAt(e, symMode());
     return t ? [e, t] : [e];
   };
@@ -886,6 +933,12 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     }
   };
   const selected = () => [...ed.sel].filter((e) => scene.instOf(e));
+  // [§9.255] la voce e, o tutto il suo ponte se e' un pezzo di un ponte modulare
+  const wholeOf = (e) => {
+    if (!e || !MOD_PIECES.has(e.object)) return [e];
+    const st = styleOf(e.object), g = bridgeGroups(scene.map.instances.filter((q) => styleOf(q.object) === st)).find((q) => q.pieces.includes(e));
+    return g ? g.pieces : [e];
+  };
   const tidySel = () => { for (const e of ed.sel) if (!scene.instOf(e)) ed.sel.delete(e); };
   // [§9.206] la nebbia di cui il riquadro mostra le impostazioni: quella
   // scelta in "Inserisci" (le nuove) o le voci di nebbia scelte con "Sposta"
@@ -893,31 +946,119 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   const fogTarget = () => {
     if (ed.tool === "insert" && ed.pick && !ed.wall) {
       const o = pickedStyle().object;
-      return FOG_SETTINGS[o] ? { object: o, values: ed.fogSet[o], list: null } : null;
+      return EDIT_SETTINGS[o] ? { object: o, values: ed.fogSet[o], list: null } : null;
     }
     if (ed.tool === "select" && !ed.move && !ed.box) {
-      const first = selected().find((e) => FOG_SETTINGS[e.object]);
+      const first = selected().find((e) => EDIT_SETTINGS[e.object]);
       if (!first) return null;
-      return { object: first.object, values: fogOf(first), list: scene.withTwins(selected().filter((e) => e.object === first.object), symMode()) };
+      return { object: first.object, values: settingsOf(first), list: scene.withTwins(selected().filter((e) => e.object === first.object), symMode()) };
     }
     return null;
   };
+  // [§9.255] i ponti modulari scelti con "Sposta" (senza nebbie scelte): i
+  // loro gruppi di pezzi e la casella del primo, o null
+  const bridgeTarget = () => {
+    if (ed.tool !== "select" || ed.move || ed.box || fogTarget()) return null;
+    const groups = bridgeGroups(selected());
+    return groups.length ? { groups, item: itemOfStyle(groups[0].style) } : null;
+  };
+  // [§9.255, richiesta dell'autore: "quando seleziona un ponte nell'editor
+  // l'utente deve poterne cambiare lo stile"] i ponti scelti (con le gemelle,
+  // con la simmetria) rifatti nello stile `item`, allo stesso angolo e nello
+  // stesso punto (sull'acqua senza ponti): un passo solo da annullare; restano
+  // scelti
+  const restyle = (T, item) => {
+    const pieces = T.groups.flatMap((g) => g.pieces), groups = bridgeGroups(scene.withTwins(pieces, symMode()));
+    if (groups.every((g) => itemOfStyle(g.style) === item)) return;
+    const wet = waterOnly(scene.world), keep = [], fresh = [];
+    scene.begin();
+    for (const g of groups) {
+      const L = itemOfStyle(g.style) === item ? [] : restyleBridge(g, item, wet);
+      if (!L.length) { keep.push(...g.pieces); continue; }
+      scene.remove(g.pieces);
+      scene.add(L);
+      fresh.push(...L);
+    }
+    scene.end();
+    ed.sel = new Set([...keep.filter((e) => pieces.includes(e)), ...fresh]);
+  };
   // la disposizione, col riquadro della nebbia se c'e' (il puntatore li' non tocca la mappa)
+  // ([§9.255] o con quello dello stile del ponte)
   const layoutNow = () => {
     const L = editorLayout(view.cssW, view.cssH, ed.colScroll), F = fogTarget();
     if (F) L.extra = [fogLayout(L.panel, F.object).box];
+    else if (bridgeTarget()) L.extra = [bridgeLayout(L.panel).box];
     if (ed.tool === "brush" && ed.brush.kind === "grass") L.extra = [meadowLayout(L.panel).box]; // §9.216
     return L;
   };
   // un'impostazione un passo avanti o indietro: per le nebbie nuove, o (con
   // annulla) per quelle scelte
   const setFog = (F, key, dir) => {
-    const vals = FOG_SETTINGS[F.object][key], cur = F.values[key];
+    const vals = EDIT_SETTINGS[F.object][key], cur = F.values[key];
     const at = vals.indexOf(cur) >= 0 ? vals.indexOf(cur) : vals.reduce((b, v, k) => (Math.abs(v - cur) < Math.abs(vals[b] - cur) ? k : b), 0);
     const nv = vals[Math.max(0, Math.min(vals.length - 1, at + dir))];
     if (nv === cur) return;
     if (!F.list) { ed.fogSet[F.object][key] = nv; return; }
-    scene.modify(F.list, (e) => ({ fog: fogDiff(e.object, { ...fogOf(e), [key]: nv }) || undefined }));
+    scene.modify(F.list, (e) => settingsPatch(e.object, { ...settingsOf(e), [key]: nv }));
+  };
+  // [§9.237] gli slider dei riquadri di adesso: { id, G (la disposizione),
+  // n passi, cur() il passo scelto, set(i, d) va al passo i (d passi da
+  // cur), group: cambia la mappa (un passo di "annulla" a trascinamento) }
+  const sliders = (L) => {
+    const out = [], add = (id, G, n, cur, set, group = false) => out.push({ id, G, n, cur, set, group });
+    const FT = fogTarget();
+    if (FT) {
+      for (const G of fogLayout(L.panel, FT.object).groups) {
+        const vals = EDIT_SETTINGS[FT.object][G.key];
+        const cur = () => { const F = fogTarget(), v = F ? F.values[G.key] : vals[0]; return vals.reduce((b, x, k) => (Math.abs(x - v) < Math.abs(vals[b] - v) ? k : b), 0); };
+        add("fog:" + G.key, G, vals.length, cur, (i, d) => { const F = fogTarget(); if (F) setFog(F, G.key, d); }, !!FT.list);
+      }
+    }
+    if (ed.tool === "line") {
+      const B = lineLayout(L.panel), clampW = (k) => Math.max(0, Math.min(LINE_WIDTHS.length - 1, k));
+      const curOf = (q) => {
+        if (ed.lsel) { const e = ed.lsel.e; return nearestW(q === "w" ? e.width : e.widthEnd ?? e.width); }
+        return (q === "w" ? ed.line.w : ed.line.we)[ed.line.kind];
+      };
+      const setLine = (q, dir) => {
+        const step = (k) => clampW(k + dir);
+        if (ed.lsel) {
+          const { key, e } = ed.lsel;
+          withBridges(key, lineAndTwin(key, e), () => { // (§9.256: il fiume piu' largo o piu' stretto, i suoi ponti)
+            scene.modifyFeatures(key, lineAndTwin(key, e), (f) => {
+              const w = f.width, we = f.widthEnd ?? f.width;
+              if (q === "w") { const nw = LINE_WIDTHS[step(nearestW(w))]; return we === w ? { width: nw } : { width: nw, widthEnd: we }; }
+              const ne = LINE_WIDTHS[step(nearestW(we))];
+              return ne === w ? { widthEnd: undefined } : { widthEnd: ne };
+            });
+            for (const f of lineAndTwin(key, e)) if (f.widthEnd === undefined) delete f.widthEnd;
+          });
+        } else {
+          const k = ed.line.kind, W0 = ed.line.w, E0 = ed.line.we;
+          if (q === "w") { const linked = E0[k] === W0[k]; W0[k] = step(W0[k]); if (linked) E0[k] = W0[k]; } else E0[k] = step(E0[k]);
+        }
+      };
+      for (const [q, G] of [["w", B.width], ["e", B.end]]) add("line:" + q, G, LINE_WIDTHS.length, () => curOf(q), (i, d) => setLine(q, d), !!ed.lsel);
+    }
+    if (ed.tool === "mountain") {
+      const B = mountainLayout(L.panel), e = ed.msel && ed.msel.e, pk = e ? ed.msel.peak : null;
+      for (const k of MTN_KEYS) {
+        if (pk !== undefined && pk !== null && k === "height") {
+          const pIdx = () => { const m = ed.msel && ed.msel.e && ed.msel.e.peaks ? ed.msel.e.peaks[pk] : 1; return PEAK_STEPS.reduce((b, s2, j) => (Math.abs(s2 - m) < Math.abs(PEAK_STEPS[b] - m) ? j : b), 0); };
+          add("mtn:peak", B[k], PEAK_STEPS.length, pIdx, (i, d) => { if (!ed.mdraw && ed.msel) peakStep(ed.msel.e, pk, d); }, true);
+          continue;
+        }
+        const cur = () => { const m = ed.msel && ed.msel.e; return m ? mtnIdx(k, m[k] ?? MOUNTAIN_STEPS[k][ed.mtn[k]]) : ed.mtn[k]; };
+        add("mtn:" + k, B[k], MOUNTAIN_STEPS[k].length, cur, (i, d) => { if (!ed.mdraw) mAdjust(k, d); }, !!e);
+      }
+    }
+    if (ed.tool === "erase") add("erase:w", brushLayout(L.panel).width, BRUSH_WIDTHS.length, () => ed.erase.w, (i) => { ed.erase.w = i; });
+    if (ed.tool === "brush") {
+      const B = brushLayout(L.panel);
+      add("brush:w", B.width, BRUSH_WIDTHS.length, () => ed.brush.w, (i) => { ed.brush.w = i; });
+      if (ed.brush.kind === "forest") add("brush:d", B.density, BRUSH_SPACING.length, () => ed.brush.d, (i) => { ed.brush.d = i; });
+    }
+    return out;
   };
   const copy = () => {
     const list = selected();
@@ -1105,16 +1246,96 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     }
     // [§9.204, richiesta dell'autore] il fiume finito toglie gli alberi coi
     // piedi nell'acqua (anche quelli della gemella): un passo solo da annullare
-    if (key === "rivers") {
-      scene.begin();
-      scene.addFeatures(key, list);
-      const trees = scene.treesInRivers(list);
-      if (trees.length) scene.remove(trees);
-      scene.end();
-      tidySel();
-      if (trees.length) toast(tr("Trees removed from the river: {n}", { n: trees.length }));
-    } else scene.addFeatures(key, list);
+    // ([§9.255] e i ponti dove una strada passa il fiume: nello stesso passo)
+    scene.begin();
+    scene.addFeatures(key, list);
+    const trees = key === "rivers" ? scene.treesInRivers(list) : [];
+    if (trees.length) scene.remove(trees);
+    const bridges = autoBridges(key, list);
+    scene.end();
+    tidySel();
+    if (trees.length) toast(tr("Trees removed from the river: {n}", { n: trees.length }));
+    if (bridges) toast(tr("Bridges added: {n}", { n: bridges }));
     ed.lsel = { key, e, vi: null };
+  };
+  // [§9.255, richiesta dell'autore: "quando una polilinea del sentiero e
+  // della strada attraversa un fiume o viceversa deve formarsi un ponte
+  // automaticamente. Per il sentiero di default metti quello in legno, usa
+  // quello in pietra per la strada"] Le linee nuove `list` (strade o fiumi):
+  // in ogni punto in cui una strada passa un fiume, se li' non c'e' gia' un
+  // ponte, un ponte modulare nella direzione della strada (dei suoi angoli il
+  // piu' vicino): di legno sul sentiero (kind 2), di pietra sulla strada.
+  // Quanti ponti nuovi.
+  const BRIDGE_NEAR = 180;
+  const autoBridges = (key, list) => {
+    const pairs = [];
+    if (key === "roads") for (const r of list) for (const v of scene.map.rivers || []) pairs.push([r, v]);
+    if (key === "rivers") for (const v of list) for (const r of scene.map.roads || []) pairs.push([r, v]);
+    if (!pairs.length) return 0;
+    const wet = waterOnly(scene.world), made = bridgeGroups(scene.map.instances).map(bridgeCenter);
+    let n = 0;
+    for (const [r, v] of pairs) {
+      for (const c of crossings(r.pts, v.pts)) {
+        if (made.some(([x, y]) => dhypot(x - c.x, y - c.y) < BRIDGE_NEAR)) continue;
+        const L = roadBridge(r.kind === 2 ? "ponte_m1" : "ponte_m2", c.x, c.y, c.dx, c.dy, wet);
+        if (!L.length || !L.every((q) => inMap(q.x, q.y))) continue;
+        scene.add(L);
+        made.push(bridgeCenter({ pieces: L }));
+        n++;
+      }
+    }
+    return n;
+  };
+  // [§9.256, richieste dell'autore: "spostare il ponte automaticamente
+  // quando uno dei due tra sentiero e fiume si sposta"; "modificare il ponte
+  // automaticamente se il fiume si allarga o si restringe"] fn() cambia le
+  // linee `lines` (strade o fiumi: punti, larghezze, via): i ponti che
+  // stavano su un loro incrocio si rifanno sull'incrocio nuovo (lo stesso
+  // fiume e la stessa strada: il piu' vicino), nel loro stile, lunghi quanto
+  // il fiume adesso; senza piu' incrocio vanno via; gli incroci nuovi hanno
+  // il loro ponte (come una linea nuova). Tutto in un passo da annullare.
+  const withBridges = (key, lines, fn) => {
+    const olds = lines.map((e) => ({ pts: e.pts.map((q) => q.slice()), kind: e.kind }));
+    scene.begin();
+    fn();
+    syncBridges(key, lines, olds);
+    scene.end();
+    tidySel();
+  };
+  const syncBridges = (key, lines, olds) => {
+    const others = scene.map[key === "roads" ? "rivers" : "roads"] || [], live = scene.map[key] || [];
+    const cross = (d, i) => others.flatMap((o, j) => {
+      const [r, v] = key === "roads" ? [d, o] : [o, d];
+      return crossings(r.pts, v.pts).map((c) => ({ ...c, id: i + ":" + j, kind: r.kind }));
+    });
+    const oldC = olds.flatMap(cross), newC = lines.flatMap((e, i) => (live.includes(e) ? cross(e, i) : []));
+    if (!oldC.length && !newC.length) return;
+    const wet = waterOnly(scene.world), used = new Set();
+    const groups = bridgeGroups(scene.map.instances).map((g) => ({ g, c: bridgeCenter(g), claimed: false }));
+    const dist = (a, b) => dhypot(a.x - b.x, a.y - b.y);
+    const same = (L, P) => L.length === P.length && L.every((q) => P.some((e) => e.object === q.object && e.x === q.x && e.y === q.y));
+    for (const oc of oldC) {
+      const G = groups.find((q) => !q.claimed && dhypot(q.c[0] - oc.x, q.c[1] - oc.y) < BRIDGE_NEAR);
+      if (!G) continue;
+      G.claimed = true;
+      let nc = null;
+      for (const q of newC) if (q.id === oc.id && !used.has(q) && (!nc || dist(q, oc) < dist(nc, oc))) nc = q;
+      if (!nc) { scene.remove(G.g.pieces); G.gone = true; continue; }
+      used.add(nc);
+      const L = roadBridge(itemOfStyle(G.g.style), nc.x, nc.y, nc.dx, nc.dy, wet);
+      if (!L.length || !L.every((q) => inMap(q.x, q.y)) || same(L, G.g.pieces)) continue;
+      scene.remove(G.g.pieces);
+      scene.add(L);
+      G.c = bridgeCenter({ pieces: L });
+    }
+    const made = groups.filter((q) => !q.gone).map((q) => q.c);
+    for (const nc of newC) {
+      if (used.has(nc) || made.some(([x, y]) => dhypot(x - nc.x, y - nc.y) < BRIDGE_NEAR)) continue;
+      const L = roadBridge(nc.kind === 2 ? "ponte_m1" : "ponte_m2", nc.x, nc.y, nc.dx, nc.dy, wet);
+      if (!L.length || !L.every((q) => inMap(q.x, q.y))) continue;
+      scene.add(L);
+      made.push(bridgeCenter({ pieces: L }));
+    }
   };
   const linePick = (x, y) => {
     const tol = 10 * view.scale, lists = ["rivers", "roads"].map((key) => [key, scene.map[key] || []]);
@@ -1132,9 +1353,10 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   // la linea scelta e la gemella (con la simmetria dello strumento)
   const lineAndTwin = (key, e) => { const t = scene.twinLine(key, e, symMode()); return t ? [e, t] : [e]; };
   // un cambio ai punti: alla linea e, a specchio, alla gemella
+  // ([§9.256] e i ponti sui suoi incroci la seguono)
   const linePts = (key, e, fn) => {
     const t = scene.twinLine(key, e, symMode());
-    scene.modifyFeatures(key, t ? [e, t] : [e], (f) => ({ pts: fn(f.pts.map((q) => q.slice()), f === t) }));
+    withBridges(key, t ? [e, t] : [e], () => scene.modifyFeatures(key, t ? [e, t] : [e], (f) => ({ pts: fn(f.pts.map((q) => q.slice()), f === t) })));
   };
 
   // ------------------------------------------------------------ montagne
@@ -1187,9 +1409,15 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     const gone = scene.underMountains(geos), trees = gone.filter((e) => TREES.has(e.object)).length;
     if (gone.length) scene.remove(gone);
     const moved = scene.reroute(geos);
+    // ([§9.256] i ponti sugli incroci delle linee spostate le seguono)
+    const before = moved.map(({ e }) => ({ pts: e.pts.map((q) => q.slice()), kind: e.kind }));
     for (const { key, e, pts } of moved) {
       if (pts) scene.modifyFeatures(key, [e], () => ({ pts }));
       else scene.removeFeatures(key, [e]);
+    }
+    for (const k of ["rivers", "roads"]) {
+      const idx = moved.map((q, i) => (q.key === k ? i : -1)).filter((i) => i >= 0);
+      if (idx.length) syncBridges(k, idx.map((i) => moved[i].e), idx.map((i) => before[i]));
     }
     // (i fiumi spostati, come i fiumi nuovi, tolgono gli alberi nell'acqua)
     const wet = scene.treesInRivers(moved.filter((q) => q.key === "rivers" && q.pts).map((q) => q.e));
@@ -1228,6 +1456,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     }
     const e = { crest: roundPts(d.crest), height: H, width: mtnVal("width"), rough: mtnVal("rough"), detail: mtnVal("detail"), seed: d.seed };
     if (base) e.base = base;
+    if (ed.mtn.skin !== "rock") e.skin = ed.mtn.skin; // §9.237
     const list = mPair(e);
     if (mCommit(list)) { ed.mdraw = null; ed.msel = { e: list[0] }; }
   };
@@ -1303,7 +1532,38 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     if (e && ed.msel.peak !== undefined && ed.msel.peak !== null && (q === "height-" || q === "height+")) { peakStep(e, ed.msel.peak, q.endsWith("+") ? 1 : -1); return; }
     if (q === "seed") { if (e) mCommit([], mAndTwin(e).map((f) => [f, { seed: newSeed() }])); return; }
     if (q === "auto") { if (e && e.base) mCommit([], mAndTwin(e).map((f) => [f, { base: undefined }])); return; }
-    const k = q.slice(0, -1), dir = q.endsWith("+") ? 1 : -1, n = MOUNTAIN_STEPS[k].length;
+    // [§9.237] la pelle: delle montagne nuove, o della scelta (e della gemella)
+    if (q.startsWith("skin:")) {
+      const k = q.slice(5);
+      if (!e) ed.mtn.skin = k;
+      else if ((e.skin || "rock") !== k) mCommit([], mAndTwin(e).map((f) => [f, { skin: k === "rock" ? undefined : k }]));
+      return;
+    }
+    mAdjust(q.slice(0, -1), q.endsWith("+") ? 1 : -1);
+  };
+  // [§9.237] lo spostamento in blocco (Sposta): cresta e base di (dx, dy)
+  // come si vede (la gemella specchiata: nella voce lo spostamento a
+  // specchio), e `off`, quanto si e' spostata in tutto (il rumore della base
+  // automatica e la pietra la seguono: mountains.js); la gemella con la
+  // simmetria dello strumento, come le altre voci. Le montagne, gli oggetti,
+  // i fiumi e le strade sotto: come per una montagna nuova (mCommit)
+  const mStored = (e, dx, dy) => (e.mirrored ? mirrorDelta(e.sym, dx, dy) : [dx, dy]);
+  const mClampMove = (e, dx, dy) => {
+    const W = scene.map.width, H = scene.map.height, M = VIEW_MARGIN, P = [...e.crest, ...(e.base || [])];
+    let [sx, sy] = mStored(e, dx, dy);
+    const xs = P.map((q) => q[0]), ys = P.map((q) => q[1]);
+    sx = Math.max(-M - Math.min(...xs), Math.min(W + M - Math.max(...xs), sx));
+    sy = Math.max(-M - Math.min(...ys), Math.min(H + M - Math.max(...ys), sy));
+    return mStored(e, sx, sy); // (lo specchio di uno spostamento e' lo spostamento di prima)
+  };
+  const mMove = (e, dx, dy) => {
+    const [sx, sy] = mStored(e, dx, dy), sh = (P) => P.map(([x, y]) => [x + sx, y + sy]);
+    return mCommit([], mAndTwin(e).map((f) => [f, { crest: sh(f.crest), base: f.base ? sh(f.base) : undefined,
+                                                    off: [((f.off && f.off[0]) || 0) + sx, ((f.off && f.off[1]) || 0) + sy] }]));
+  };
+  // un parametro della montagna di `dir` passi (§9.237: anche piu' d'uno, lo slider)
+  const mAdjust = (k, dir) => {
+    const e = ed.msel && ed.msel.e, n = MOUNTAIN_STEPS[k].length;
     if (!e) { ed.mtn[k] = Math.max(0, Math.min(n - 1, ed.mtn[k] + dir)); return; }
     const i = Math.max(0, Math.min(n - 1, mtnIdx(k, e[k] ?? MOUNTAIN_STEPS[k][ed.mtn[k]]) + dir));
     if (MOUNTAIN_STEPS[k][i] !== e[k]) mCommit([], mAndTwin(e).map((f) => [f, { [k]: MOUNTAIN_STEPS[k][i] }]));
@@ -1562,11 +1822,16 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   // (piu' grandi e piu' piene che sulla mappa: l'erba del gioco e' tenue;
   // una copia del tipo di particella con la sua trasparenza, piu' bassa per
   // le particelle a 0)
+  // ([§9.237, segnalazione dell'autore: "il wiggle delle particelle del
+  // pennello bouquet e' troppo forte"] ingrandite nel riquadro, con
+  // l'ampiezza e il ritmo del gioco sembravano agitate: qui meno della meta'
+  // dell'ampiezza e piu' lente)
   const uiParts = new Particles(), TUFT = { dark: 6, mid: 6, light: 6, blades: 7, wheat: 5, poppy: 3, yellow: 3, leaves: 2, pink: 2, clover: 3 };
   const TUFT_K = { dark: 1.7, mid: 1.7, light: 1.7, blades: 2.2, wheat: 1.5, poppy: 0.95, yellow: 1.1, leaves: 0.6, pink: 1.05, clover: 0.95 }; // (§9.223: foglie, fiori rosa, foglioline)
   // ([§9.224] foglie, fiori rosa e foglioline non hanno l'origine al piede: il
   // ciuffo spostato perche' stia nel suo posto)
   const TUFT_OFF = { leaves: [0, -12], pink: [-26, -34], clover: [0, -14] };
+  uiParts.swayAmp = 0.4; uiParts.swayRate = 0.6;
   let tufts = null;
   const makeTufts = () => {
     tufts = {};
@@ -1666,7 +1931,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     } else if (ed.tool === "line" && ed.lsel) {
       const { key, e, vi } = ed.lsel;
       if (K(27)) { ed.lsel = null; return; }
-      if (K(46)) { scene.removeFeatures(key, lineAndTwin(key, e)); ed.lsel = null; return; } // Canc: via la linea
+      if (K(46)) { const L = lineAndTwin(key, e); withBridges(key, L, () => scene.removeFeatures(key, L)); ed.lsel = null; return; } // Canc: via la linea (§9.256: e i suoi ponti)
       if (K(8) && vi !== null && e.pts.length > 2) { // Backspace: via il punto
         linePts(key, e, (pts) => { pts.splice(vi, 1); return pts; });
         ed.lsel = { key, e, vi: null };
@@ -1704,6 +1969,8 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     if (ctrl && K(83)) { quickSave(); return; } // §9.184
     if (ed.tool === "select") {
       // (§9.184: con la simmetria anche le gemelle)
+      // ([§9.239, richiesta dell'autore] e la montagna scelta, con la gemella se la simmetria e' accesa)
+      if ((K(46) || K(8)) && ed.mpick && (scene.map.mountains || []).includes(ed.mpick)) { scene.removeFeatures("mountains", mAndTwin(ed.mpick)); ed.mpick = null; }
       if (K(46) || K(8)) { scene.remove(scene.withTwins(selected(), symMode())); ed.sel.clear(); }
       if (K(77) && !ctrl && ed.sel.size) scene.modify(scene.withTwins(selected(), symMode()), (e) => ({ scale_x: -(e.scale_x ?? 1) }));
       if (ctrl && K(67)) copy();
@@ -1744,6 +2011,37 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       if (!input.mouseDown[ed.drag.button]) ed.drag = null;
       return;
     }
+    // [§9.237] gli slider dei riquadri: premuto sulla guida si trascina (anche
+    // fuori dal riquadro) fino al rilascio; un trascinamento che cambia la
+    // mappa e' un passo solo di "annulla". Il passo si prova solo quando
+    // cambia (un'altezza rifiutata non riavvisa a ogni passo)
+    if (ed.slide) {
+      const S = ed.slide, q = sliders(L).find((o) => o.id === S.id);
+      if (q && S.tool === ed.tool) {
+        const i = sliderIndex(q.G, q.n, mx);
+        if (i !== S.last) { S.last = i; const d = i - q.cur(); if (d) q.set(i, d); }
+      }
+      if (!q || S.tool !== ed.tool || !input.mouseDown[0]) { if (S.group) scene.end(); ed.slide = null; }
+      return;
+    }
+    ed.slHover = null;
+    if (hit && hit.kind === "ui" && !ed.open && !ed.confirm && !ed.dom) {
+      const q = sliders(L).find((o) => onSlider(o.G, mx, my));
+      if (q) {
+        ed.slHover = q.id;
+        if (input.mousePressed[0]) {
+          ed.slide = { id: q.id, tool: ed.tool, group: q.group, last: null };
+          if (q.group) scene.begin();
+          const i = sliderIndex(q.G, q.n, input.pressPos[0][0]);
+          ed.slide.last = i;
+          const d = i - q.cur();
+          if (d) q.set(i, d);
+          // (pressione e rilascio nello stesso passo: un clic)
+          if (!input.mouseDown[0]) { if (q.group) scene.end(); ed.slide = null; }
+        }
+        return;
+      }
+    }
     // la colonna e il cerchio "Indietro"
     if (input.mouseReleased[0] && ed.hover && !ed.move && !ed.box) {
       const b = ed.hover;
@@ -1771,16 +2069,17 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
         return;
       }
     }
-    // [§9.206] il riquadro della nebbia: "-" e "+" delle impostazioni
-    ed.fogHover = null;
+    // [§9.206] il riquadro della nebbia (§9.237: gli slider, sopra)
     const FT = hit && hit.kind === "ui" ? fogTarget() : null;
-    if (FT) {
-      const FL = fogLayout(L.panel, FT.object);
-      if (inRect(mx, my, FL.box)) {
-        for (const G of FL.groups) for (const [C, sg] of [[G.minus, "-"], [G.plus, "+"]]) if (dhypot(mx - C[0], my - C[1]) <= C[2] + 4) ed.fogHover = G.key + sg;
-        if (input.mouseReleased[0] && ed.fogHover) setFog(FT, ed.fogHover.slice(0, -1), ed.fogHover.endsWith("+") ? 1 : -1);
-        return;
-      }
+    if (FT && inRect(mx, my, fogLayout(L.panel, FT.object).box)) return;
+    // [§9.255] il riquadro dello stile del ponte: un tondo lo sceglie
+    if (typeof ed.palHover === "string" && ed.palHover.startsWith("bstyle:")) ed.palHover = null;
+    const BT = hit && hit.kind === "ui" && !FT ? bridgeTarget() : null;
+    if (BT && inRect(mx, my, bridgeLayout(L.panel).box)) {
+      const q = bridgeLayout(L.panel).opts.find((o) => dhypot(mx - o.x, my - o.y) <= o.r + 4);
+      ed.palHover = q ? "bstyle:" + q.item : null;
+      if (input.mouseReleased[0] && q) restyle(BT, q.item);
+      return;
     }
     // la tavolozza (Inserisci)
     ed.palHover = null;
@@ -1816,47 +2115,24 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     // [§9.187] il riquadro della polilinea: le schede, larghezza e larghezza
     // finale (della linea scelta, o di quelle nuove)
     if (ed.tool === "line" && hit && hit.kind === "ui") {
-      const B = lineLayout(L.panel), on = (q) => dhypot(mx - q[0], my - q[1]) <= q[2] + 4;
+      const B = lineLayout(L.panel);
       const tab = B.tabs.find((q) => inRect(mx, my, [q.x1, q.y1, q.x2, q.y2]));
-      ed.palHover = tab || (on(B.width.minus) ? "w-" : on(B.width.plus) ? "w+" : on(B.end.minus) ? "e-" : on(B.end.plus) ? "e+" : null);
-      if (input.mouseReleased[0] && ed.palHover) {
-        const q = ed.palHover, dir = q[1] === "+" ? 1 : -1, step = (k) => Math.max(0, Math.min(LINE_WIDTHS.length - 1, k + dir));
-        if (q.kind) { ed.line.kind = q.kind; ed.lsel = null; ed.drawing = null; }
-        else if (ed.lsel) {
-          const { key, e } = ed.lsel;
-          scene.modifyFeatures(key, lineAndTwin(key, e), (f) => {
-            const w = f.width, we = f.widthEnd ?? f.width;
-            if (q[0] === "w") { const nw = LINE_WIDTHS[step(nearestW(w))]; return we === w ? { width: nw } : { width: nw, widthEnd: we }; }
-            const ne = LINE_WIDTHS[step(nearestW(we))];
-            return ne === w ? { widthEnd: undefined } : { widthEnd: ne };
-          });
-          for (const f of lineAndTwin(key, e)) if (f.widthEnd === undefined) delete f.widthEnd;
-        } else {
-          const k = ed.line.kind, W0 = ed.line.w, E0 = ed.line.we;
-          if (q[0] === "w") { const linked = E0[k] === W0[k]; W0[k] = step(W0[k]); if (linked) E0[k] = W0[k]; } else E0[k] = step(E0[k]);
-        }
-      }
+      ed.palHover = tab || null;
+      if (input.mouseReleased[0] && ed.palHover && ed.palHover.kind) { ed.line.kind = ed.palHover.kind; ed.lsel = null; ed.drawing = null; }
       return;
     }
     // [§9.214] il riquadro della montagna: i "-" e "+", i due pulsanti
     if (ed.tool === "mountain" && hit && hit.kind === "ui") {
-      const B = mountainLayout(L.panel), on = (q) => dhypot(mx - q[0], my - q[1]) <= q[2] + 4;
+      const B = mountainLayout(L.panel);
       ed.palHover = null;
-      for (const k of MTN_KEYS) { if (on(B[k].minus)) ed.palHover = k + "-"; if (on(B[k].plus)) ed.palHover = k + "+"; }
       if (inRect(mx, my, B.seed)) ed.palHover = "seed";
       if (inRect(mx, my, B.auto)) ed.palHover = "auto";
+      for (const q of B.skins) if (dhypot(mx - q.x, my - q.y) <= q.r + 4) ed.palHover = "skin:" + q.skin; // §9.237
       if (input.mouseReleased[0] && ed.palHover && !ed.mdraw) mPanel(ed.palHover);
       return;
     }
-    // [§9.194] il riquadro della gomma: la larghezza coi "-" e "+"
-    if (ed.tool === "erase" && hit && hit.kind === "ui") {
-      const B = brushLayout(L.panel), on = (c) => dhypot(mx - c[0], my - c[1]) <= c[2] + 4;
-      ed.palHover = on(B.width.minus) ? "w-" : on(B.width.plus) ? "w+" : null;
-      if (input.mouseReleased[0] && ed.palHover) {
-        ed.erase.w = Math.max(0, Math.min(BRUSH_WIDTHS.length - 1, ed.erase.w + (ed.palHover === "w+" ? 1 : -1)));
-      }
-      return;
-    }
+    // [§9.194] il riquadro della gomma: la larghezza (§9.237: lo slider, sopra)
+    if (ed.tool === "erase" && hit && hit.kind === "ui") return;
     // [§9.216] il riquadro delle particelle dell'erba: i "-" e "+"
     ed.mixHover = null; ed.mixTip = null;
     if (ed.tool === "brush" && ed.brush.kind === "grass" && hit && hit.kind === "ui") {
@@ -1872,18 +2148,11 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
         return;
       }
     }
-    // [§9.185] il riquadro del pennello: le schede, i "-" e "+"
+    // [§9.185] il riquadro del pennello: le schede (§9.237: gli slider, sopra)
     if (ed.tool === "brush" && hit && hit.kind === "ui") {
-      const B = brushLayout(L.panel), on = (c) => dhypot(mx - c[0], my - c[1]) <= c[2] + 4;
-      const tab = B.tabs.find((q) => inRect(mx, my, [q.x1, q.y1, q.x2, q.y2]));
-      ed.palHover = tab || (on(B.width.minus) ? "w-" : on(B.width.plus) ? "w+" : ed.brush.kind === "forest" && on(B.density.minus) ? "d-"
-        : ed.brush.kind === "forest" && on(B.density.plus) ? "d+" : null);
-      if (input.mouseReleased[0] && ed.palHover) {
-        const q = ed.palHover, b = ed.brush;
-        if (q.kind) b.kind = q.kind;
-        else if (q[0] === "w") b.w = Math.max(0, Math.min(BRUSH_WIDTHS.length - 1, b.w + (q[1] === "+" ? 1 : -1)));
-        else b.d = Math.max(0, Math.min(BRUSH_SPACING.length - 1, b.d + (q[1] === "+" ? 1 : -1)));
-      }
+      const B = brushLayout(L.panel);
+      ed.palHover = B.tabs.find((q) => inRect(mx, my, [q.x1, q.y1, q.x2, q.y2])) || null;
+      if (input.mouseReleased[0] && ed.palHover) ed.brush.kind = ed.palHover.kind;
       return;
     }
     // sulla mappa
@@ -1998,20 +2267,42 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     if (ed.tool !== "select") return;
     const slack = 14 * view.scale; // il segnaposto delle macchie, 14 px a schermo
     ed.over = onMap && !ed.move && !ed.box ? scene.pick(rx, ry, slack) : null;
-    if (onMap && input.mousePressed[1]) ed.sel.clear();
+    if (onMap && input.mousePressed[1]) { ed.sel.clear(); ed.mpick = null; }
+    if (ed.mpick && !(scene.map.mountains || []).includes(ed.mpick)) ed.mpick = null; // (annullata, tolta)
     if (onMap && input.mousePressed[0]) {
+      ed.mpick = null; // [§9.239] un clic altrove lascia la montagna
       // (con Ctrl sempre il riquadro: in un bosco ogni clic cade su un albero)
       const e = ctrl ? null : scene.pick(rx, ry, slack);
+      // ([§9.255] un pezzo di un ponte modulare: tutto il ponte)
+      const whole = wholeOf(e);
       if (e) {
-        if (shift) { if (ed.sel.has(e)) ed.sel.delete(e); else ed.sel.add(e); }
-        else if (!ed.sel.has(e)) ed.sel = new Set([e]);
+        if (shift) { if (ed.sel.has(e)) for (const q of whole) ed.sel.delete(q); else for (const q of whole) ed.sel.add(q); }
+        else if (!ed.sel.has(e)) ed.sel = new Set(whole);
         const list = ed.sel.has(e) ? selected() : [];
         // [§9.184] con la simmetria le gemelle si spostano a specchio
         const twins = scene.withTwins(list, symMode()).filter((t) => !list.includes(t));
         ed.move = { e, x0: rx, y0: ry, sx: mx, sy: my, dx: 0, dy: 0, on: false, list, twins };
+      } else if (!ctrl && !shift && scene.mountainAt(rx, ry)) {
+        // [§9.237, richiesta dell'autore: "montagne dell'editor: rendiamole
+        // spostabili in blocco con lo strumento sposta"] una montagna (senza
+        // un oggetto sopra): si trascina tutta, cresta e base
+        ed.sel.clear();
+        ed.mmove = { e: scene.mountainAt(rx, ry), x0: rx, y0: ry, sx: mx, sy: my, dx: 0, dy: 0, on: false };
+        ed.mpick = ed.mmove.e; // [§9.239] e la sceglie (Canc la toglie)
       } else {
         if (!shift) ed.sel.clear();
         ed.box = { x0: rx, y0: ry, x1: rx, y1: ry };
+      }
+    }
+    ed.mover = onMap && !ed.over && !ed.move && !ed.box && !ed.mmove ? scene.mountainAt(rx, ry) : null; // §9.237
+    if (ed.mmove) {
+      const M = ed.mmove;
+      if (!M.on && dhypot(mx - M.sx, my - M.sy) > 4) M.on = true; // un clic non sposta
+      if (M.on) [M.dx, M.dy] = mClampMove(M.e, Math.round(rx - M.x0), Math.round(ry - M.y0));
+      if (!input.mouseDown[0]) {
+        if (M.on && (M.dx || M.dy) && (scene.map.mountains || []).includes(M.e)) mMove(M.e, M.dx, M.dy);
+        if (!(scene.map.mountains || []).includes(ed.mpick)) ed.mpick = null; // (spostamento rifiutato o no: resta scelta se c'e')
+        ed.mmove = null;
       }
     }
     if (ed.move) {
@@ -2026,7 +2317,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
         const tw = new Set(M.twins), [tdx, tdy] = mirrorDelta(symMode(), M.dx, M.dy);
         if (M.on && (M.dx || M.dy)) scene.modify([...M.list, ...M.twins], (e) => (tw.has(e) ? { x: e.x + tdx, y: e.y + tdy } : { x: e.x + M.dx, y: e.y + M.dy }));
         else if (M.on) { scene.preview(M.list, 0, 0); scene.preview(M.twins, 0, 0); }
-        else if (!shift && ed.sel.size > 1) ed.sel = new Set([M.e]); // un clic su una scelta di piu' voci: resta quella
+        else if (!shift && ed.sel.size > 1) ed.sel = new Set(wholeOf(M.e)); // un clic su una scelta di piu' voci: resta quella (§9.255: o il suo ponte)
         ed.move = null;
       }
     }
@@ -2121,7 +2412,47 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
         draw.circleColour(cx, cy, a * 0.6, c.white, c.white, true);
       }
     }
+    // una montagna in anteprima: le facce grigie (la loro luce), l'inchiostro,
+    // spostata di (ox, oy) ([§9.237] anche per Sposta)
+    const mGhost = (g, a, ox = 0, oy = 0) => {
+      for (const Lr of g.layers) {
+        if (Lr.face) {
+          const v = Math.round(0xc8 * Lr.shade), col = v | (v << 8) | (v << 16), T = Lr.tris;
+          draw.setAlpha(a);
+          for (let i = 0; i < T.length; i += 6) draw.triangleColour(T[i] + ox, T[i + 1] + oy, T[i + 2] + ox, T[i + 3] + oy, T[i + 4] + ox, T[i + 5] + oy, col, col, col, false);
+        } else {
+          draw.setAlpha(Math.min(1, a * 1.3));
+          const P = Lr.ink;
+          for (let k = 1; k < P.length; k++) draw.lineWidthColour(P[k - 1].x + ox, P[k - 1].y + oy, P[k].x + ox, P[k].y + oy, Math.max(1, P[k].ink), 0x1c1c1c, 0x1c1c1c);
+        }
+      }
+    };
+    const mOutline = (g, w, a, ox = 0, oy = 0) => {
+      draw.setAlpha(a);
+      const B = g.base;
+      for (let k = 0; k < B.length; k++) { const p = B[k], q = B[(k + 1) % B.length]; draw.lineWidthColour(p[0] + ox, p[1] + oy, q[0] + ox, q[1] + oy, w * px, c.white, c.white); }
+    };
     if (ed.tool === "select") {
+      // [§9.237] la montagna sotto il puntatore (la base) e quella trascinata
+      // (con la gemella, a specchio), in anteprima dove andra'
+      if (ed.mover && ed.mover !== ed.mpick && (scene.map.mountains || []).includes(ed.mover)) for (const f of mAndTwin(ed.mover)) mOutline(geoOf(f), f === ed.mover ? 2 : 1.5, f === ed.mover ? 0.8 : 0.5);
+      // [§9.239] la montagna scelta: la base e la cresta spesse (la gemella sottili)
+      if (ed.mpick && !(ed.mmove && ed.mmove.on) && (scene.map.mountains || []).includes(ed.mpick)) {
+        for (const f of mAndTwin(ed.mpick)) {
+          const g = geoOf(f), main = f === ed.mpick;
+          mOutline(g, main ? 3 : 1.5, main ? 0.95 : 0.55);
+          draw.setAlpha(main ? 0.95 : 0.55);
+          for (let k = 1; k < g.crest.length; k++) draw.lineWidthColour(g.crest[k - 1][0], g.crest[k - 1][1], g.crest[k][0], g.crest[k][1], (main ? 3 : 1.5) * px, c.white, c.white);
+        }
+      }
+      if (ed.mmove && ed.mmove.on && (scene.map.mountains || []).includes(ed.mmove.e)) {
+        const M = ed.mmove, [tx, ty] = M.e.sym ? mirrorDelta(M.e.sym, M.dx, M.dy) : [M.dx, M.dy];
+        for (const f of mAndTwin(M.e)) {
+          const [ox, oy] = f === M.e ? [M.dx, M.dy] : [tx, ty];
+          mGhost(geoOf(f), 0.55, ox, oy);
+          mOutline(geoOf(f), 2, 0.9, ox, oy);
+        }
+      }
       for (const e of ed.sel) { if (!scene.instOf(e)) continue; const b = boxOf(e); outline(b, 4 * px, c.black, 0.35); outline(b, 2 * px, c.white, 0.95); }
       // le gemelle della scelta, che seguono ogni modifica: un riquadro sottile
       if (sym !== "none" && !ed.move) for (const t of scene.withTwins(selected(), sym)) if (!ed.sel.has(t)) outline(boxOf(t), 1.5 * px, c.white, 0.6);
@@ -2191,20 +2522,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
         for (let k = 1; k < pts.length; k++) draw.lineWidthColour(pts[k - 1][0], pts[k - 1][1], pts[k][0], pts[k][1], w * px, col, col);
         if (closed && pts.length > 2) draw.lineWidthColour(pts[pts.length - 1][0], pts[pts.length - 1][1], pts[0][0], pts[0][1], w * px, col, col);
       };
-      // una montagna in anteprima: le facce grigie (la loro luce), l'inchiostro
-      const ghost = (g, a) => {
-        for (const Lr of g.layers) {
-          if (Lr.face) {
-            const v = Math.round(0xc8 * Lr.shade), col = v | (v << 8) | (v << 16), T = Lr.tris;
-            draw.setAlpha(a);
-            for (let i = 0; i < T.length; i += 6) draw.triangleColour(T[i], T[i + 1], T[i + 2], T[i + 3], T[i + 4], T[i + 5], col, col, col, false);
-          } else {
-            draw.setAlpha(Math.min(1, a * 1.3));
-            const P = Lr.ink;
-            for (let k = 1; k < P.length; k++) draw.lineWidthColour(P[k - 1].x, P[k - 1].y, P[k].x, P[k].y, Math.max(1, P[k].ink), 0x1c1c1c, 0x1c1c1c);
-          }
-        }
-      };
+      const ghost = (g, a) => mGhost(g, a);
       for (const g of scene.world.mountains || []) dots(g.tops.map((t) => [t.x, t.y]), 4, c.white, 0.55);
       if (ed.msel && !ed.mdraw) {
         for (const f of mAndTwin(ed.msel.e)) {
@@ -2233,6 +2551,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
           // l'anteprima: la cresta fatta fin qui, con la base disegnata (da 3
           // punti) o quella automatica; con la simmetria anche la gemella
           const e = { crest: d.crest, height: mtnVal("height"), width: mtnVal("width"), rough: mtnVal("rough"), detail: mtnVal("detail"), seed: d.seed };
+          if (ed.mtn.skin !== "rock") e.skin = ed.mtn.skin; // §9.237
           if (d.step === "base" && d.base.length >= 3 && !baseProblem(d.base, d.crest.map(([x, y]) => [x, y, e.height * 0.9]), e.height * 0.9)) e.base = d.base;
           for (const m of mPair(e)) ghost(mGeo(m), d.step === "crest" ? 0.35 : 0.5);
           const cr = d.step === "crest" && input.inside ? [...d.crest, [gx, gy]] : d.crest;
@@ -2338,6 +2657,26 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     draw.setFont("overdue");
     glowText(draw, W / 2, 36, (map.name || ed.label || tr("New map")) + (dirty() ? " *" : "") + "  -  " + map.width + " x " + map.height
       + (ed.file && ed.file.name ? "  -  " + ed.file.name : "")); // §9.188: il file collegato
+    // [§9.243] gli arcieri dentro torri e fortezze: un tondo per ognuno,
+    // sopra l'edificio (in ogni strumento); [§9.244, richiesta dell'autore]
+    // come i pulsanti della colonna: bianco a vetro, l'arciere nero piu'
+    // piccolo; disegnati con l'interfaccia (a misura fissa sullo schermo),
+    // sotto colonna e riquadri
+    for (const e of map.instances) {
+      if (!e.garrison || !GARRISON_SETTINGS[e.object] || !scene.instOf(e)) continue;
+      const b = scene.boundsOf(e);
+      if (!b) continue;
+      const n = e.garrison, R = 15, gap = 34, sx = ((b[0] + b[2]) / 2 - view.x) / view.scale, sy = (b[1] - view.y) / view.scale - R - 8;
+      if (sx < -80 || sx > W + 80 || sy < -40 || sy > H + 40) continue;
+      for (let k = 0; k < n; k++) {
+        const x = sx + (k - (n - 1) / 2) * gap;
+        draw.setAlpha(0.69);
+        draw.circleColour(x, sy, R, c.white, c.white, false);
+        draw.setAlpha(0.75);
+        draw.spriteExt("ico_arciere", 0, x, sy, 0.27, 0.27, 0, c.black, 0.75);
+      }
+    }
+    draw.setAlpha(1);
     // la colonna: un vetro chiaro, i pulsanti tondi; lo strumento scelto scuro
     const [cx1, cy1, cx2, cy2] = L.col;
     draw.setAlpha(0.35);
@@ -2385,8 +2724,31 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       draw.setAlpha(0.69);
       draw.roundrectColourExt(FL.box[0], FL.box[1], FL.box[2], FL.box[3], 40, 40, c.white, c.white, false);
       draw.setValign("middle");
-      for (const G of FL.groups) pmGroup(G, tr(FOG_LABEL[G.key]), fogValue(FT.object, G.key, FT.values[G.key]), G.key, ed.fogHover);
+      for (const G of FL.groups) slGroup(G, tr(FOG_LABEL[G.key]), fogValue(FT.object, G.key, FT.values[G.key]), "fog:" + G.key, L.panel);
       draw.setAlpha(1); draw.setColour(c.white);
+    }
+    // [§9.255] lo stile del ponte scelto: tre tondi con la miniatura, quello
+    // di adesso col bordo scuro
+    const BT = !FT && bridgeTarget();
+    if (BT) {
+      const B = bridgeLayout(L.panel);
+      draw.setAlpha(0.69);
+      draw.roundrectColourExt(B.box[0], B.box[1], B.box[2], B.box[3], 40, 40, c.white, c.white, false);
+      draw.setAlpha(0.75); draw.setColour(c.black); draw.setFont("GUI_1"); draw.setHalign("left"); draw.setValign("middle");
+      draw.text(B.label[0], B.label[1], tr("Bridge style"));
+      for (const q of B.opts) {
+        const on = q.item === BT.item, hov = ed.palHover === "bstyle:" + q.item;
+        if (on) { draw.setAlpha(0.9); draw.circleColour(q.x, q.y, q.r + 4, DARK, DARK, false); }
+        draw.setAlpha(on || hov ? 0.95 : 0.6);
+        draw.circleColour(q.x, q.y, q.r, c.white, c.white, false);
+        draw.setAlpha(1);
+        thumb({ object: q.item }, q.x, q.y, q.r * 1.7);
+      }
+      draw.setAlpha(1); draw.setColour(c.white);
+      if (typeof ed.palHover === "string" && ed.palHover.startsWith("bstyle:") && !ed.open && !ed.confirm && !ed.dom) {
+        const q = B.opts.find((o) => "bstyle:" + o.item === ed.palHover);
+        if (q) tooltip(q.x - q.r, q.y - q.r - 30, tr(BRIDGE_STYLE_LABEL[q.item]));
+      }
     }
     // [§9.220] il nome dell'icona della larghezza (sopra l'icona)
     if (ed.iconTip && !ed.open && !ed.confirm && !ed.dom) tooltip(ed.iconTip.x - 6, ed.iconTip.y - 40, tr(ed.iconTip.text));
@@ -2399,6 +2761,10 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     if (!ed.open && !ed.confirm && !ed.dom && ed.tool === "mountain" && (ed.palHover === "seed" || ed.palHover === "auto")) {
       const R = mountainLayout(L.panel)[ed.palHover];
       tooltip(R[0], R[1] - 26, tr(ed.palHover === "seed" ? "New variant" : "Automatic base"));
+    }
+    if (!ed.open && !ed.confirm && !ed.dom && ed.tool === "mountain" && typeof ed.palHover === "string" && ed.palHover.startsWith("skin:")) { // §9.237
+      const q = mountainLayout(L.panel).skins.find((o) => "skin:" + o.skin === ed.palHover);
+      if (q) tooltip(q.x - q.r, q.y - q.r - 30, tr(SKIN_LABEL[q.skin]));
     }
     // [§9.216] sopra, le particelle dell'erba e la loro densita'
     if (ed.tool === "brush" && ed.brush.kind === "grass") {
@@ -2451,7 +2817,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
         : "Click: new line. Click on a line: select it.")
       : ed.tool === "mountain" ? tr(ed.mdraw ? MTN_HINTS[ed.mdraw.step] : ed.msel && ed.msel.peak != null ? MTN_HINTS.peak : ed.msel ? MTN_HINTS.sel : MTN_HINTS.idle, // §9.214, §9.215
                                    ed.msel && ed.msel.peak != null ? { n: ed.msel.peak + 1 } : undefined)
-      : ed.tool === "select" ? (ed.sel.size ? tr("{n} selected", { n: ed.sel.size }) : "")
+      : ed.tool === "select" ? (ed.mpick ? tr(MTN_PICK_HINT) : ed.sel.size ? tr("{n} selected", { n: ed.sel.size }) : "") // (§9.239)
       : ed.pick ? (pickedItem().side && pickedItem().styles[0].sprite // §9.203: la casa
         ? tr(HOME_HINT[pickedItem().side], { i: ed.style[ed.pick.cat][ed.pick.i] + 1, n: pickedItem().styles.length }) + "     "
         : pickedItem().side && pickedItem().styles.length > 1 ? tr(WALL_HINT[pickedItem().side]) + "     " // §9.194: le mura
@@ -2494,7 +2860,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     }
     if (ed.tool === "insert") { drawPalette(panel); draw.setColour(c.white); return; }
     if (ed.tool === "brush") { drawBrushPanel(panel); draw.setColour(c.white); return; }
-    if (ed.tool === "erase") { pmGroup(brushLayout(panel).width, WIDTH_ICON, BRUSH_WIDTHS[ed.erase.w] + " px", "w"); draw.setAlpha(1); draw.setColour(c.white); return; } // §9.194
+    if (ed.tool === "erase") { slGroup(brushLayout(panel).width, WIDTH_ICON, BRUSH_WIDTHS[ed.erase.w] + " px", "erase:w", panel); draw.setAlpha(1); draw.setColour(c.white); return; } // §9.194
     if (ed.tool === "line") { drawLinePanel(panel); draw.setColour(c.white); return; }
     if (ed.tool === "mountain") { drawMountainPanel(panel); draw.setColour(c.white); return; } // §9.214
     draw.setHalign("left");
@@ -2733,7 +3099,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     const w = draw.stringWidth(text);
     if (w > room && room > 0) draw.textTransformed(x, y, text, room / w); else draw.text(x, y, text);
   };
-  // un valore coi suoi "-" e "+" (pennello, polilinea)
+  // un valore coi suoi "-" e "+" (§9.237: solo le particelle del bouquet)
   const pmGroup = (G, label, value, key, hover = ed.palHover) => { // (§9.206: hover, il "-" o "+" sotto il puntatore)
     draw.setFont("overdue");
     draw.setColour(c.black); draw.setAlpha(0.8);
@@ -2753,6 +3119,28 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     }
   };
 
+  // [§9.237] uno slider (pennello, gomma, polilinea, montagna, nebbia):
+  // l'icona o l'etichetta, la guida coi passi, la parte fino al passo scelto
+  // piena, la manopola (piu' grande col puntatore sopra o trascinata), il valore
+  const slGroup = (G, label, value, id, panel) => {
+    const q = sliders({ panel }).find((o) => o.id === id);
+    draw.setFont("overdue");
+    draw.setColour(c.black); draw.setAlpha(0.8);
+    if (label && label.icon) labelIcon(label.icon, G.label[0], G.label[1]);
+    else { draw.setHalign("left"); fitText(G.label[0], G.label[1], label, G.track[0] - 16 - G.label[0]); }
+    draw.setHalign("center"); fitText(G.value[0], G.value[1], value, G.room);
+    if (!q) return;
+    const [x0, x1, cy] = G.track, i = q.cur(), kx = sliderX(G, q.n, i);
+    const hov = ed.slHover === id || (ed.slide && ed.slide.id === id);
+    draw.setAlpha(0.25); draw.lineWidthColour(x0, cy, x1, cy, 6, DARK, DARK);
+    draw.setAlpha(0.75); draw.lineWidthColour(x0, cy, kx, cy, 6, DARK, DARK);
+    for (let k = 0; k < q.n; k++) { draw.setAlpha(k <= i ? 0.9 : 0.45); draw.circleColour(sliderX(G, q.n, k), cy, 2.5, k <= i ? c.white : DARK, k <= i ? c.white : DARK, false); }
+    draw.setAlpha(hov ? 1 : 0.85);
+    draw.circleColour(kx, cy, SLIDER_KNOB + (hov ? 2 : 0), DARK, DARK, false);
+    draw.setAlpha(1);
+    draw.circleColour(kx, cy, 3.5, c.white, c.white, false);
+  };
+
   // [§9.187] il riquadro della polilinea: fiume, strada, sentiero; larghezza
   // e larghezza finale della linea scelta (o di quelle nuove)
   const drawLinePanel = (panel) => {
@@ -2769,8 +3157,8 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       draw.text((q.x1 + q.x2) / 2, (q.y1 + q.y2) / 2 + 1, tr(LINE_LABEL[q.kind]));
     }
     const w = sel ? sel.e.width : lineW(kind), we = sel ? sel.e.widthEnd ?? sel.e.width : lineWE(kind);
-    pmGroup(B.width, WIDTH_ICON, w + " px", "w");
-    pmGroup(B.end, END_ICON, we === w ? tr("Same") : we + " px", "e");
+    slGroup(B.width, WIDTH_ICON, w + " px", "line:w", panel);
+    slGroup(B.end, END_ICON, we === w ? tr("Same") : we + " px", "line:e", panel);
     draw.setAlpha(1);
   };
 
@@ -2784,8 +3172,8 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       const v = e ? e[k] ?? MOUNTAIN_STEPS[k][ed.mtn[k]] : mtnVal(k);
       // ([§9.215] con una cima scelta, "Altezza" e' la sua: in % dell'altezza della montagna)
       const pk = e && ed.msel.peak != null && k === "height" ? ed.msel.peak : null;
-      if (pk !== null) { pmGroup(B[k], PEAK_ICON, Math.round((e.peaks ? e.peaks[pk] : 1) * 100) + "%", k); continue; }
-      pmGroup(B[k], k === "width" ? WIDTH_ICON : k === "height" ? HEIGHT_ICON : k === "rough" ? ROUGH_ICON : DETAIL_ICON, k === "width" && e && e.base ? "—" : mtnValue(k, v), k);
+      if (pk !== null) { slGroup(B[k], PEAK_ICON, Math.round((e.peaks ? e.peaks[pk] : 1) * 100) + "%", "mtn:peak", panel); continue; }
+      slGroup(B[k], k === "width" ? WIDTH_ICON : k === "height" ? HEIGHT_ICON : k === "rough" ? ROUGH_ICON : DETAIL_ICON, k === "width" && e && e.base ? "—" : mtnValue(k, v), "mtn:" + k, panel);
     }
     draw.setFont("overdue");
     draw.setHalign("center");
@@ -2797,12 +3185,29 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       draw.setAlpha(ok ? 1 : 0.6);
       buttonIcon(q, (R[0] + R[2]) / 2, (R[1] + R[3]) / 2, c.white); // (§9.222: l'icona al posto del nome)
     }
+    // [§9.237] le pelli: un tondo del loro colore, la scelta col bordo scuro
+    const cur = e ? e.skin || "rock" : ed.mtn.skin;
+    for (const q of B.skins) {
+      const on = q.skin === cur, hov = ed.palHover === "skin:" + q.skin, col = SKIN_TINT[q.skin];
+      if (on) { draw.setAlpha(0.9); draw.circleColour(q.x, q.y, q.r + 4, DARK, DARK, false); }
+      draw.setAlpha(on || hov ? 1 : 0.6);
+      draw.circleColour(q.x, q.y, q.r, col, col, false);
+      // (un segno della pelle: la cresta, i due dossi, le onde)
+      draw.setAlpha(0.85);
+      const w0 = 2.5, ink = c.white;
+      if (q.skin === "rock") { draw.lineWidthColour(q.x - 9, q.y + 5, q.x - 2, q.y - 6, w0, ink, ink); draw.lineWidthColour(q.x - 2, q.y - 6, q.x + 2, q.y - 1, w0, ink, ink); draw.lineWidthColour(q.x + 2, q.y - 1, q.x + 5, q.y - 4, w0, ink, ink); draw.lineWidthColour(q.x + 5, q.y - 4, q.x + 10, q.y + 5, w0, ink, ink); }
+      else for (let k = 0; k < 8; k++) {
+        const t0 = k / 8, t1 = (k + 1) / 8, X = (t) => q.x - 10 + 20 * t;
+        const Y = (t) => q.y + 3 - (q.skin === "grass" ? 7 * Math.abs(dsin(t * Math.PI * 1.5)) : 4 * dsin(t * Math.PI * 2));
+        draw.lineWidthColour(X(t0), Y(t0), X(t1), Y(t1), w0, ink, ink);
+      }
+    }
     draw.setColour(c.black);
     draw.setAlpha(1);
   };
 
   // [§9.185] il riquadro del pennello: le schede (bosco e texture), larghezza
-  // e densita' (solo per il bosco) coi loro "-" e "+"
+  // e densita' (solo per il bosco) coi loro slider (§9.237)
   const drawBrushPanel = (panel) => {
     const B = brushLayout(panel), b = ed.brush;
     draw.setFont("overdue");
@@ -2816,8 +3221,8 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       draw.setAlpha(on ? 1 : 0.8);
       draw.text((q.x1 + q.x2) / 2, (q.y1 + q.y2) / 2 + 1, tr(q.kind === "forest" ? "Forest" : q.kind === "grass" ? "Bouquet" : BG_NAMES[q.kind])); // (§9.219: "Erba" era troppo simile a "Prato")
     }
-    pmGroup(B.width, WIDTH_ICON, BRUSH_WIDTHS[b.w] + " px", "w");
-    if (b.kind === "forest") pmGroup(B.density, DENSITY_ICON, (b.d + 1) + " / " + BRUSH_SPACING.length, "d");
+    slGroup(B.width, WIDTH_ICON, BRUSH_WIDTHS[b.w] + " px", "brush:w", panel);
+    if (b.kind === "forest") slGroup(B.density, DENSITY_ICON, (b.d + 1) + " / " + BRUSH_SPACING.length, "brush:d", panel);
     draw.setAlpha(1);
   };
 
@@ -2964,5 +3369,6 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
                       catalogKeys: () => CATALOG.map((k) => k.key), itemKey: (cat, i) => ITEMS[cat][i].key,
                       meadowLayout: () => meadowLayout(editorLayout(view.cssW, view.cssH, ed.colScroll).panel), // §9.216
                       // [§9.206] il riquadro della nebbia (null se non c'e')
-                      fogLayout: () => { const F = fogTarget(); return F ? fogLayout(editorLayout(view.cssW, view.cssH, ed.colScroll).panel, F.object) : null; } };
+                      fogLayout: () => { const F = fogTarget(); return F ? fogLayout(editorLayout(view.cssW, view.cssH, ed.colScroll).panel, F.object) : null; },
+                      bridgeLayout: () => (bridgeTarget() ? bridgeLayout(editorLayout(view.cssW, view.cssH, ed.colScroll).panel) : null) }; // §9.255
 }

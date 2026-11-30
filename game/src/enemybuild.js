@@ -6,14 +6,14 @@
 // def_assign). Trascrizione di src/objects/<oggetto>/; nomi originali.
 
 import { hintOnce, dialogOpen } from "./hints.js";
-import { sightK, seenNear } from "./fog.js";
+import { sightK, seenNear, inHunterSightDrawn } from "./fog.js"; // §9.257: inHunterSightDrawn
 import { irandomRange, pointDistance, pointDirection, degtorad } from "./gm.js";
 import { fireOrder } from "./siege.js";
 import { fireStep, fireStop, burnTick } from "./effects.js";
 import { creazioneAttaccantiGenerico } from "./levels.js";
 import { towerTarget, towerArrow } from "./archery.js";
 import { lostBuilding } from "./economy.js";
-import { ENEMY_GARRISON, garrisonCreate, garrisonShoot, garrisonAI } from "./enemygarrison.js";
+import { ENEMY_GARRISON, garrisonCreate, garrisonShoot, garrisonAI, garrisonStart } from "./enemygarrison.js";
 import { showDamage } from "./damage.js";
 import { dsin } from "./dmath.js"; // §9.152
 
@@ -27,7 +27,7 @@ export function revealBuilding(i, w) {
   const g = w.g, n = sightK(w); // §9.88: 1 - night, anche nel crepuscolo
   const near = (obj, r) => seenNear(w, i, obj, r + r * n, 2.01 * r); // §6.3 N3: stesso risultato di distance_to_object(instance_nearest) < r + r*n
   if (near("ally_unit", 150) || near("ally_build", 200) || i.hit === 1 || near("castello", 500)
-      || near("torre", 500) || w.room === "menu" || g.fogville === 0) i.visible = true;
+      || near("torre", 500) || w.room === "menu" || g.fogville === 0 || inHunterSightDrawn(w, i)) i.visible = true; // (§9.257: col disegno, non con la pianta)
 }
 
 export function enemyBarAndPanel(icon, wooden = true) {
@@ -40,7 +40,7 @@ export function enemyBarAndPanel(icon, wooden = true) {
       if (i.hit === 1 && w.room === "match") bar();
       // §9.80: gli arcieri dentro (torre e fortezza nemiche), come la torre alleata
       const G = ENEMY_GARRISON[i.object];
-      if (G && i.selected === 1) { d.setHalign("center"); d.text(i.x, i.y - 200, (i.npresidio ?? G.start) + "/" + G.max); d.setHalign("left"); }
+      if (G && i.selected === 1) { d.setHalign("center"); d.text(i.x, i.y - 200, (i.npresidio ?? garrisonStart(G, w)) + "/" + G.max); d.setHalign("left"); }
     },
     drawGUI(i, w, d) {
       if (i.selected !== 1) return;
@@ -114,7 +114,7 @@ export function enemyBuilding(kind, p) {
       if (K.speed) i.image_speed = K.speed;
       if (K.heal) i.alarm.set(4, 180);
       if (K.produces) Object.assign(i, { flagx: i.x, flagy: i.y, role: 0, prod: 1 });
-      if (K.garrison) garrisonCreate(i); // §9.80
+      if (K.garrison) garrisonCreate(i, w); // §9.80
       // enemy_house [C]: uno dei 6 stili a caso (3 = lo sprite dell'oggetto)
       if (kind === "enemy_house") {
         const ind = irandomRange(1, 6);

@@ -15524,3 +15524,760 @@ diventa quello del giocatore 2, p2_centro) e la prova controlla anche che
 la vista di ognuno parta dalla sua bandierina (A sulla rossa, B sulla blu).
 In locale passa (a parte audio.json, che qui manca: in CI lo costruisce il
 passo dell'audio).
+
+### 9.237 La CPU: niente edifici sui fiumi, i campi seminati; gli slider dell'editor
+
+Richieste dell'autore (28 novembre 2026, nuova PR, 0.2619): "Dobbiamo
+fixare dei comportamenti della ai del nemico: 1) non puo' costruire in posti
+bloccati come sopra i fiumi 2) non deve costruire i campi di grano come
+edifici, ma coltivarli usando un lavoratore per volta. Altre cose da fixare:
+quando un campo di grano viene distrutto non deve fare il sfx del crollo.
+Nell'editor il wiggle delle particelle del pennello bouquet e' troppo forte,
+e sui fili d'erba deve fare perno alla base e non al centro (fixare anche le
+particelle in game se sono state fatte cosi'). Regola generale per la
+tavolozza dell'editor: proviamo a sostituire i pulsanti piu' e meno delle
+varie funzioni con degli slider, lascia piu' e meno solo per le particelle
+del pennello bouquet".
+
+**I posti della CPU (economy.js site).** Il controllo "lontano dal fiume"
+c'era solo per gli edifici nuovi della schermaglia (baseSpot) e non valeva:
+chiamava world.terrainBlocks, che guarda solo unita' e fantasmi degli
+edifici (*_placer), e il cantiere nemico non e' ne' l'una ne' l'altro. Ora
+il controllo e' in site(), il posto libero di ogni cantiere della CPU
+(edifici nuovi, depositi nuovi, ricostruzioni, la fattoria di partenza):
+nessuna acqua dei fiumi a linee ne' montagne del generatore sotto la
+maschera (world.inTerrain sulla scatola), come per il fantasma degli edifici
+del giocatore. La casa nemica non ha maschera (la sua scatola e' il disegno
+intero, tetto compreso): conta l'impronta del cantiere (c?m), la stessa del
+fantasma della casa del giocatore.
+
+**I campi seminati (enemy_campo_fond).** La CPU apriva per il campo un
+cantiere come per gli altri edifici (enemy_cantiere, tre costruttori,
+l'azione 6). Ora il campo nemico nasce da seminare, come quello del
+giocatore (campo_fond): enemy_campo_fond (nuovi.json; non e'
+enemy_fondamenta, i costruttori non ci vanno; non solido), coi germogli che
+si fanno fitti man mano; la regia ci manda un lavoratore solo (orderWork
+"sow": fieldwork e azione 8, +5 di vita a scatto, il lancio dei semi) e non
+lo toglie per altri lavori (pull). Seminato, al suo posto il campo nemico, e
+il seminatore resta a coltivarlo (come il civile del giocatore). Il civile
+(civilians.js) cerca il cantiere di campo della sua parte (SIDES.campoFond).
+Il campo da seminare conta come cantiere aperto (uno alla volta) e come
+campo per l'ordine di costruzione dello stile; si vede come gli altri
+edifici nemici; i fanti del giocatore gli danno fuoco (clic destro, frecce
+incendiarie: -20 come al campo) e, bruciato, la CPU lo rifara'.
+
+**Il suono.** Un campo (del giocatore o della CPU, finito o da seminare)
+bruciato non fa il suono del crollo (app.js, hooks.destroyed).
+
+**Il bouquet nell'editor.** Le icone del riquadro delle particelle (§9.218)
+sono ingrandite (fino a x2,2) e, con l'ampiezza e il ritmo del gioco,
+sembravano agitate: ora il 40% dell'ampiezza e il 60% del ritmo
+(Particles.swayAmp e swayRate, 1 nel gioco). I fili d'erba (la linea di
+chiazzaparticellare, larga 64 px con l'origine in mezzo) giravano attorno al
+centro, anche nel gioco: ora attorno alla base (pivot "base" del tipo: la
+linea si sposta perche' l'estremita' di sotto resti dov'era alla nascita).
+Le altre particelle che ondeggiano (erba, spighe, fiori, germogli) hanno gia'
+l'origine al piede.
+
+**Gli slider.** Larghezza e densita' del pennello, larghezza della gomma,
+larghezza e larghezza finale della polilinea, altezza, larghezza, asperita'
+e dettaglio della montagna (e l'altezza della cima scelta), le impostazioni
+della nebbia: al posto di "-" e "+" uno slider coi passi (editor.js slAt,
+slGroup, sliders): la guida coi puntini dei passi, piena fino alla
+manopola, il valore a destra. Un clic sulla guida va al passo piu' vicino;
+premuto, si trascina (anche fuori dal riquadro) fino al rilascio. Un
+trascinamento che cambia la mappa (la linea o la montagna scelta, la nebbia
+scelta) e' un passo solo di "annulla" (i gruppi di editmap.js ora si
+annidano: la montagna ne apre uno suo a ogni passo). I passi si provano solo
+quando cambiano (un'altezza della cima rifiutata non riavvisa a ogni passo).
+I "-" e "+" restano solo per le particelle del bouquet.
+
+Prove: enemyfields.mjs, nuova (nella CI): una schermaglia su sk_rivo con la
+CPU che gioca da sola (nessun edificio nuovo sull'acqua, i campi nascono da
+seminare, al piu' un seminatore, nessun costruttore, campi finiti); poi la
+base della CPU (un centro nuovo) dove attorno c'e' piu' acqua: nessun
+edificio nuovo sull'acqua (col controllo di prima: sei, fra campi, cantieri e
+una caserma); un campo del giocatore, uno della CPU e uno da seminare
+bruciati senza "rovina", una casa si'. editor.mjs (in piu': lo slider della
+larghezza premuto, trascinato oltre la fine e cliccato), mountains.mjs ed
+editor.test.mjs per gli slider al posto di "-" e "+".
+
+### 9.238 Le montagne: Sposta, la cresta nella minimappa, colline e dune; i fiumi girano attorno alla base
+
+Richieste dell'autore (28 novembre 2026, stessa PR, 0.2619): "Montagne
+dell'editor: rendiamole spostabili in blocco con lo strumento sposta. Visto
+che la cresta e' procedurale potrebbe essere un tocco di classe usare la
+stessa cresta sulla minimappa per rappresentarla. Consideriamo nello
+strumento la possibilita' di dargli la texture prato o quella sabbia oltre a
+quella di default della roccia, per rappresentare colline o dune.
+Spostamento polilinee automatico sotto la montagna: deve considerare la base
+della montagna e non la cresta per le collisioni".
+
+**Sposta.** Con "Sposta" un clic su una montagna (dove non c'e' un oggetto)
+la prende: trascinandola si sposta tutta, cresta e base (quella a mano o
+l'automatica), in anteprima grigia col contorno della base; col puntatore
+sopra si vede il contorno della base. Lasciata, e' come una montagna nuova
+(editor.js mCommit): rifiutata se ne tocca un'altra, gli oggetti sotto tolti,
+fiumi e strade girati attorno; un passo solo di "annulla". Con la simmetria
+dello strumento anche la gemella, a specchio (nella voce lo spostamento e'
+lo stesso per le due: la gemella e' specchiata dal generatore). Non esce
+dalla mappa piu' del margine della vista.
+Perche' la montagna spostata sia la stessa, la voce ha `off`, quanto si e'
+spostata in tutto: il rumore della base automatica si legge spostato di
+`off` (prima era fissato al mondo: spostata, la base cambiava forma) e la
+pietra, fissata al mondo, si sposta con lei. Le montagne di prima (senza
+`off`) restano com'erano.
+
+**La minimappa.** Le montagne del generatore non hanno piu' il simbolo
+(mm_montagna, §9.115, che resta per quelle dipinte): la base appena velata
+(l'ostacolo) e sopra la loro cresta come la si vede, la linea del cielo
+(minimap.js crestMark), spessa 2,2 px (meno per le montagne piccole), del
+colore della pelle; sfuma con la parte scoperta come il simbolo.
+
+**Colline e dune.** Nel riquadro della montagna, accanto ai due pulsanti,
+tre tondi: roccia (quella di sempre), colline (il prato, green1), dune (la
+sabbia del pennello); il nome nel suggerimento. Valgono per le montagne
+nuove o per quella scelta (e la gemella). Nella mappa `skin` ("grass",
+"sand"; senza: la roccia). Sul prato e sulla sabbia del terreno le facce in
+luce sparivano: per colline e dune la luce ha piu' contrasto (le facce in
+ombra al 62% e al 68%) e l'inchiostro e' piu' leggero (alpha 0,5 e 0,45).
+Gli sfondi si caricano con la mappa (app.js, editmap.js).
+
+**I fiumi e le strade attorno alla base.** Lo spostamento automatico delle
+polilinee (editmap.js reroute) contava tutta la sagoma disegnata, facce
+comprese: un fiume dietro la montagna, sotto il disegno ma lontano dal
+piede, veniva spinto via. Ora conta solo la base (mountainGrid con
+baseOnly): dietro la montagna il fiume resta, e la montagna lo copre. Gli
+oggetti sotto la montagna (underMountains) e l'ostacolo nel gioco restano
+come prima (tutto il disegno).
+
+Prove: mountains.mjs (in piu': la linea solo sotto il disegno non si sposta;
+Sposta con la gemella diagonale, la forma uguale, Ctrl+Z; la base automatica
+spostata uguale; le colline sulla montagna scelta, anche nel gioco; la foto
+della minimappa), mountains.test.mjs (la geometria spostata e' la stessa,
+pelle e `off` nella convalida).
+
+### 9.239 Canc con Sposta; il profilo delle montagne nella minimappa
+
+Richieste dell'autore (28 novembre 2026, stessa PR, 0.2619): "Si dovrebbero
+potersi cancellare anche da li'. Per le creste nella minimappa: mi sembra
+ancora insufficiente come rappresentazione, aggiungerei proprio il profilo,
+facciamo prove".
+
+**Canc con Sposta.** Un clic su una montagna con "Sposta" la sceglie (base e
+cresta spesse, la gemella sottili; il suggerimento in alto lo dice, nelle
+sei lingue); Canc o Backspace la tolgono, con la gemella se la simmetria
+dello strumento e' accesa. Un clic altrove o il destro la lasciano.
+
+**Il profilo nella minimappa (prove).** Quattro modi (minimap.js
+MM.mtnStyle), fotografati sulla stessa mappa (roccia grande e piccola,
+colline, dune; build/prova_montagne/minimappa_prove.png):
+A "crest", la cresta sulla base velata (§9.237); B "profile", la sagoma del
+disegno piena e la cresta scura; C "shaded", la sagoma con la luce delle
+facce (piu' contrasto che nel gioco: a questa misura le facce sono pochi px)
+e la cresta scura; D "ink", e in piu' l'inchiostro degli speroni, sottile.
+Per ora C (si cambia con una riga: MM.mtnStyle). Nel gioco window.__game.mm
+per riprovarli.
+
+Prove: mountains.mjs (in piu': Sposta sceglie la montagna, Canc la toglie
+con la gemella, Ctrl+Z la rimette).
+
+### 9.240 Le montagne nella minimappa a solo inchiostro
+
+Proposta dell'autore (28 novembre 2026, stessa PR, 0.2619): "teniamo solo
+l'inchiostro, tipo mappa medievale, senza le campiture colorate".
+
+- Nuovo modo "pen" (minimap.js penMark), ora quello del gioco: della
+  montagna del generatore si disegnano solo le linee d'inchiostro del suo
+  disegno (il contorno a tratti, gli speroni, le linee dentro le facce, la
+  cresta), in seppia, niente facce ne' base velata. Ogni tratto e' spesso
+  come nel gioco per MM.penK (0,35), fra 0,5 e 2,2 px; colline e dune piu'
+  leggere (alpha x0,6 e x0,55), come il loro inchiostro nel gioco.
+- Prove sulla stessa mappa di §9.239, tre spessori (penK 0,25, 0,35, 0,5)
+  accanto al profilo con la luce: build/prova_montagne/minimappa_inchiostro.png.
+  Scelto il medio. Gli altri modi restano (MM.mtnStyle) per altre prove.
+
+### 9.241 L'inchiostro sottile, piu' chiaro e cotto con l'antialiasing
+
+Richiesta dell'autore (28 novembre 2026, stessa PR, 0.2619): "E1 direi
+perfetta, anche di un colore piu' chiaro magari e se si riesce anche un po'
+di antialiasing (se anche le forme in minimappa vengono generate e cotte a
+inizio livello e' un'operazione poco costosa giusto? Non starei a
+renderizzarle in tempo reale)".
+
+- Lo spessore sottile (E1: MM.penK 0,25, almeno 0,4 px) e una seppia piu'
+  chiara (104, 82, 60 a 0,85; era 58, 42, 28 a 0,9); colline e dune a 0,72 e
+  0,68 (erano 0,6 e 0,55: con la seppia chiara sparivano).
+- I tratti non si disegnano piu' a ogni fotogramma: la prima volta che la
+  minimappa disegna una montagna li cuoce in una texture sua (minimap.js
+  penTexture), un canvas 2D grande quanto la montagna nella minimappa, ai
+  pixel veri dello schermo (fino a x3), coi bordi smussati del canvas
+  (l'antialiasing) e i giunti tondi; poi a ogni fotogramma un quad per
+  montagna, con l'alpha della parte scoperta. Si rifa' solo se cambia la
+  scala della minimappa (i suoi tasti), lo schermo, l'inchiostro o il
+  contesto grafico (gl.js: generation, contata a ogni init; createTexture ha
+  `premul` per un canvas, che non e' premoltiplicato). Costa qualche
+  millisecondo per montagna, una volta.
+- Confronto: build/prova_montagne/minimappa_e1_cotta.png.
+
+### 9.242 Le torri nemiche partono vuote (fuori dalla campagna)
+
+Richiesta dell'autore (28 novembre 2026, stessa PR, 0.2619): "Torri nemiche:
+facciamo che default sono senza arcieri dentro".
+
+- enemygarrison.js: la torre nemica della mappa parte senza arcieri (start
+  0, era 2) e tira solo quando ci entra qualcuno (in pace un arciere nemico
+  vicino a una torre vuota ci entra; con un soldato del giocatore vicino la
+  riempiono, §9.80). Tenuta minima 1 (keep): con 0 l'ultimo usciva e in pace
+  rientrava subito. La fortezza resta con 2.
+- [Scelta, da confermare con l'autore] nei livelli della campagna (match,
+  lvl01-07) le torri restano coi 2 arcieri con cui sono stati pensati e
+  provati: col default nuovo le torri esterne del livello 5 non tiravano piu'
+  (lvl05.mjs, "vedetta"), e quel tiro l'aveva chiesto l'autore (§9.102).
+  Vuote quindi nelle schermaglie e nelle mappe dell'editor (garrisonStart).
+- Prove: enemyfields.mjs (in piu': su sk_rivo la torre nemica parte vuota);
+  enemygarrison, stealth, lvl05, lvl07, damage come prima.
+
+### 9.243 La fortezza nemica vuota; gli arcieri di partenza dall'editor
+
+Richiesta dell'autore (28 novembre 2026, stessa PR, 0.2619): "Facciamo
+partire a zero anche la fortezza, dall'editor serve la possibilita' di
+mettere arcieri in partenza in torri e fortezze alleate e nemiche, capiamo
+come gestirla (clic con arciere selezionato sul castello? Pulsante dedicato
+come fatto per le mura?)".
+
+- La fortezza nemica parte vuota come la torre (§9.242; nella campagna coi
+  suoi 2).
+- [Scelta] Gli arcieri di partenza sono un'impostazione della voce, come
+  quelle della nebbia (§9.206): lo stesso riquadro di vetro sopra il
+  pannello, con lo slider "Arcieri dentro" (0-2 la torre, 0-4 la fortezza):
+  in "Inserisci", con una torre o una fortezza scelta (rossa o blu), vale
+  per quelle che si mettono; in "Sposta", per quelle scelte (con le gemelle
+  della simmetria, un passo di annulla). Sulla mappa dell'editor un tondo
+  con l'arco per ogni arciere, sopra l'edificio, in ogni strumento: si vede
+  a colpo d'occhio dove ci sono. Scartati: il clic con un arciere scelto
+  (nell'editor le unita' non si comandano, e l'arciere messo resterebbe una
+  voce in piu' da togliere) e un pulsante sulla mappa come per le porte delle
+  mura (per un numero da 0 a 4 servirebbero piu' clic e un segno in piu').
+- La voce: `garrison` (mapfile.js GARRISON_SETTINGS, solo se piu' di 0;
+  convalidata), che va nelle impostazioni dell'istanza (scenarioToRoom, con
+  quelle della nebbia: i.settings.garrison). Nel gioco la torre e la
+  fortezza del giocatore (ranged.js garrisoned, anche quelle del giocatore 2)
+  e quelle della CPU (enemygarrison.js) partono con quegli arcieri, a vita
+  piena; le bandiere degli arcieri si mettono anche partendo pieni (>=).
+- Prove: edgarrison.mjs, nuova (nella CI): una torre rossa con 2 e una
+  fortezza blu con 3 da "Inserisci", la torre a 1 con "Sposta" e Ctrl+Z,
+  nella partita di prova la torre con 2 arcieri e la bandiera e la fortezza
+  della CPU con 3 (foto: build/prova_montagne/ed_arcieri.png).
+
+### 9.244 I segni degli arcieri come i pulsanti dell'editor
+
+Richiesta dell'autore (28 novembre 2026, stessa PR, 0.2619): "I pulsanti
+arciere pero' falli dello stesso stile degli altri (effetto vetro, icona
+dell'arciere piu' piccola)".
+
+- I tondi degli arcieri sopra torri e fortezze (§9.243) come i pulsanti
+  della colonna: bianchi a 0,69 col vetro sotto (opzione "Interfaccia di
+  vetro"), l'arciere nero a 0,75, piu' piccolo (tondo di 15 px, icona a
+  0,27). Disegnati con l'interfaccia, a misura fissa sullo schermo (prima
+  nella mappa, crescevano con lo zoom), sotto la colonna e i riquadri.
+- (§9.241: la texture dell'inchiostro della minimappa usa il contatore del
+  contesto che c'era gia', gl.js generation, non uno nuovo.)
+
+### 9.245 I ponti modulari: il primo stile, la prima angolazione
+
+Richiesta dell'autore (28 novembre 2026, stessa PR, 0.2619), coi disegni di
+cinque pezzi: "i ponti sarebbe bello farli modulari in base alla larghezza
+del fiume, su vari angoli, in modo che si aggiungano piu' moduli centrali
+(oltre alle due rampe perimetrali mandatorie) all'aumentare della larghezza
+del fiume. La ringhiera di ogni pezzo va con una depth minore in
+sovrimpressione a quella del ponte di destra, in modo che se dei personaggi
+ci passano sopra si ricostruisce il finto 3d con la sequenza di depth
+ringhiera > personaggio > pezzo del ponte. Per la ringhiera di sinistra non
+serve. Per le maschere di collisione: solo la parte centrale (no ringhiere e
+no faccia laterale del ponte) devono essere percorribili. [...] L'obiettivo
+e' realizzare 3 stili di ponte diverso, ognuno rappresentato ogni 30 gradi
+di angolo [...] Inizia con questo e fai una prova".
+
+**I disegni.** Il ponte va in diagonale, in su a destra. Il disegno 5 e' la
+rampa d'ingresso (in basso a sinistra: sale, le ringhiere piu' ripide), il 3
+il modulo centrale (l'arco intero), l'1 la rampa d'uscita (in alto a destra:
+scende, le ringhiere quasi piane); il 4 e il 2 le ringhiere di destra del 3 e
+dell'1 (combaciano col pezzo: scarto di colore medio 9 e 12 su 255). La
+ringhiera di destra della rampa d'ingresso non c'era: si ritaglia dal pezzo
+(i pixel marroni e neri nella fascia sopra il bordo davanti; da rivedere se
+l'autore la disegna a parte). Gli originali in nuovi/ponti/m1/;
+tools/23_ponti.py ne fa gli sprite (nuovi/sprites/ponte_m1_{s,c,e} e
+_bala), la sagoma a celle di 8 px e la ringhiera ritagliata.
+
+**Come si incastrano.** Gli angoli del piano di ogni pezzo misurati a mano
+(game/src/modbridge.js MOD_STYLES): L dietro a sinistra, T dietro a destra,
+R e B davanti; l'origine di ogni sprite e' B. Un pezzo si attacca al
+precedente col lato L-B sul lato T-R di quello (fra i punti di mezzo: i
+disegni a mano non combaciano al pixel). Il modulo avanza di (161, -102) px.
+
+**Disegno e depth.** Come i ponti dipinti (§9.100): i pezzi cotti nel suolo
+sopra i fiumi (ground.js, nell'ordine da dietro in avanti: uscita, moduli
+dall'ultimo, ingresso), quindi sotto a chiunque; la ringhiera di sinistra e'
+nel pezzo; quella di destra e' un oggetto a fette (nuovi.json "fette": 16,
+la depth del piede di ogni colonna), che il pezzo crea nascendo (BRIDGE_RAILS):
+chi e' sul ponte le sta dietro, chi e' davanti al ponte davanti.
+
+**Collisioni.** Si cammina solo sulla parte centrale del piano: fra il 12% e
+l'82% della larghezza (le fasce delle ringhiere fuori), un po' oltre i bordi a
+terra delle rampe (20 px) e alle giunture fra i pezzi (12 px: fra i due piani
+restava una fessura). Li' l'acqua non c'e' (rivers.js riverCells, con
+l'aggancio w.clearWalk: rivers.js va anche, da solo, nell'anteprima di
+Tiled). Il resto del disegno (ringhiere, facce di lato, archi) e' ostacolo
+come l'acqua (modCells: la sagoma a celle di 8 px; prima di provarla
+l'involucro convesso, che sporgeva oltre i bordi a terra e chiudeva le
+rampe), per le unita' (app.js inTerrain) e per i percorsi (pathing.js).
+
+**Nell'editor.** In "Inserisci", scheda Ponti, la casella "ponte modulare"
+(ponte_m1: solo una casella, non va nella mappa). Al clic, lungo la direzione
+del ponte dal punto cliccato, l'acqua da una parte e dall'altra (su tre righe
+lungo la larghezza); la rampa d'ingresso col piede 30 px prima dell'acqua e
+quanti moduli servono perche' il piede della rampa d'uscita cada 30 px dopo,
+centrato; poi, finche' i bordi a terra delle rampe toccano l'acqua (le rampe
+sono storte rispetto alla riva), un modulo in piu' (al piu' 14). Le voci sono
+i pezzi, ognuno un'istanza della mappa (si spostano e si tolgono uno per
+uno); l'anteprima sotto il puntatore mostra il ponte intero. Niente
+simmetria per ora.
+
+Prove: modbridge.mjs, nuova (nella CI): un fiume largo 300 da' rampa, un
+modulo e rampa, uno largo 650 tre moduli; nella partita quattro soldati da
+una riva all'altra del fiume largo passano sui moduli e arrivano (in 348
+passi; prima della correzione delle giunture giravano attorno alla sorgente
+del fiume); le ringhiere a fette. Foto: build/prova_montagne/ponte_editor.png,
+ponte_gioco.png. rivers, lvl06, bridge, editor come prima.
+
+### 9.246 Un foglio di disegni diviso da solo
+
+Domanda dell'autore (29 novembre 2026, stessa PR, 0.2619), col foglio dei
+pezzi del secondo angolo del ponte (ruotato di 30 gradi rispetto a §9.245):
+"se ti giro tutto lo spritesheet [...] riesci anche a separare le immagini
+una dall'altra? mi risparmi un sacco di lavoro".
+
+- tools/23_ponti.py --dividi foglio.png cartella/: i disegni di un foglio a
+  sfondo trasparente, uno per file. Una zona e' un disegno se i suoi pixel
+  visibili sono attaccati, contando attaccati anche quelli a meno di 12 px
+  (l'ombra, un paletto staccato restano col loro disegno); ognuno
+  ritagliato col suo riquadro e coi soli pixel suoi; scartate le zone sotto
+  200 px; i file in ordine di lettura.
+- Sul foglio del secondo angolo: sei disegni, tutti i 142552 pixel visibili
+  nei ritagli. Letti come quelli del primo angolo: la rampa d'ingresso (sale,
+  le ringhiere piu' ripide) con la sua ringhiera di destra, il modulo con la
+  sua, la rampa d'uscita (scende) con la sua; questa volta ci sono tutte e
+  tre le ringhiere. In nuovi/ponti/m1_2/ (col foglio), per il prossimo passo:
+  gli angoli dei piani, i pezzi nel gioco, l'editor che sceglie l'angolo piu'
+  di traverso al fiume.
+
+### 9.247 Il secondo angolo del ponte modulare
+
+Richiesta dell'autore (29 novembre 2026, stessa PR, 0.2619): "si' procedi,
+mandami gli screenshot" (il secondo angolo, dai pezzi divisi in §9.246).
+
+- I pezzi (nuovi/ponti/m1_2 -> nuovi/sprites/ponte_m1b_*): gli angoli dei
+  piani misurati a mano (modbridge.js MOD_STYLES.m1b); il modulo avanza di
+  (49, -135) px sullo schermo, cioe' sul terreno 77 gradi contro i 45 del
+  primo angolo (32 gradi di piu': i "30" dell'autore). Le tre ringhiere di
+  destra disegnate a parte, messe sul pezzo cercando lo scostamento coi
+  colori piu' simili nella meta' destra (nella meta' sinistra combaciavano
+  anche con la ringhiera di dietro): scarto medio 15-17 su 255.
+- Una casella per stile ("ponte modulare"), piu' angoli: al clic si prova
+  ogni angolo (modLayoutBest) e si tiene quello che passa il fiume nel
+  tratto d'acqua piu' corto, misurato sul terreno (sullo schermo la
+  verticale e' schiacciata: un tratto ripido sembrerebbe piu' corto), cioe'
+  il piu' di traverso alla corrente; a pari tratto, meno moduli.
+- Prove: modbridge.mjs (in piu': su un fiume quasi orizzontale il secondo
+  angolo, sugli altri due il primo; quattro soldati passano su ognuno dei
+  due ponti: 366 e 225 passi).
+
+### 9.248 Le giunture del ponte modulare
+
+Segnalazione dell'autore (29 novembre 2026, stessa PR, 0.2619), con lo
+screenshot segnato: "non e' allineato benissimo, se vedi ci sono dei gap tra
+un modulo e l'altro, secondo me hai abbinato il top di una ringhiera con la
+base del modulo dopo".
+
+- Un pezzo si attaccava al precedente facendo coincidere i punti di mezzo dei
+  bordi del piano, presi dagli angoli misurati a mano: il piano tornava, ma
+  le ringhiere no (uno scalino di qualche px a ogni giuntura, a destra e a
+  sinistra): sono sulla stessa retta solo se l'attacco e' esatto. Attaccando
+  invece gli estremi delle ringhiere (le travi di destra) le ringhiere
+  tornavano, ma fra i piani restava una striscia della parete del pezzo
+  dietro: le ringhiere sono disegnate ~18 px piu' lunghe del piano.
+- Ora l'attacco (modbridge.js joins, di quanto si sposta l'origine da un
+  pezzo al seguente) viene da due vincoli insieme, misurati sui pixel
+  (tools/23_ponti.py joins): il bordo d'attacco del piano del pezzo dopo
+  (L-B: la linea nera, ritrovata vicino agli angoli presi a mano) sul bordo
+  d'uscita (T-R) di quello prima, e la ringhiera di destra (il bordo in alto
+  della trave) sulla stessa retta. Le ringhiere si sovrappongono dove
+  sporgono; la ringhiera di sinistra torna da se'. Cambiato di 10-20 px
+  rispetto a prima (primo angolo: il modulo avanza di (171, -100), era (161,
+  -102); secondo: (62, -136), era (49, -135)).
+- Prove: modbridge.mjs come prima (i soldati passano: 366 e 227 passi); le
+  foto ravvicinate dei due angoli, le giunture continue.
+
+### 9.249 Le sei angolazioni del ponte modulare
+
+Richiesta dell'autore (29 novembre 2026, stessa PR, 0.2619), con quattro
+fogli: "perfetto! Ora ti do le altre quattro angolazioni cosi' per questo
+ponte dovremmo avere tutto".
+
+- I fogli divisi (§9.246; uno con la distanza 2: una ringhiera era a meno di
+  12 px dalla sua rampa), in nuovi/ponti/m1_3 ... m1_6. Gli angoli del ponte
+  sul terreno (dal modulo): 137, 106, 75, 43, 15, 167 gradi (ogni ~30):
+  m1, m1b gia' c'erano; m1c (dall'alto verso chi guarda, ripido), m1d (in giu'
+  a destra), m1e (quasi orizzontale, in giu'), m1f (quasi orizzontale, in su).
+- Per ogni pezzo: quale rampa e' l'ingresso e quale l'uscita (la rampa che
+  sale verso il modulo ha la parete di testa alta dalla sua parte), gli
+  angoli del piano presi a mano (tools/23_ponti.py CORNERS; modbridge.js),
+  la direzione (TRAVEL), le giunture calcolate (§9.248). Si va
+  dall'ingresso all'uscita; il bordo L-B e' quello da cui si parte, B-R quello
+  della ringhiera davanti (la piu' in basso sullo schermo).
+- Le ringhiere a parte dei fogli combaciano quasi uguale con le due
+  ringhiere del pezzo (scarto 10-23 su 255 da una parte e dall'altra; nei
+  fogli 9-11 anzi un po' meglio con quella dietro, e sono disegnate sopra il
+  pezzo): ognuna e' messa sulla ringhiera davanti, quella che deve coprire
+  chi e' sul ponte, dove i colori tornano meglio cercando solo li'.
+  Provato prima a ritagliarla dal pezzo (§9.245): veniva solo la trave, senza
+  i paletti (gli angoli sotto la ringhiera presi a mano sono incerti di
+  qualche px); lasciato.
+- L'ordine in cui i pezzi si cuociono nel suolo dipende dalla direzione: se
+  il ponte sale sullo schermo l'uscita e' dietro (prima l'uscita), se scende
+  e' davanti (prima l'ingresso); nei disegni la parete di testa che si vede e'
+  quella dalla parte di chi guarda, e il pezzo accanto la copre.
+- L'editor sceglie fra i sei l'angolo piu' di traverso al fiume (§9.247).
+- Prove: modbridge.mjs riscritta: sei fiumi dritti, ognuno di traverso a un
+  angolo (larghi 300, 420, 650): il clic in mezzo sceglie quell'angolo; nella
+  partita quattro soldati passano su ognuno dei sei ponti (210-307 passi).
+  Le foto nell'editor e nel gioco (con tre arcieri sul modulo di mezzo):
+  build/prova_montagne/ponte_editor_1..6.png, ponte_gioco_1..6.png.
+
+### 9.250 Il secondo stile del ponte modulare (pietra)
+
+Richiesta dell'autore (29 novembre 2026, stessa PR, 0.2619), con i fogli
+del secondo stile: "apri la pr. ora ti do sei spritesheet di un secondo
+stile di ponte, implementalo allo stesso modo". Dei sei fogli ne sono
+arrivati cinque: manca il quinto angolo (quasi orizzontale, in giu', come
+m1e).
+
+- Lo stile 2 e' di pietra: muretti al posto delle ringhiere, il piano piu'
+  stretto (circa 160 px sul terreno invece di 225), moduli corti (70-80 px
+  sul terreno: tre volte meno di quelli di legno), sotto i moduli gli archi.
+  I fogli divisi (§9.246) in nuovi/ponti/m2, m2_2, m2_3, m2_4, m2_6 (la
+  cartella del quinto resta libera), coi nomi di quelli di legno; gli
+  sprite ponte_m2{,b,c,d,f}_{s,c,e}[_bala]; la casella dell'editor
+  ponte_m2 (Ponti), accanto a ponte_m1: l'editor sceglie fra i cinque
+  angoli quello piu' di traverso al fiume (§9.247).
+- Per ogni foglio: il modulo (quello con l'arco, la faccia di testa a
+  tutta altezza), l'ingresso e l'uscita (i muretti salgono verso il modulo;
+  la rampa ha una faccia di testa solo dalla parte alta e dalla parte di chi
+  guarda), il muretto a parte di ogni pezzo messo su quello davanti (la
+  ricerca sui due muretti trova entrambi; si prende quello dalla parte della
+  larghezza verso chi guarda).
+- Gli angoli del piano: presi con l'aiuto delle linee nere lette colonna per
+  colonna (le rette del bordo di partenza, di arrivo e dei muretti, poi le
+  intersezioni). Diversamente dal legno, sono gia' sul bordo della parte
+  percorribile: al piede del muretto dietro e sulla linea dietro della cima
+  di quello davanti (oltre, il piano non si vede). modbridge.js: lo stile
+  dice da dove a dove della larghezza si cammina (edge: STONE = 5%-95%;
+  senza, quello del legno, 12%-82%). Le rampe hanno in cima un pianerottolo
+  (due linee nere): il bordo d'attacco e' quella piu' fuori.
+- Le giunture calcolate come per il legno (§9.248: il bordo d'attacco sul
+  bordo d'uscita, il muretto davanti sulla retta di quello del pezzo prima);
+  composti a mano tre moduli per angolo: niente fessure, i muretti in fila.
+- I moduli corti: per un fiume largo 650 ne servono una decina; il tetto
+  passa da 14 a 30 moduli (MAX_MODULES).
+- Prove: modbridge.mjs con le due caselle e undici fiumi (sei per il legno,
+  cinque per la pietra, sulle due righe in piu' della mappa): ognuno sceglie
+  il suo angolo del suo stile, e nella partita i quattro soldati passano su
+  tutti e undici. Le foto: build/prova_montagne/ponte_editor_1..11.png,
+  ponte_gioco_1..11.png (7-11: la pietra).
+
+### 9.251 Il quinto angolo del ponte di pietra e il sesto ripulito
+
+Richiesta dell'autore (29 novembre 2026, stessa PR, 0.2619), con due fogli:
+"ti giro l'angolo mancante, piu' l'altro orizzontale (m2f) che dagli
+screenshot vedo dei refusi rimasti, le posizioni sono le stesse per cui in
+quel caso ti basta sostituire pixel per pixel".
+
+- m2f: il foglio nuovo diviso coi riquadri di prima: uguali per i muretti e
+  la rampa d'uscita, nella rampa d'ingresso tolta una macchia, nel modulo
+  l'ombra a destra (il riquadro e' piu' stretto da quella parte: l'angolo in
+  alto a sinistra e' lo stesso, quindi gli angoli del piano restano quelli).
+  Cambiano di poco la sagoma (cells) e le giunture (meno di 0,3 px).
+- m2e (quasi orizzontale, in giu', come m1e): in nuovi/ponti/m2_5, misurato
+  come gli altri (§9.250); il modulo con l'arco, l'ingresso coi muretti che
+  salgono verso il modulo, l'uscita col pianerottolo dalla parte alta; il
+  muretto a parte di ogni pezzo su quello in basso. Composto con tre moduli:
+  niente fessure.
+- Prove: modbridge.mjs con dodici fiumi (m2e in fondo, sulla riga di sotto):
+  ognuno sceglie il suo angolo, i soldati passano su tutti (m2e in 214
+  passi). Le foto: build/prova_montagne/ponte_editor_12.png,
+  ponte_gioco_12.png (m2e), ..._11.png (m2f).
+
+### 9.252 Il terzo stile del ponte modulare (legno a croci)
+
+Richiesta dell'autore (29 novembre 2026, stessa PR, 0.2619), con cinque
+fogli: "ti passo un terzo stile di ponte, implementa anche questo. vedo che
+non riesco a passarti piu' di cinque file alla volta, per cui intanto fai
+questi cinque poi ti giro il sesto". Manca il quarto angolo (in giu' a
+destra, come m1d e m2d).
+
+- Lo stile 3 e' di legno, con le ringhiere alte a croci di Sant'Andrea e sotto
+  il modulo un cavalletto a croci (al posto dell'arco); largo come quello di
+  legno (circa 225 px sul terreno), moduli lunghi poco piu' della meta'. I
+  fogli divisi (§9.246; il 20 con la distanza 2: una ringhiera toccava la
+  sua rampa) in nuovi/ponti/m3, m3_2, m3_3, m3_5, m3_6 (m3_4 libera per il
+  quarto); gli sprite ponte_m3{,b,c,e,f}_{s,c,e}[_bala]; la casella
+  ponte_m3 (Ponti).
+- Gli angoli del piano al piede delle due ringhiere: quella dietro si vede
+  (il piano finisce li'), quella davanti no (la copre la ringhiera stessa):
+  il suo piede e' la sua cima giu' di quanto e' alta quella dietro (circa 37
+  px). Lo stile dice dove si cammina: TRUSS = 6%-90% della larghezza (davanti
+  un po' prima: la base della ringhiera ha uno spessore).
+- Nei due angoli quasi verticali (m3b, m3c) le ringhiere a croci sono
+  inclinate e i bordi del piano dei due lati non vengono paralleli: gli
+  angoli presi con la direzione media (conta poco: la parte percorribile; le
+  giunture vengono dalle linee nere dei bordi d'attacco e dalla ringhiera).
+- Le giunture come per gli altri (§9.248); composti tre moduli per angolo:
+  niente fessure, le ringhiere in fila.
+- Prove: modbridge.mjs ora fa uno stile per volta, ognuno su una mappa nuova
+  (in un contesto nuovo del browser: niente localStorage della prova prima),
+  con sei fiumi (cinque per lo stile 3): diciassette fiumi non stavano in
+  una mappa da 6000. Le foto: build/prova_montagne/ponte_editor_N.png e
+  ponte_gioco_N.png, 1-6 il legno, 7-12 la pietra (m2, m2b, m2c, m2d, m2e,
+  m2f: m2e ora prima di m2f), 13-17 il legno a croci (m3, m3b, m3c, m3e,
+  m3f).
+
+### 9.253 Il sesto angolo del ponte a croci; i ponti modulari nei livelli
+
+Richiesta dell'autore (29 novembre 2026, stessa PR, 0.2619), col foglio
+mancante: "perfetto, ti passo quello mancante. Prossimo task: sostituire in
+tutti i livelli (tranne il 4 della campagna che ha il ponte da costruire che
+e' un caso a parte) coi ponti nuovi modulari (episodi della campagna, mappe
+della schermaglia) togliamo dall'editor i ponti non modulari".
+
+- m3d (in giu' a destra): in nuovi/ponti/m3_4, misurato come gli altri
+  (§9.252). L'angolo davanti all'inizio (B) cade un poco fuori dal disegno,
+  sotto la ringhiera: preso sul bordo (x 0).
+- I ponti dei livelli: solo tre mappe ne avevano, tutti dipinti (§9.100,
+  §9.122): il livello 6 (due ponte_dx, un ponte_dx2), Padus (tre ponte_dx),
+  Rivoaltus (cinque ponte_dx, due ponte_dx2). Il livello 4 (il ponte da
+  riparare) resta com'e'. Al posto di ognuno il modulare che gli somiglia di
+  piu': ponte_dx (pietra con la ringhiera di legno) -> legno (ponte_m1),
+  ponte_dx2 (pietra ad archi) -> pietra (ponte_m2).
+- Come: in Tiled un punto pontem1 / pontem2 / pontem3 nello stesso posto del
+  ponte dipinto (tools/tiledkit.py MOD_BRIDGES, tools/12: la casella
+  ponte_m1... nello scenario); il gioco all'apertura della room la fa
+  diventare rampa, moduli e rampa (modbridge.js expandModItems: l'acqua dei
+  fiumi della room senza ponti, modLayoutBest come al clic nell'editor),
+  prima di tutto il resto (gli atlanti dei pezzi, l'acqua tolta sotto il
+  piano, l'ostacolo). Anche l'editor, quando apre una schermaglia come
+  modello: i pezzi, che poi si spostano e si cancellano come gli altri. Lo
+  stesso calcolo in ogni partita e su ogni client (posizioni intere).
+  tools/16_schermaglia.py scrive pontem1 / pontem2 dove scriveva i ponti
+  dipinti; nel livello 6 il punto e' rinominato a mano.
+- Il livello 6: la regia segnava il ponte di destra (ponte_dx2) come
+  obiettivo della fase 2: ora il mezzo dei pezzi del ponte di pietra. Le
+  altre coordinate (la strada degli incursori dal ponte di sinistra, passX)
+  restano buone: i ponti nuovi sono sugli stessi punti.
+- L'editor: nella scheda Ponti solo le tre caselle dei modulari; i dipinti
+  restano fra gli oggetti ammessi (le mappe salvate che li hanno si aprono).
+- Trovato strada facendo: rigenerando il kit di Tiled le mappe a mano
+  (lvl02-lvl07) si importavano con oggetti sbagliati (mura al posto di
+  fondamenta...). Il campo nemico da seminare (enemy_campo_fond, §9.237,
+  kit: false) entrava fra gli edifici del giocatore per la regola *_fond e
+  spostava di uno tutte le tile dopo di lui. tiledkit.category: le *_fond
+  nemiche no. Rigenerate le mappe della schermaglia con tools/16 (cambiavano
+  gia' prima: tools/16 --check falliva, per le misure di due immagini e per
+  quella tile in piu'); gli scenari cambiano solo nei ponti.
+- Le cartoline di Padus e Rivoaltus rifatte (tools/17): coi ponti nuovi.
+- Prove: editor.test (la convalida dei modelli: come li apre l'editor, coi
+  pezzi); modbridge.mjs con m3d; lvl06.mjs (anche ponteAlto: tre volte
+  arrivati), orders.mjs lvl06, soak e saves su lvl06, sk_padus, sk_rivo,
+  enemyfields (sk_rivo), determinism sk_padus, replay (anche a due),
+  editor.mjs, skcustom.mjs. pvp.mjs: i due eserciti nascevano nel mezzo
+  della mappa, a Padus sul ponte: ora vicino al mezzo ma all'asciutto, e i
+  cadaveri si contano al massimo visto (lo scontro finisce prima e alla fine
+  erano gia' spariti).
+
+### 9.254 Partita online: i pulsanti di costruzione e di produzione spariti
+
+Segnalazione dell'autore (29 novembre 2026, stessa PR, 0.2619): "Bug grosso
+da risolvere sull'online: nessuno dei due giocatori riesce a vedere pulsanti
+della GUI di costruzione o creazione unita', il resto pare funzionare".
+
+- Riprodotto con due pagine e il lockstep vero (net=fake, il canale portato
+  dalla prova come in netfake.mjs, il gioco che gira): selezionato un
+  civile, le istanze dei pulsanti (*_clicker) ci sono, visibili, ma non si
+  vedono ne' i pulsanti ne' la scheda del civile (il piccone, 50/50);
+  selezionato il centro, niente pulsanti del civile ne' scheda. Lo stesso
+  nella partita a due in locale (?pvp=1) con la nebbia; senza nebbia, o da
+  soli con la nebbia, tutto a posto. Online la nebbia c'e' sempre.
+- La causa: nella partita a due `visible` delle istanze di una parte vuol dire
+  "le vede l'avversario" (multiplayer.js pvpVisibility); il disegno del mondo
+  lo sa (world.shown: le proprie istanze si vedono sempre), il Draw GUI no
+  (world.drawGUI, drawGUITop, drawGUIEnd: `if (i.visible)`). Il civile o il
+  centro selezionati, lontani dall'avversario, non disegnavano la loro
+  interfaccia: la scheda e i pulsanti (li disegna chi e' selezionato). Non e'
+  di questa PR: c'era da quando c'e' la partita a due (§9.155).
+- La correzione: il Draw GUI con shown, come il mondo (da soli shown e'
+  visible: niente cambia). Lo stesso errore per i suoni degli attrezzi dei
+  propri civili (ascia, piccone, zappa, martello) e della spada: muti
+  online finche' l'avversario non li vedeva; ora con shown (il suono non e'
+  stato della partita). Il lancio dei semi resta com'era: sono particelle.
+- Prove: le foto prima e dopo (rosso e blu, civile e centro selezionati);
+  pvp.mjs controlla che un civile del blu non visto dal rosso, selezionato,
+  disegni la sua interfaccia (senza la correzione: NO); pvp, netfake (tutto
+  bene a parte audio.json che qui non c'e': gli effetti sonori li fa
+  tools/18 con ffmpeg), determinism sk_padus, soak su match, lvl01, lvl04,
+  sk_padus.
+
+### 9.255 Editor: i ponti automatici dove una strada passa un fiume; lo stile del ponte
+
+Richiesta dell'autore (29 novembre 2026, stessa PR, 0.2619): "Editor: quando
+una polilinea del sentiero e della strada attraversa un fiume o viceversa
+deve formarsi un ponte automaticamente. Per il sentiero di default metti
+quello in legno, usa quello in pietra per la strada. Chiaramente quando
+seleziona un ponte nell'editor l'utente deve poterne cambiare lo stile".
+
+- Quando una polilinea finisce (Invio, il destro), se e' una strada che
+  passa uno o piu' fiumi, o un fiume che passa una o piu' strade: in ogni
+  punto d'incrocio (le linee di mezzo, modbridge.js crossings) un ponte
+  modulare, se a meno di 180 px non ce n'e' gia' uno. Il sentiero (kind 2)
+  di legno (ponte_m1), la strada (kind 1) di pietra (ponte_m2). L'angolo:
+  quello del ponte piu' vicino alla direzione della strada (sul terreno),
+  non il piu' di traverso al fiume come al clic (il ponte porta la strada);
+  rampa e moduli quanti ne servono, come al clic (modLayout). Linea, alberi
+  tolti e ponti: un passo solo da annullare. Con la simmetria la linea
+  gemella ha i suoi ponti. Un avviso: "Ponti aggiunti: n".
+- I ponti solo quando la linea nasce: spostando dopo i punti di una strada
+  o di un fiume i ponti restano dove sono (si spostano, si cancellano o si
+  rifanno a mano).
+- "Sposta": un clic su un pezzo sceglie tutto il ponte (i pezzi dello stesso
+  stile attaccati, alle distanze delle giunture: bridgeGroups), anche col
+  clic che prima lasciava scelta solo la voce cliccata; si trascina tutto
+  insieme. Con un ponte scelto, sopra il riquadro, "Stile del ponte": tre
+  tondi con la miniatura del modulo (legno, pietra, legno a croci), quello di
+  adesso col bordo scuro, il nome al passaggio. Un clic rifa' i ponti scelti
+  (con le gemelle, con la simmetria) nell'altro stile allo stesso angolo
+  (la stessa lettera: m1d -> m2d) e nello stesso punto (il mezzo del piano;
+  sull'acqua senza ponti, waterOnly: sotto il ponte vecchio l'acqua per il
+  gioco non c'e'); restano scelti; un passo da annullare.
+- Gli sprite dei pezzi: la tavolozza (tutti gli sprite degli oggetti) si
+  carica anche entrando in "Polilinea" e "Sposta", e quando e' pronta il
+  suolo si ricuoce (i ponti cotti prima, senza i loro sprite, non si
+  vedevano).
+- Prove: editorbridge.mjs (nuova, anche nella CI): un fiume, un sentiero che
+  lo passa (legno, m1c: lungo il sentiero), una strada (pietra), una seconda
+  strada sullo stesso punto (niente ponte nuovo), una strada e poi un fiume
+  che la passa (pietra), Ctrl+Z toglie insieme fiume e ponte; con "Sposta" il
+  clic sceglie i tre pezzi e mostra lo stile, la pietra rifa' m1c in m2c,
+  ancora scelti, Ctrl+Z lo rimette di legno. Le foto:
+  build/prova_montagne/ponti_auto_1..3.png. editor.mjs, modbridge.mjs e i
+  test di unita' passano.
+
+### 9.256 Editor: i ponti seguono strade e fiumi
+
+Richieste dell'autore (30 novembre 2026, stessa PR, 0.2619): "se riusciamo a
+spostare il ponte automaticamente quando uno dei due tra sentiero e fiume si
+sposta sarebbe il top. Altra cosa: se riusciamo a modificare il ponte
+automaticamente se il fiume si allarga o si restringe".
+
+- Ogni cambio di una strada o di un fiume (un punto trascinato, aggiunto o
+  tolto, la larghezza, la linea tolta con Canc, le linee spostate attorno a
+  una montagna, §9.237) passa da withBridges: prima del cambio gli incroci
+  della linea con le linee dell'altro tipo; dopo, quelli nuovi. Un ponte che
+  stava su un incrocio vecchio (il suo mezzo a meno di 180 px) si rifa'
+  sull'incrocio nuovo della stessa coppia strada-fiume (il piu' vicino), nel
+  suo stile (legno, pietra o a croci, anche se cambiato a mano), nella
+  direzione della strada di adesso e lungo quanto serve sul fiume di adesso
+  (rampe e moduli: modLayout); se e' uguale a prima non si tocca. Senza
+  incrocio (la strada non passa piu' il fiume, o e' stata tolta) va via. Gli
+  incroci nuovi hanno il loro ponte, come una linea nuova (§9.255). Cambio e
+  ponti: un passo solo da annullare (anche lo slider trascinato).
+- I ponti messi a mano lontano dagli incroci non si toccano.
+- Prove: editorbridge.mjs: il punto in fondo del sentiero trascinato di 400
+  px (il ponte di legno passa da x 2046 a 2325, sul nuovo incrocio); il fiume
+  largo 440 (legno da 3 a 4 pezzi, pietra da 3 a 8) e poi 60 (3 e 3); il
+  sentiero tolto (via il ponte), Ctrl+Z (tornano). La foto:
+  build/prova_montagne/ponti_auto_4.png. editor.mjs, mountains.mjs e i test
+  di unita' passano.
+- La CI (run 548) e' caduta in skcustom.mjs, che non tocca questi ponti:
+  `waitForFunction` leggeva window.__game.world senza guardare se c'era, e
+  durante un caricamento della pagina (dopo i clic nel menu) l'errore ferma
+  l'attesa invece di riprovare. Le sei attese di quel tipo ora guardano prima
+  che ci siano __game e il menu (enemy_manager_menu); la prova passa.
+- Nella stessa CI, sull'altra corsa dello stesso commit, editorbridge.mjs:
+  nessuna linea disegnata ha avuto il suo ponte (e nell'altra corsa tutto
+  bene). La polilinea ora carica la tavolozza (gli sprite dei ponti):
+  con la grafica emulata della CI il caricamento manda le immagini alla
+  GPU emulata, la pagina si ferma e i clic della prova potevano perdersi
+  (§9.199). Rallentando qui la CPU di 8 volte non si riproduce (quel lavoro
+  e' nel processo della GPU, che il rallentamento non tocca): la causa e'
+  probabile, non provata. La prova ora aspetta la tavolozza pronta (come chi
+  usa l'editor, che vede "Caricamento"), e se una linea non nasce lo dice
+  subito, con lo stato dell'editor.
+
+### 9.257 Livello 7: vita, tiro furtivo subito, la scheda della nebbia, edifici, bersagli
+
+Richieste dell'autore (30 novembre 2026, stessa PR, 0.2619): "lvl7,
+l'arciere deve ricaricare 1hp al secondo altrimenti e' impossibile. Il tiro
+"preciso" deve partire subito senza pause. Deve esserci una scheda
+informativa che spiega con esempi come funziona il livello stealth (cosa
+significano i punti esclamativi, i due tipi di tiro eccetera). Gli edifici
+si renderizzano ancora troppo tardi, cioe' quando gia' la nebbia di guerra
+dell'arciere li ha scoperti, per cui fanno "pop" dal nulla. Ci sono alcuni
+personaggi nemici che l'arciere non riesce a colpire (soldati vicini ai
+campi di grano attorno al mulino), verificare non ci siano problemi in quel
+punto".
+
+- La vita: l'arciere della nebbia riprende un punto ogni 60 passi (1 s;
+  LV7.regenEvery), fino al massimo (lvl07.js, la regia).
+- Il tiro "preciso" e' il furtivo (il mirino, F): le sue fasi erano 13, 94,
+  13 passi (la freccia partiva dopo 107, quasi 2 s di caricamento); ora 1,
+  10, 13: parte dopo 11 passi. Resta quello che lo distingue: solo al
+  bersaglio scelto, da fermo, piu' lontano, un ignaro muore senza rumore.
+- La scheda della nebbia (stealth.js fogCard, scheda_nebbia): al centro
+  dello schermo, sopra tutta l'interfaccia (Draw GUI End), opaca; una riga
+  per regola con il suo esempio disegnato con gli sprite del gioco su un
+  po' di prato: i banchi di nebbia (le nuvole), la vista dei nemici (il
+  fante con le due linee davanti), il "!" rosso (in allarme), il "!"
+  arancione (il messaggero), il tiro furtivo e il rapido (i loro pulsanti),
+  i lavoratori che avvisano, la vita (+1/s). Una colonna; due se non ci sta
+  in altezza (a 1280 x 720 due); fuori dalla colonna dei pulsanti a destra.
+  Si apre dopo il secondo dialogo d'inizio (dialogo_7_1, destroy) e col
+  pulsante "?" (scheda_nebbia_button, sotto il riquadro degli inattivi);
+  un clic la chiude. Come i dialoghi la partita non si ferma (all'inizio
+  l'arciere e' lontano dalle pattuglie). I testi in cinque lingue. Sono
+  istanze dell'interfaccia (world.js isUiObject: ^scheda_), fuori dalla
+  partita e dai salvataggi.
+- Gli edifici: si mostravano quando la vista dell'arciere toccava la loro
+  maschera, cioe' la pianta a terra; il disegno sale di centinaia di px
+  (tetti, torri) e la nebbia sopra si apriva prima: il "pop". Ora conta il
+  riquadro del disegno (fog.js inHunterSightDrawn, in revealBuilding). Le
+  torri nemiche avevano la loro copia della regola (ranged.js enemyTower):
+  ora usano revealBuilding anche loro.
+- I nemici che non si colpivano: provato nel livello vicino ai quattro campi
+  del mulino (e lontano, per confronto), dando l'ordine come il destro: il
+  tiro parte e colpisce dappertutto, i campi non fermano le frecce (non sono
+  solidi). Il guaio era la scelta del bersaglio: fanti, picchieri e arcieri
+  nemici hanno la maschera ow73, ai piedi; un clic destro sul corpo o sulla
+  testa non trovava nessuno, e col tiro furtivo (solo al bersaglio scelto)
+  l'arciere ci andava senza tirare. Al mulino passano i tre picchieri della
+  pattuglia della cima. Ora (solo per l'arciere della nebbia: ranged.js
+  huntPick) prima la maschera come prima, poi il nemico visibile nel cui
+  disegno cade il punto (fra piu' d'uno, coi piedi piu' vicini).
+- Prove: hunter.mjs (§9.257: la scheda dopo i due dialoghi e il "?", +5 di
+  vita in 5 s, il picchiere scelto col clic sul corpo e sulla testa e non
+  con la sola maschera, la freccia del tiro furtivo 13 passi dopo l'ordine,
+  una torre che arriva da nord si mostra quando la vista tocca il disegno e
+  non ancora la pianta); stealth.mjs (il furtivo su un ignaro entro 60
+  passi, prima >= 100; fra una scena e l'altra via le frecce in volo e
+  l'ordine: col tiro subito una freccia della scena prima colpiva il
+  bersaglio nuovo); lvl07.mjs, soak e saves su lvl07, test di unita'. Le
+  foto della scheda in italiano (1280 x 720, due colonne) e in inglese
+  (1600 x 900, una colonna).

@@ -15,7 +15,8 @@ import { World } from "./world.js";
 import { Particles } from "./particles.js";
 import { DECOR_OBJECTS, decorCreate, campoCreate, meadowCreate, clipDecor } from "./effects.js";
 import { sliced } from "./scenario.js";
-import { riverGeometry, riverJoin, roadGeometry, bridgeGeometry, patchGeometry, BRIDGE_RAILS, PAINTED_BRIDGES, riverCells, riverIn } from "./rivers.js";
+import { riverGeometry, riverJoin, roadGeometry, bridgeGeometry, patchGeometry, PAINTED_BRIDGES, riverCells, riverIn } from "./rivers.js";
+import { MOD_PIECES, MOD_ITEMS, ALL_RAILS as BRIDGE_RAILS, BAKED_BRIDGES, clearWalk } from "./modbridge.js"; // §9.245
 import { GroundCache, GROUND } from "./ground.js";
 import { mountainGeometry, mountainCells, mountainIn, rasterize, traceGrid, simplifyLine, insidePoly as pointInPoly, MOUNTAIN_CELL } from "./mountains.js"; // §9.214
 import { meadowFlat } from "./meadows.js"; // §9.224
@@ -69,7 +70,8 @@ export const CATALOG = [
   // [§9.198, richiesta dell'autore] i ponti: solo quelli dipinti dall'autore
   // (cotti nel suolo sopra il fiume, rivers.js PAINTED_BRIDGES; il primo con
   // la sua balaustra); M li specchia (l'altro verso del fiume)
-  { key: "bridges", label: "Bridges", objects: [...PAINTED_BRIDGES] },
+  // ([§9.245] e i ponti modulari: una casella per stile, al clic i pezzi)
+  { key: "bridges", label: "Bridges", objects: [...MOD_ITEMS] }, // (§9.253: solo i modulari; quelli dipinti restano per le mappe di prima, allowedObjects)
   { key: "city", label: "City",
     objects: [{ family: "house", objects: HOUSES }, "ocr_basilica", "ocr_teatro", "ocr_tempio",
               // ([§9.227, segnalazione dell'autore] le quattro statue: un oggetto con quattro stili)
@@ -132,7 +134,7 @@ export function stylesOf(e, objects) {
 // [§9.184] gli oggetti che una mappa dell'editor puo' avere (la convalida
 // dei file, mapfile.js validateMap): il catalogo, il manager e i ponti
 // dipinti dei modelli
-export const allowedObjects = () => new Set([...catalogObjects(), ...OLD_OBJECTS, ...SYSTEM, ...PAINTED_BRIDGES, ...WALLS]); // §9.194: anche le porte; §9.222: e quelli di prima
+export const allowedObjects = () => new Set([...catalogObjects(), ...OLD_OBJECTS, ...SYSTEM, ...PAINTED_BRIDGES, ...MOD_PIECES.keys(), ...WALLS].filter((o) => !MOD_ITEMS.includes(o))); // §9.194: anche le porte; §9.222: e quelli di prima
 
 // [§9.194, richiesta dell'autore] Mura e porte, come nel gioco (walls.js):
 // un tratto ha due "+" alle estremita' (KIND.plus: l'orizzontale a -219 e
@@ -240,7 +242,7 @@ export const SYSTEM = new Set(["manager"]);
 // ([§9.216] le chiazze d'erba per ultime: non nascono sull'acqua ne' sulle montagne)
 export const FEATURES = ["patches", "rivers", "roads", "bridges", "mountains", "meadows"]; // §9.214: le montagne del generatore
 // cuociono nel suolo (ground.js): se cambiano, il suolo si rifa'
-export const baked = (name) => GROUND.test(name) || PAINTED_BRIDGES.includes(name);
+export const baked = (name) => GROUND.test(name) || BAKED_BRIDGES.includes(name);
 
 // [§9.184] La simmetria (§9.182-§9.183, confermata dall'autore): il punto
 // gemello di (x, y) in una mappa W x H. Diagonale: la rotazione di 180 gradi
@@ -315,6 +317,7 @@ export class EditScene {
     this.version = 0; // cresce a ogni modifica (la mappa e' cambiata dall'apertura)
     const world = this.world = new World({ objects: ctx.objects, masks: ctx.masks, assets: ctx.assets, g: {}, roomW: map.width, roomH: map.height });
     world.particles = new Particles();
+    world.clearWalk = (grid, C, gw, gh) => clearWalk(world, grid, C, gw, gh); // §9.245: rivers.js riverCells
     for (const n of DECOR_OBJECTS) world.register(n, { create: decorCreate });
     world.register("campo", { create: campoCreate }); // §9.195: le file di spighe, come nel gioco
     // [§9.203] l'albero finto con la F, alla sua depth (dietro gli alberi
@@ -353,7 +356,7 @@ export class EditScene {
     const A = ctx.assets, names = new Set(map.instances.map((e) => e.object));
     const groups = new Set(A.groupsOfTier("core", ...(names.size ? ["gioco"] : [])));
     for (const g of groupsFor(A, ctx.objects, names)) groups.add(g);
-    const bgs = [map.background, "fiume_acqua", "fiume_sassi", "fiume_carta", "monte_roccia", ...(map.patches || []).map((p) => p.bg || "city2")];
+    const bgs = [map.background, "fiume_acqua", "fiume_sassi", "fiume_carta", "monte_roccia", "green1", "sabbia", ...(map.patches || []).map((p) => p.bg || "city2")]; // (§9.237: colline e dune)
     await A.load([...groups], bgs.filter(Boolean), progress);
     return new EditScene(ctx, map);
   }
@@ -401,7 +404,7 @@ export class EditScene {
     const map = this.map, w = this.world, R = [map.width, map.height];
     if (!map[key]) map[key] = [];
     if (key === "patches") w.patches = map.patches.map((p) => patchGeometry(p));
-    if (key === "rivers") { w.rivers = riverJoin(map.rivers, (rv) => riverGeometry({ ...rv, room: R })); w._riverCells = undefined; w._water = undefined; }
+    if (key === "rivers") { w.rivers = riverJoin(map.rivers, (rv) => riverGeometry({ ...rv, room: R })); w._riverCells = undefined; w._water = undefined; w._modCells = undefined; }
     if (key === "roads") w.roads = map.roads.map((rd) => roadGeometry({ ...rd, room: R }));
     if (key === "bridges") w.bridges = map.bridges.map((b) => bridgeGeometry(b));
     if (key === "mountains") { w.mountains = map.mountains.map((m) => this.mountainGeo(m)); w._mountainCells = undefined; } // §9.214
@@ -492,8 +495,11 @@ export class EditScene {
   }
 
   // [§9.185] un gruppo di modifiche (una pennellata): annulla le toglie tutte
-  begin() { this.group = []; }
+  // ([§9.237] annidati: lo slider trascinato apre un gruppo, e ogni passo
+  // della montagna (mCommit) ne apre uno suo dentro: conta il piu' esterno)
+  begin() { if (this.group) { this.groupDepth = (this.groupDepth || 0) + 1; return; } this.group = []; }
   end() {
+    if (this.groupDepth) { this.groupDepth--; return; }
     const g = this.group;
     this.group = null;
     if (g && g.length) this._push(g);
@@ -615,10 +621,11 @@ export class EditScene {
 
   // la griglia (celle da 8 px, tutta la mappa) delle montagne `geos`
   // (forme), allargata di `px` px in orizzontale e px * ISO in verticale
-  mountainGrid(geos, px = 0) {
+  // ([§9.237] baseOnly: solo le basi, il contorno sul terreno)
+  mountainGrid(geos, px = 0, baseOnly = false) {
     const C = MOUNTAIN_CELL, gw = Math.ceil(this.map.width / C), gh = Math.ceil(this.map.height / C);
     let grid = new Uint8Array(gw * gh);
-    for (const g of geos) rasterize(g, grid, gw, gh, C);
+    for (const g of geos) rasterize(g, grid, gw, gh, C, 1, baseOnly);
     const rx = Math.round(px / C), ry = Math.round((px * 0.62) / C);
     if (rx > 0 || ry > 0) {
       const t = new Uint8Array(gw * gh), out = new Uint8Array(gw * gh);
@@ -691,12 +698,16 @@ export class EditScene {
   // MARGIN px (dalla parte piu' corta); un'estremita' sulla montagna si
   // ferma al contorno. Restituisce [{ key, e, pts }] (pts: null, la linea
   // sparisce: era tutta sotto la montagna).
+  // [§9.237, richiesta dell'autore: "deve considerare la base della
+  // montagna e non la cresta per le collisioni"] conta solo la base, il
+  // contorno sul terreno: un fiume o una strada dietro la montagna, sotto il
+  // disegno ma fuori dalla base, resta dov'e' (la montagna lo copre)
   reroute(geos) {
     const out = [], MARGIN = 40, STEP = 8;
     for (const key of ["rivers", "roads"]) {
       for (const e of this.map[key] || []) {
         const wmax = Math.max(e.width || 150, e.widthEnd || e.width || 150);
-        const mc = this.mountainGrid(geos, wmax / 2 + MARGIN), C = mc.C;
+        const mc = this.mountainGrid(geos, wmax / 2 + MARGIN, true), C = mc.C;
         const inside = (p) => p[0] >= 0 && p[1] >= 0 && p[0] < mc.gw * C && p[1] < mc.gh * C && mc.grid[Math.floor(p[1] / C) * mc.gw + Math.floor(p[0] / C)] === 1;
         // la linea a passi di STEP px, coi punti dell'autore
         const S = [];

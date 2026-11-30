@@ -33,8 +33,8 @@ import { wallFond, wall, gate, enemyWall, enemyGate, mplus, wallExtender, wallPr
 import { CITY_FIRES, cityBuilding, fireStarter, palo, statue, houseTorch, houseTorches } from "./props.js";
 import { FogMap, sightK } from "./fog.js";
 import { GroundCache } from "./ground.js";
-import { riverGeometry, riverJoin, roadGeometry, bridgeGeometry, patchGeometry, riverCells, riverIn, stopsAtWater, BRIDGE_RAILS } from "./rivers.js";
-import { mountainGeometry, mountainCells, mountainIn } from "./mountains.js"; // §9.214
+import { riverGeometry, riverJoin, roadGeometry, bridgeGeometry, patchGeometry, riverCells, riverIn, stopsAtWater } from "./rivers.js";
+import { mountainGeometry, mountainCells, mountainIn, SKIN_BG } from "./mountains.js"; // §9.214
 import { Particles } from "./particles.js";
 import { DECOR_OBJECTS, decorCreate, aquila, meadowCreate, clipDecor } from "./effects.js"; // §9.216: meadowCreate; §9.217: clipDecor
 import { hint, dialog, HINT_NAMES, DIALOG_NAMES } from "./hints.js";
@@ -48,13 +48,13 @@ import { loadSettings, saveSettings } from "./settings.js";
 import { setLanguage, t, tr } from "./i18n.js";
 import { PauseMenu } from "./pause.js";
 import { enemyManagerMenu, fogController, fog01, VERSION, skLayout } from "./menu.js";
-import { fogBank, stealthMarks, shotClicker, shotAction, provaNebbia } from "./stealth.js"; // §9.148
+import { fogBank, stealthMarks, shotClicker, shotAction, provaNebbia, fogCard, fogCardButton } from "./stealth.js"; // §9.148; §9.257: la scheda
 import { enemyManagerLv7 } from "./lvl07.js"; // §9.178
 import { captureGame, restoreGame, stateHash, stateDump } from "./snapshot.js";
 import { simSeed, freshSeed, simSeedValue } from "./rng.js"; // §9.152
 import { Commands } from "./commands.js"; // §9.153
 import { fiumeGrande, ponte } from "./bridge.js";
-import { enemyOmino, enemyCampo, enemyEco, enemyCantiere, ECO } from "./economy.js";
+import { enemyOmino, enemyCampo, enemyCampoFond, enemyEco, enemyCantiere, ECO } from "./economy.js";
 import { SK_MAPS, SK_ROOMS, isSkirmish, loadSkirmish, skirmishPrepare, skirmishStart, skManager, skNebbia, skNube, pvpTruce } from "./skirmish.js";
 import { setupMultiplayer, pvpVisibility, baseOf } from "./multiplayer.js"; // §9.155, §9.174
 import { netParams, startNet, hostGame, joinMenu, netEarly, checkMap, NET_MAP } from "./netgame.js"; // §9.156, §9.157, §9.192
@@ -65,6 +65,8 @@ import { loadDomFont, setDomText } from "./domtext.js";
 import { audio } from "./audio.js"; // §9.137
 import { musicPlan } from "./music.js"; // §9.161
 import { meadowFlat } from "./meadows.js"; // §9.224
+import { MM } from "./minimap.js"; // §9.239: le prove della minimappa (window.__game.mm)
+import { MOD_PIECES, modCells, modWalk, clearWalk, expandModItems, ALL_RAILS as BRIDGE_RAILS } from "./modbridge.js"; // §9.245
 
 // lvl03, lvl04, lvl05: scenari da Tiled (§9.10, §9.40, §9.74)
 const ROOMS = ["menu", "match", "lvl01", "lvl02", "lvl03", "lvl04", "lvl05", "lvl06", "lvl07", ...SK_ROOMS, "editor", "custom"]; // lvl06: §9.100; lvl07: §9.178; SK_ROOMS: §9.118; editor: §9.180; custom: §9.188
@@ -220,9 +222,10 @@ async function main() {
   // (una copia: skirmishPrepare cambia le istanze, e la room della mappa
   // dell'editor va nei salvataggi com'era)
   const room = custom ? JSON.parse(JSON.stringify(custom.room)) : await (await fetch(`assets/rooms/${roomName}.json`)).json();
+  expandModItems(room); // §9.253: le caselle dei ponti modulari dei livelli (Tiled) diventano i pezzi
   setDomText($("loading-text"), t("loading"), { font: "GUI_1", colour: "#e8e2d0" });
   await assets.load(assets.groupsOfTier(...TIERS[roomName]),
-                    [...room.backgrounds.map((b) => b.name), "fiume_acqua", "fiume_sassi", "fiume_carta", ...(room.mountains ? ["monte_roccia"] : []),
+                    [...room.backgrounds.map((b) => b.name), "fiume_acqua", "fiume_sassi", "fiume_carta", ...(room.mountains ? ["monte_roccia", ...room.mountains.map((m) => SKIN_BG[m.skin]).filter(Boolean)] : []), // (§9.237: colline e dune)
                      ...(room.patches || []).map((p) => p.bg || "city2")], progress); // §9.97, §9.99
 
   const [objects, masks] = await Promise.all(
@@ -296,19 +299,22 @@ async function main() {
     world.rivers = riverJoin(list, (rv) => riverGeometry({ ...rv, room: R })); // §9.100: le foci
     world.roads = roads.map((rd) => roadGeometry({ ...rd, room: R }));
     world.bridges = bridges.map(bridgeGeometry);
-    world._riverCells = undefined; world._water = undefined;
+    world._riverCells = undefined; world._water = undefined; world._modCells = undefined; // (§9.245)
+    world.clearWalk = (grid, C, gw, gh) => clearWalk(world, grid, C, gw, gh); // §9.245: rivers.js riverCells
     // le unita' contano i piedi (FEET px attorno al punto in cui toccano
     // terra), i fantasmi degli edifici tutta la maschera: col riquadro intero
     // un'unita' sulla riva "toccava" l'acqua, e i nemici che toccano
     // qualcosa avanzano dritti (enemies.js pushThrough)
     // ([§9.214] e la sagoma delle montagne del generatore)
+    // ([§9.245] e i ponti modulari fuori dalla parte percorribile: ringhiere, facce di lato)
     const inTerrain = (x0, y0, x1, y1) => {
-      const rc = riverCells(world), mc = mountainCells(world);
-      return (!!rc && riverIn(rc, x0, y0, x1, y1)) || (!!mc && mountainIn(mc, x0, y0, x1, y1));
+      const rc = riverCells(world), mc = mountainCells(world), bc = modCells(world);
+      return (!!rc && riverIn(rc, x0, y0, x1, y1)) || (!!mc && mountainIn(mc, x0, y0, x1, y1)) || (!!bc && mountainIn(bc, x0, y0, x1, y1));
     };
     world.inTerrain = inTerrain;
     world.meadowList = meadows; // §9.216: le particelle dopo le istanze (useMeadows)
-    world.terrainBlocks = world.rivers.length || world.mountains.length ? (inst, x, y) => {
+    const modular = room.instances.some((e) => MOD_PIECES.has(e[0])); // §9.245
+    world.terrainBlocks = world.rivers.length || world.mountains.length || modular ? (inst, x, y) => {
       if (!stopsAtWater(world, inst)) return false;
       if (!/_placer$/.test(inst.object)) return inTerrain(x - FEET[0], y - FEET[1], x + FEET[0], y + FEET[1]);
       const bb = world.bbox(inst, x, y);
@@ -350,6 +356,7 @@ async function main() {
   world.register("enemy_campo", enemyCampo(path));
   world.register("enemy_eco", enemyEco(path));
   world.register("enemy_cantiere", enemyCantiere(path));
+  world.register("enemy_campo_fond", enemyCampoFond(path)); // §9.237
   world.register("ponte", ponte(path));
   world.register("enemy_manager_lv3", enemyManagerLv3(path));
   world.register("enemy_manager_lv4", enemyManagerLv4(path)); // §9.52
@@ -472,6 +479,8 @@ async function main() {
   // [§9.148] livello 7: banchi di nebbia, il "!", i modi di tiro, la prova
   world.register("nebbia_banco", fogBank());
   world.register("stealth_segni", stealthMarks());
+  world.register("scheda_nebbia", fogCard()); // §9.257
+  world.register("scheda_nebbia_button", fogCardButton());
   world.action("tiro", shotAction); // §9.154
   world.register("tiro_furtivo_clicker", shotClicker("furtivo"));
   world.register("tiro_rapido_clicker", shotClicker("rapido"));
@@ -604,8 +613,12 @@ async function main() {
     if (/ariete$|catapulta$/.test(n)) return "rovina_piccola";
     return "morte";
   };
+  // [§9.237, richiesta dell'autore] un campo di grano (finito o da seminare,
+  // di chiunque) bruciato non crolla: niente suono
+  const FIELDS = new Set(["campo", "campo_fond", "enemy_campo", "enemy_campo_fond"]);
   world.hooks.destroyed = (i) => {
     if (!(i.life <= 0) || !world.shown(i)) return;
+    if (FIELDS.has(baseOf(i))) return;
     // [§9.175] il crollo si sente anche fuori dalla vista, lontano (audio.js far)
     if (i.parents.some((p) => BUILD_FAMILIES.includes(p))) audio.play(i.slife >= 300 ? "rovina" : "rovina_piccola", i.x, i.y, 1, false, true);
     else if (i.parents.some((p) => UNIT_FAMILIES.includes(p))) audio.play(deathSound(i), i.x, i.y);
@@ -1120,7 +1133,7 @@ async function main() {
   if (!params.has("nostart")) loop.start();
   // Per i test automatici (Playwright): stato leggibile dalla pagina.
   window.__pause = pause;
-  window.__game = { r, assets, world, path, cam, input, loop, diag, g, manager, fog, pause, capture, settings, eco: ECO, ground, audio, ready: true,
+  window.__game = { r, assets, world, path, cam, input, loop, diag, g, manager, fog, pause, capture, settings, eco: ECO, ground, audio, mm: MM, mod: { modWalk, modCells }, ready: true, // (mm: §9.239, le prove della minimappa; mod: §9.245)
                     skLayout, // §9.190: la schermata della schermaglia, per le prove
                     get reads() { return input.reads || 0; }, // §9.199: le letture dell'input, per le prove
     hash: () => stateHash({ world, g, manager, path }), dump: () => stateDump({ world, g, manager, path }), // §9.152
@@ -1132,7 +1145,7 @@ async function main() {
                     // ([§9.214] anche le montagne del generatore)
                     setRivers(list, roads = [], bridges = [], patches = [], mountains = [], meadows = []) { // (§9.216: e l'erba)
                       const apply = () => { useRivers(list, roads, bridges, patches, mountains, meadows); useMeadows(); path._river = null; path.initCost(); ground.reset(); };
-                      const missing = [...patches.map((p) => p.bg || "city2"), ...(mountains.length ? ["monte_roccia"] : [])].filter((b) => !assets.bg.get(b));
+                      const missing = [...patches.map((p) => p.bg || "city2"), ...(mountains.length ? ["monte_roccia"] : []), ...mountains.map((m) => SKIN_BG[m.skin]).filter(Boolean)].filter((b) => !assets.bg.get(b));
                       if (missing.length) return assets.load([], missing).then(apply);
                       apply();
                     },

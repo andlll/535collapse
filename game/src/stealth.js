@@ -19,7 +19,7 @@
 // - L'arciere della nebbia (un ally_arciere con `hunter`, lo sprite di
 //   sempre): vede SIGHT volte piu' lontano; due pulsanti per il modo di tiro
 //   (ranged.js). Furtivo: tira solo al bersaglio scelto col clic destro, da
-//   fermo, caricando a lungo, piu' lontano; un nemico ignaro muore senza che
+//   fermo, subito (§9.257; prima caricando a lungo), piu' lontano; un nemico ignaro muore senza che
 //   nessuno se ne accorga, uno in allarme prende STEALTH_AWARE volte il danno.
 //   Rapido: come l'arciere di sempre, piu' svelto, ma ogni colpo fa rumore.
 // - Il messaggero (decisione dell'autore): un nemico che si accorge
@@ -33,7 +33,7 @@
 // - Di giorno, con tanta nebbia (decisione dell'autore).
 import { pointDirection, pointDistance } from "./gm.js";
 import { tr } from "./i18n.js";
-import { dcos, dsin } from "./dmath.js"; // §9.152
+import { dcos, dsin, dhypot } from "./dmath.js"; // §9.152
 
 export const ST = {
   fogK: 0.5,             // dentro un banco la vista dei nemici si dimezza
@@ -45,7 +45,7 @@ export const ST = {
   noiseR: 300,           // px attorno al colpito: chi sente il tiro rapido
   sight: 1.5,            // la vista dell'arciere della nebbia
   stealthRange: 700,     // gittata del tiro furtivo (quella di sempre: 600)
-  stealthPhases: [13, 94, 13], // caricamento del tiro furtivo: 2 s
+  stealthPhases: [1, 10, 13],  // tiro furtivo: [§9.257, richiesta dell'autore: "il tiro preciso deve partire subito senza pause"] la freccia parte dopo 11 passi (prima 107: ~2 s di caricamento)
   rapidPhases: [6, 16, 6],     // tiro rapido: ~0,5 s (sempre: 13, 30, 13)
   stealthAware: 3,       // danno del furtivo su chi e' in allarme, in volte quello di sempre
   aloneR: 350,           // px: nessun compagno piu' vicino, il nemico e' solo (messaggero)
@@ -409,6 +409,174 @@ export function provaNebbia() {
         Object.assign(e, { action: 1, warwork: 0, role: 32, dirox: nx + r.off, diroy: ny,
                            flow_field: p.flowField(p.goalField(nx + r.off, ny, true, false, true)) });
       }
+    },
+  };
+}
+
+// ------------------------------------------------- la scheda della nebbia
+// [§9.257, richiesta dell'autore: "deve esserci una scheda informativa che
+// spiega con esempi come funziona il livello stealth (cosa significano i
+// punti esclamativi, i due tipi di tiro eccetera)"] scheda_nebbia: una
+// scheda al centro dello schermo, una riga per regola, ognuna col suo
+// esempio disegnato con gli sprite del gioco (le nuvole dei banchi, il
+// nemico col "!" rosso e quello arancione, i pulsanti dei due tiri, la
+// barra della vita). Si apre dopo i due dialoghi d'inizio del livello 7 e
+// col pulsante "?" (scheda_nebbia_button, sotto il riquadro degli
+// inattivi); si chiude col clic. Come i dialoghi, la partita non si ferma.
+export const CARD_TITLE = "How to move in the fog";
+export const CARD_ROWS = [
+  ["bank", "Fog banks drift slowly back and forth. Inside a bank enemies see only half as far: use them to get close unseen."],
+  ["sight", "Enemies see far only in front of them. From the sides and from behind they notice you only up close. Their pose tells you where they are looking."],
+  ["red", "Red !: the enemy is alert (it saw you, it was hit, or it heard a rapid shot). For 10 seconds it looks all around and comes to check: the stealth shot no longer kills it in one hit."],
+  ["orange", "Orange !: a messenger. Alone, it runs to the nearest tower to sound the alarm, and reinforcements set out from there. Stop it before it gets there."],
+  ["stealth", "Stealth shot (F): only at the enemy you right-click, at once. An unaware enemy dies in silence; an alert one takes triple damage."],
+  ["rapid", "Rapid shot (R): fast and weak, at whoever is in range. Every hit makes noise and alerts the enemies nearby."],
+  ["worker", "Enemy workers who spot you up close run to warn the nearest guards."],
+  ["life", "You recover 1 health point per second: if you are hurt, hide and wait."],
+];
+export const CARD_FOOT = "Click to close. The ? button opens this card again.";
+const CARD_ICON = 96, CARD_SEP = 26, CARD_PAD = 30;
+
+// la disposizione della scheda nello schermo W x H: il riquadro e, per ogni
+// riga, [x dell'esempio, y, altezza, x del testo, larghezza del testo]. Una
+// colonna; se non ci sta in altezza, due (le prime meta' righe a sinistra)
+export function cardLayout(d, W, H) {
+  d.setFont("overdue");
+  const build = (cols) => {
+    // (fra 20 px da sinistra e la colonna dei pulsanti a destra: pausa, inattivi, "?")
+    const w = Math.min(cols === 1 ? 900 : 1300, W - 120), x1 = 20 + (W - 120 - w) / 2;
+    const colW = (w - CARD_PAD * (cols + 1)) / cols, per = Math.ceil(CARD_ROWS.length / cols);
+    const rows = [], tall = [];
+    CARD_ROWS.forEach(([, t], k) => {
+      const c = Math.floor(k / per), x = x1 + CARD_PAD + c * (colW + CARD_PAD), tx = x + CARD_ICON + 20, tw = x + colW - tx;
+      const h = Math.max(CARD_ICON * 0.8, d.stringHeightExt(tr(t), CARD_SEP, tw));
+      tall[c] = (tall[c] || 0) + h + 14;
+      rows.push([x, 0, h, tx, tw, c]);
+    });
+    const h = 70 + Math.max(...tall) + 40, y1 = Math.max(10, (H - h) / 2), ys = [];
+    for (const r of rows) { const c = r[5]; ys[c] = ys[c] ?? y1 + 70; r[1] = ys[c]; ys[c] += r[2] + 14; }
+    return { box: [x1, y1, x1 + w, y1 + h], rows, foot: y1 + h - 30 };
+  };
+  const one = build(1);
+  return one.box[3] - one.box[1] <= H - 20 ? one : build(2);
+}
+
+// l'esempio di una riga, nel quadrato di lato CARD_ICON al centro (cx, cy)
+function cardIcon(d, w, kind, cx, cy) {
+  const fit = (spr, side) => { const s = d.a && d.a.sprites && d.a.sprites[spr]; return s ? side / Math.max(s.width, s.height) : 0; };
+  const unit = (spr, x, y) => { const k = fit(spr, CARD_ICON * 0.8); if (k) d.spriteExt(spr, 0, x, y, k, k, 0, 0xffffff, 1); };
+  const mark = (x, y, col) => { d.setFont("GUI_1"); d.setHalign("center"); d.setColour(0x000000); d.textTransformed(x + 2, y + 2, "!", 1.4); d.setColour(col); d.textTransformed(x, y, "!", 1.4); };
+  // (un po' di prato sotto gli esempi col terreno: le nuvole bianche sulla scheda bianca non si vedevano)
+  if (["bank", "sight", "red", "orange", "worker"].includes(kind)) {
+    d.setAlpha(0.85);
+    d.roundrectColourExt(cx - CARD_ICON / 2, cy - CARD_ICON * 0.42, cx + CARD_ICON / 2, cy + CARD_ICON * 0.42, 24, 24, 0x5a8c6a, 0x5a8c6a, false);
+  }
+  d.setAlpha(1);
+  if (kind === "bank") { const k = fit("fog1", CARD_ICON * 0.42); if (k) bankClouds(d, cx, cy, 3, w._stepNo || 0, 1.6, k); return; }
+  if (kind === "sight") {
+    // il nemico che guarda a destra, e le due linee della vista davanti
+    unit("bww11", cx - 18, cy + 30);
+    for (const s of [-1, 1]) d.lineWidthColour(cx - 10, cy, cx + 44, cy + s * 32, 3, 0x202020, 0x202020);
+    return;
+  }
+  if (kind === "red" || kind === "orange") { unit(kind === "red" ? "bww11" : "bpw11", cx, cy + 36); mark(cx, cy - 34, kind === "red" ? 0x2020e0 : 0x0090ff); return; }
+  if (kind === "stealth" || kind === "rapid") {
+    const on = kind === "stealth", spr = on ? "ico_tiro_furtivo" : "ico_tiro_rapido";
+    d.setAlpha(on ? 1 : 0.85);
+    d.circleColour(cx, cy, 30, on ? SHOT_ON : 0xffffff, on ? SHOT_ON : 0xffffff, false);
+    d.setAlpha(1);
+    const k = fit(spr, ICON_SIDE);
+    if (k) d.spriteExt(spr, 0, cx, cy, k, k, 0, on ? 0xffffff : 0x000000, on ? 1 : 0.7);
+    return;
+  }
+  if (kind === "worker") { unit("ow11", cx, cy + 34); mark(cx + 4, cy - 30, 0x2020e0); return; }
+  if (kind === "life") { d.lifeBar(cx - 30, cy - 4, 0.6, 0x00b000); d.setFont("GUI_1"); d.setHalign("center"); d.setColour(0x000000); d.text(cx, cy + 26, "+1/s"); }
+}
+
+export function fogCard() {
+  const inBox = (w, b) => { const p = w.input; return !!p && p.inside && p.x >= b[0] && p.x <= b[2] && p.y >= b[1] && p.y <= b[3]; };
+  return {
+    create(i, w) {
+      i.sprite_index = null; i.hover = 0; i.arm = 0; i.depth = -1e9;
+      for (const o of w.all("scheda_nebbia")) if (o !== i) w.destroy(o); // una sola
+      i.alarm.set(0, 20); // (contro il clic che l'ha aperta)
+    },
+    alarm0(i) { i.arm = 1; },
+    step(i, w) {
+      const b = i.box;
+      const h = b ? inBox(w, b) : false;
+      if (h && !i.hover) w.g.sele = 2;
+      if (!h && i.hover) w.g.sele = 0;
+      i.hover = h ? 1 : 0;
+      if (i.arm && h && w.input && w.input.mousePressed && w.input.mousePressed[0]) w.destroy(i);
+    },
+    destroy(i, w) { if (i.hover) w.g.sele = 0; },
+    // (dopo tutta l'interfaccia, Draw GUI End: risorse, obiettivi, minimappa
+    // e pulsanti, disegnati dopo il Draw GUI delle istanze, la coprivano)
+    drawGUIEnd(i, w, d) {
+      const W = w.cam.cssW, H = w.cam.cssH, L = cardLayout(d, W, H), [x1, y1, x2, y2] = L.box;
+      i.box = L.box;
+      d.setAlpha(1); // (opaca: sotto ci sono gli obiettivi, che trasparivano)
+      d.roundrectColourExt(x1, y1, x2, y2, 50, 50, 0xffffff, 0xffffff, false);
+      d.setAlpha(0.85);
+      d.setColour(0x000000);
+      d.setFont("GUI_1");
+      d.setHalign("center");
+      d.setValign("middle");
+      d.text((x1 + x2) / 2, y1 + 38, tr(CARD_TITLE));
+      CARD_ROWS.forEach(([kind, text], k) => {
+        const [rx, ry, rh, tx, tw] = L.rows[k];
+        cardIcon(d, w, kind, rx + CARD_ICON / 2, ry + rh / 2);
+        d.setAlpha(0.8);
+        d.setColour(0x000000);
+        d.setFont("overdue");
+        d.setHalign("left");
+        d.setValign("middle");
+        d.textExt(tx, ry + rh / 2, tr(text), CARD_SEP, tw);
+      });
+      d.setAlpha(0.6);
+      d.setFont("overdue");
+      d.setHalign("center");
+      d.text((x1 + x2) / 2, L.foot, tr(CARD_FOOT));
+      d.setAlpha(1);
+      d.setColour(0xffffff);
+      d.setHalign("left");
+    },
+  };
+}
+
+// il pulsante "?" che riapre la scheda: sotto il riquadro degli inattivi
+// (manager.js: W-90..W-20, 100..200), un tondo come gli altri pulsanti
+export const CARD_BUTTON = { dx: 55, y: 245, r: 28 };
+export function fogCardButton() {
+  const at = (w) => [w.cam.cssW - CARD_BUTTON.dx, CARD_BUTTON.y];
+  return {
+    create(i) { i.sprite_index = null; i.hover = 0; },
+    step(i, w) {
+      const p = w.input, [x, y] = at(w);
+      const h = !!p && p.inside && dhypot(p.x - x, p.y - y) <= CARD_BUTTON.r;
+      if (h && !i.hover) w.g.sele = 2;
+      if (!h && i.hover) w.g.sele = 0;
+      i.hover = h ? 1 : 0;
+      if (h && p.mouseReleased && p.mouseReleased[0]) {
+        if (w.exists("scheda_nebbia")) for (const o of w.all("scheda_nebbia")) w.destroy(o);
+        else w.create("scheda_nebbia", 0, 0);
+      }
+    },
+    drawGUI(i, w, d) {
+      if (w.g.victory === 1 || w.g.gameover === 1) return;
+      const [x, y] = at(w);
+      d.setAlpha(i.hover ? 0.99 : 0.69);
+      d.circleColour(x, y, CARD_BUTTON.r, 0xffffff, 0xffffff, false);
+      d.setAlpha(0.75);
+      d.setColour(0x000000);
+      d.setFont("GUI_1");
+      d.setHalign("center");
+      d.setValign("middle");
+      d.text(x, y + 1, "?");
+      d.setAlpha(1);
+      d.setColour(0xffffff);
+      d.setHalign("left");
     },
   };
 }

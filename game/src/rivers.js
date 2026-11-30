@@ -286,6 +286,10 @@ export function riverCells(w) {
       }
     }
   }
+  // [§9.245] sotto la parte percorribile dei ponti modulari niente acqua
+  // (modbridge.js clearWalk, che il gioco e l'editor appendono al mondo:
+  // questo file va anche nell'anteprima di Tiled, da solo)
+  if (w.clearWalk) w.clearWalk(grid, C, gw, gh);
   // sotto i ponti (e la loro facciata) niente acqua: si passa
   for (const b of w.bridges || []) {
     const q = b.cover, xs = q.map((p) => p[0]), ys = q.map((p) => p[1]);
