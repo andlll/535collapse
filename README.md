@@ -160,6 +160,7 @@ node game/test/browser/enemydepots.mjs                 # economia nemica: magazz
 node game/test/browser/enemydefense.mjs                # economia nemica: difesa della base e ondate d'attacco
 node game/test/browser/modbridge.mjs                   # ponte modulare (tre stili, sei angoli): rampe e moduli quanti ne servono, si passa sopra (§9.245, §9.250, §9.252, §9.253)
 node game/test/browser/editorbridge.mjs                # editor: il ponte dove una strada passa un fiume (sentiero: legno, strada: pietra); lo stile del ponte scelto (§9.255)
+node game/test/browser/edbridgemove.mjs               # editor: l'anteprima del ponte inserito (ogni pezzo col suo sprite) e trascinato (intero; sul fiume rifatto di traverso) (§9.258)
 node game/test/browser/edgarrison.mjs                  # editor: arcieri di partenza in torri e fortezze (Inserisci, Sposta, partita) (§9.243)
 node game/test/browser/enemyfields.mjs                 # CPU: niente edifici sui fiumi, campi seminati da un lavoratore, campi bruciati senza crollo (§9.237)
 node game/test/browser/lvl04.mjs                       # livello 4: ponte, ondate dalla base nord, base sud, vittoria

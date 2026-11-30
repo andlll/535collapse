@@ -16281,3 +16281,41 @@ punto".
   bersaglio nuovo); lvl07.mjs, soak e saves su lvl07, test di unita'. Le
   foto della scheda in italiano (1280 x 720, due colonne) e in inglese
   (1600 x 900, una colonna).
+
+### 9.258 Editor: l'anteprima dei ponti modulari, inseriti e spostati
+
+Richieste dell'autore (30 novembre 2026, PR nuova, 0.2620): "quando
+inserisco un ponte l'anteprima della posizione e' giusta ma la
+rappresentazione dei pezzi e' sbagliata, usa per ogni pezzo e ogni
+angolazione lo stesso sprite. Altra cosa da sistemare: quando sposto il
+ponte devo vedere l'anteprima di tutto il ponte che si sposta, non solo del
+railing. Quando sto spostando il ponte e sono sopra un fiume il ponte deve
+prendere l'angolo tangente al fiume come quando lo posiziono per la prima
+volta".
+
+- Inserisci: il fantasma disegnava ogni pezzo (rampa, moduli, rampa, di
+  qualunque angolo) con lo sprite della casella (ponte_m1...), quello della
+  tavolozza. Ora ogni pezzo ha il suo sprite, e sopra i pezzi le loro
+  ringhiere (<pezzo>_bala, come in partita): si vede il ponte che nascera'
+  (editor.js bridgeGhost).
+- Sposta: i pezzi dei ponti sono cotti nel suolo (§9.245), e trascinando si
+  muovevano solo le istanze, cioe' le ringhiere (le uniche disegnate a
+  parte). Ora i ponti trascinati restano fermi (piano e ringhiere) e si
+  disegna il ponte intero dove andra', coi riquadri dei pezzi; le altre
+  voci scelte si spostano come prima. Un ponte si sposta sempre intero
+  (scelto un suo pezzo col riquadro, si prende tutto il ponte).
+- Sul fiume: se il mezzo del ponte spostato (o il puntatore) e'
+  sull'acqua, il ponte si rifa' li' come con "Inserisci" (modLayoutBest:
+  l'angolo della casella piu' di traverso al fiume, i moduli che servono,
+  sull'acqua senza ponti), nello stesso stile (legno, pietra, a croci);
+  sull'asciutto gli stessi pezzi, spostati. Lasciato il tasto: un passo solo
+  da annullare, i pezzi nuovi restano scelti. Con la simmetria le gemelle
+  fanno lo stesso a specchio.
+- Prove: edbridgemove.mjs (nuova, in CI): il ponte di legno messo sul
+  fiume ovest-est (angolo m1b), trascinato sul fiume nord-sud: durante il
+  trascinamento il piano e' il ponte intero rifatto nell'angolo m1f (rampa,
+  modulo, rampa), lasciato e' li', uno solo, scelto; Ctrl+Z lo rimette;
+  trascinato sull'asciutto: gli stessi 3 pezzi, 700 px piu' su. Le foto
+  (ponte_sposta_1-4.png): il fantasma dell'inserimento coi tre pezzi, quello
+  dello spostamento di traverso al secondo fiume. editorbridge.mjs,
+  edinsert.mjs, modbridge.mjs, editor.mjs e i test di unita' passano.

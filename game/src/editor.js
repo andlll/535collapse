@@ -81,8 +81,8 @@ import { EditScene, CATALOG, START, STARTS, SYSTEM, groupsFor, tightBounds, pale
          FOG_OBJECTS, fogLook, FOG_SPAN } from "./editmap.js";
 import { saveMap, listMaps, loadMap, deleteMap, openMapFile, makeCover, saveMapAs, writeMapFile, putService, takeService } from "./mapstore.js";
 import { ISO, riverGeometry, riverCells, riverIn } from "./rivers.js";
-import { MOD_ITEMS, MOD_PIECES, modLayoutBest, expandModItems, bridgeGroups, bridgeCenter, restyleBridge, roadBridge, crossings,
-         waterOnly, styleOf, itemOfStyle } from "./modbridge.js"; // §9.245, §9.247, §9.253, §9.255
+import { MOD_ITEMS, MOD_PIECES, MOD_RAILS, modLayoutBest, expandModItems, bridgeGroups, bridgeCenter, restyleBridge, roadBridge, crossings,
+         waterOnly, styleOf, itemOfStyle } from "./modbridge.js"; // §9.245, §9.247, §9.253, §9.255 (§9.258: le ringhiere)
 import { MOUNTAIN_STEPS, PEAK_STEPS, MOUNTAIN_SKINS, crestProblem, baseProblem } from "./mountains.js"; // §9.214, §9.215 (§9.237: le pelli)
 import { MEADOW_KEYS, MEADOW_LABEL, MEADOW_STEPS, MEADOW_DEFAULT, MEADOW_LIMITS, meadowTotal } from "./meadows.js"; // §9.216
 import { strokeOutlines, forestStep, TreeGrid, pointInPoly } from "./editbrush.js";
@@ -961,6 +961,37 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     if (ed.tool !== "select" || ed.move || ed.box || fogTarget()) return null;
     const groups = bridgeGroups(selected());
     return groups.length ? { groups, item: itemOfStyle(groups[0].style) } : null;
+  };
+  // [§9.258, richiesta dell'autore: "quando sposto il ponte devo vedere
+  // l'anteprima di tutto il ponte che si sposta, non solo del railing. Quando
+  // sto spostando il ponte e sono sopra un fiume il ponte deve prendere
+  // l'angolo tangente al fiume come quando lo posiziono per la prima volta"]
+  // Le voci trascinate con "Sposta": quelle che si spostano come sempre
+  // (plain) e i ponti modulari (groups). I pezzi dei ponti sono cotti nel
+  // suolo: trascinando restano fermi (con le loro ringhiere) e si disegna
+  // il ponte intero dove andra' (bridgePlan, drawMap).
+  const moveParts = (list, twins) => {
+    const plain = (L) => L.filter((e) => !MOD_PIECES.has(e.object));
+    return { plain: plain(list), twinPlain: plain(twins), groups: bridgeGroups(list), twinGroups: bridgeGroups(twins), plan: null, wet: null, planKey: null };
+  };
+  // dove va ogni ponte trascinato di (dx, dy) (le gemelle a specchio): se il
+  // suo mezzo spostato (o il puntatore) e' sull'acqua, rifatto li' come con
+  // "Inserisci" (l'angolo piu' di traverso al fiume, i moduli che servono,
+  // sull'acqua senza ponti); altrimenti gli stessi pezzi, spostati
+  const bridgePlan = (M, rx, ry) => {
+    if (!M.groups.length && !M.twinGroups.length) return;
+    const key = M.dx + "," + M.dy;
+    if (M.planKey === key) return;
+    M.planKey = key;
+    const wet = M.wet || (M.wet = waterOnly(scene.world)), [ux, uy] = mirrorDelta(symMode(), M.dx, M.dy);
+    const one = (g, dx, dy, ptr, twin) => {
+      const [cx, cy] = bridgeCenter(g), ax = cx + dx, ay = cy + dy;
+      const at = wet(ax, ay) ? [ax, ay] : ptr && wet(ptr[0], ptr[1]) ? ptr : null;
+      const L = at ? modLayoutBest(itemOfStyle(g.style), at[0], at[1], wet) : [];
+      if (L.length) return { g, pieces: [...L], fresh: true, twin, dx, dy };
+      return { g, pieces: g.pieces.map((e) => ({ ...e, x: e.x + dx, y: e.y + dy })), fresh: false, twin, dx, dy };
+    };
+    M.plan = [...M.groups.map((g) => one(g, M.dx, M.dy, [rx, ry], false)), ...M.twinGroups.map((g) => one(g, ux, uy, null, true))];
   };
   // [§9.255, richiesta dell'autore: "quando seleziona un ponte nell'editor
   // l'utente deve poterne cambiare lo stile"] i ponti scelti (con le gemelle,
@@ -2278,10 +2309,12 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       if (e) {
         if (shift) { if (ed.sel.has(e)) for (const q of whole) ed.sel.delete(q); else for (const q of whole) ed.sel.add(q); }
         else if (!ed.sel.has(e)) ed.sel = new Set(whole);
-        const list = ed.sel.has(e) ? selected() : [];
+        // ([§9.258] i ponti modulari si spostano interi)
+        const list = ed.sel.has(e) ? [...new Set(selected().flatMap(wholeOf))] : [];
+        for (const q of list) ed.sel.add(q);
         // [§9.184] con la simmetria le gemelle si spostano a specchio
-        const twins = scene.withTwins(list, symMode()).filter((t) => !list.includes(t));
-        ed.move = { e, x0: rx, y0: ry, sx: mx, sy: my, dx: 0, dy: 0, on: false, list, twins };
+        const twins = [...new Set(scene.withTwins(list, symMode()).filter((t) => !list.includes(t)).flatMap(wholeOf))].filter((t) => !list.includes(t));
+        ed.move = { e, x0: rx, y0: ry, sx: mx, sy: my, dx: 0, dy: 0, on: false, list, twins, ...moveParts(list, twins) };
       } else if (!ctrl && !shift && scene.mountainAt(rx, ry)) {
         // [§9.237, richiesta dell'autore: "montagne dell'editor: rendiamole
         // spostabili in blocco con lo strumento sposta"] una montagna (senza
@@ -2311,12 +2344,23 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       if (M.on) {
         M.dx = Math.round(rx - M.x0); M.dy = Math.round(ry - M.y0);
         const [ux, uy] = mirrorDelta(symMode(), M.dx, M.dy);
-        scene.preview(M.list, M.dx, M.dy); scene.preview(M.twins, ux, uy);
+        scene.preview(M.plain, M.dx, M.dy); scene.preview(M.twinPlain, ux, uy);
+        bridgePlan(M, rx, ry); // §9.258
       }
       if (!input.mouseDown[0]) {
-        const tw = new Set(M.twins), [tdx, tdy] = mirrorDelta(symMode(), M.dx, M.dy);
-        if (M.on && (M.dx || M.dy)) scene.modify([...M.list, ...M.twins], (e) => (tw.has(e) ? { x: e.x + tdx, y: e.y + tdy } : { x: e.x + M.dx, y: e.y + M.dy }));
-        else if (M.on) { scene.preview(M.list, 0, 0); scene.preview(M.twins, 0, 0); }
+        const tw = new Set(M.twinPlain), [tdx, tdy] = mirrorDelta(symMode(), M.dx, M.dy);
+        if (M.on && (M.dx || M.dy)) {
+          // ([§9.258] i ponti: spostati, o rifatti sul fiume; un passo solo)
+          scene.begin();
+          scene.modify([...M.plain, ...M.twinPlain], (e) => (tw.has(e) ? { x: e.x + tdx, y: e.y + tdy } : { x: e.x + M.dx, y: e.y + M.dy }));
+          for (const P of M.plan || []) {
+            if (!P.fresh) { scene.modify(P.g.pieces, (e) => ({ x: e.x + P.dx, y: e.y + P.dy })); continue; }
+            scene.remove(P.g.pieces);
+            scene.add(P.pieces);
+            if (!P.twin) { for (const q of P.g.pieces) ed.sel.delete(q); for (const q of P.pieces) ed.sel.add(q); }
+          }
+          scene.end();
+        } else if (M.on) { scene.preview(M.plain, 0, 0); scene.preview(M.twinPlain, 0, 0); }
         else if (!shift && ed.sel.size > 1) ed.sel = new Set(wholeOf(M.e)); // un clic su una scelta di piu' voci: resta quella (§9.255: o il suo ponte)
         ed.move = null;
       }
@@ -2432,6 +2476,15 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       const B = g.base;
       for (let k = 0; k < B.length; k++) { const p = B[k], q = B[(k + 1) % B.length]; draw.lineWidthColour(p[0] + ox, p[1] + oy, q[0] + ox, q[1] + oy, w * px, c.white, c.white); }
     };
+    // [§9.258] un ponte modulare in anteprima: ogni pezzo col suo sprite
+    // (rampa, moduli, rampa, nell'angolo scelto), poi le ringhiere sopra
+    // (come in partita: la ringhiera sopra i pezzi); col riquadro di ogni
+    // pezzo se `box`
+    const bridgeGhost = (list, col, a, box = false) => {
+      for (const e of list) { const o = objects[e.object]; if (o && o.sprite) drawSprite(r, assets, o.sprite, 0, e.x, e.y, 1, 1, 0, col, a); }
+      for (const e of list) { const o = objects[MOD_RAILS[e.object]]; if (o && o.sprite) drawSprite(r, assets, o.sprite, 0, e.x, e.y, 1, 1, 0, col, a); }
+      if (box) for (const e of list) { const o = objects[e.object], b = o && tightBounds(assets, o.sprite, e.x, e.y); if (b) outline(b, 1.5 * px, c.white, a); }
+    };
     if (ed.tool === "select") {
       // [§9.237] la montagna sotto il puntatore (la base) e quella trascinata
       // (con la gemella, a specchio), in anteprima dove andra'
@@ -2453,7 +2506,10 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
           mOutline(geoOf(f), 2, 0.9, ox, oy);
         }
       }
-      for (const e of ed.sel) { if (!scene.instOf(e)) continue; const b = boxOf(e); outline(b, 4 * px, c.black, 0.35); outline(b, 2 * px, c.white, 0.95); }
+      // ([§9.258] i ponti trascinati: fermi nel suolo, e interi dove andranno)
+      const moving = ed.move && ed.move.on && ed.move.plan;
+      if (moving) for (const P of ed.move.plan) bridgeGhost(P.pieces, c.white, P.twin ? 0.45 : 0.7, true);
+      for (const e of ed.sel) { if (!scene.instOf(e) || (moving && MOD_PIECES.has(e.object))) continue; const b = boxOf(e); outline(b, 4 * px, c.black, 0.35); outline(b, 2 * px, c.white, 0.95); }
       // le gemelle della scelta, che seguono ogni modifica: un riquadro sottile
       if (sym !== "none" && !ed.move) for (const t of scene.withTwins(selected(), sym)) if (!ed.sel.has(t)) outline(boxOf(t), 1.5 * px, c.white, 0.6);
       if (ed.over && !ed.sel.has(ed.over)) outline(boxOf(ed.over), 1.5 * px, c.white, 0.7);
@@ -2633,7 +2689,9 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       // [§9.184] con la simmetria anche il fantasma della gemella ([§9.191]
       // dell'altro schieramento: col suo sprite)
       const list = toPlace(gx, gy), col = inMap(gx, gy) && canStart(list) ? c.white : 0x4040ff;
-      for (const e of list) {
+      // ([§9.258] un ponte modulare: i suoi pezzi, non la casella)
+      if (MOD_ITEMS.includes(st.object)) { bridgeGhost(list, col, 0.6); draw.setAlpha(0.6); draw.circleColour(gx, gy, 10 * px, col, col, false); }
+      else for (const e of list) {
         const spr = sideLook(objects, e) || st.sprite || (o && o.sprite), k = isStart(e) ? FLAG_SCALE : 1; // §9.196: la bandierina
         if (spr) drawSprite(r, assets, spr, 0, e.x, e.y, k, k, 0, col, e === list[0] ? 0.6 : 0.4);
         if (spr && e.object === FAKE && spr !== "alb1_F") fakeMark(draw, e.x, e.y, 1, e === list[0] ? 0.6 : 0.4); // §9.203
