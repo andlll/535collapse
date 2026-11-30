@@ -16211,3 +16211,13 @@ automaticamente se il fiume si allarga o si restringe".
   durante un caricamento della pagina (dopo i clic nel menu) l'errore ferma
   l'attesa invece di riprovare. Le sei attese di quel tipo ora guardano prima
   che ci siano __game e il menu (enemy_manager_menu); la prova passa.
+- Nella stessa CI, sull'altra corsa dello stesso commit, editorbridge.mjs:
+  nessuna linea disegnata ha avuto il suo ponte (e nell'altra corsa tutto
+  bene). La polilinea ora carica la tavolozza (gli sprite dei ponti):
+  con la grafica emulata della CI il caricamento manda le immagini alla
+  GPU emulata, la pagina si ferma e i clic della prova potevano perdersi
+  (§9.199). Rallentando qui la CPU di 8 volte non si riproduce (quel lavoro
+  e' nel processo della GPU, che il rallentamento non tocca): la causa e'
+  probabile, non provata. La prova ora aspetta la tavolozza pronta (come chi
+  usa l'editor, che vede "Caricamento"), e se una linea non nasce lo dice
+  subito, con lo stato dell'editor.

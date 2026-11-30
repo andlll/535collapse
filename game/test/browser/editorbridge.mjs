@@ -80,10 +80,14 @@ await E(() => { const E = window.__editor; for (const k of Object.keys(E.ed.sym)
 console.log("vista", JSON.stringify(await E(() => { const v = window.__editor.view; return [v.x, v.y, v.scale]; })));
 const toScreen = ([x, y]) => E(([x, y]) => { const v = window.__editor.view; return [(x - v.x) / v.scale, (y - v.y) / v.scale]; }, [x, y]);
 const btn = async (k) => E((k) => window.__editor.layout().buttons.find((b) => b.key === k), k);
+const lineCount = () => E(() => { const m = window.__editor.scene.map; return (m.rivers || []).length + (m.roads || []).length; });
 const line = async (kind, pts) => {
+  const n0 = await lineCount();
   await E((kind) => { window.__editor.ed.line.kind = kind; window.__editor.ed.lsel = null; }, kind);
   for (const p of pts) await page.mouse.click(...(await toScreen(p)));
   await key("Enter");
+  // (se la linea non c'e' lo si dice qui: i ponti mancanti dopo sarebbero solo la conseguenza)
+  if ((await lineCount()) === n0) console.log("     (linea " + kind + " non creata: " + JSON.stringify(await E(() => { const ed = window.__editor.ed; return { tool: ed.tool, drawing: ed.drawing && ed.drawing.pts.length, lsel: !!ed.lsel, catalog: window.__editor.catalog() }; })) + ")");
   if (await E(() => !!window.__editor.ed.lsel)) await key("Escape"); // (la linea finita resta scelta: Esc la lascia)
   if (process.env.DEBUG) console.log("dopo", kind, JSON.stringify(await E(() => { const m = window.__editor.scene.map, ed = window.__editor.ed; return { rivers: m.rivers.map((r) => r.pts.length), roads: m.roads.map((r) => [r.kind, r.pts.length]), drawing: ed.drawing && ed.drawing.pts.length, lsel: !!ed.lsel, br: m.instances.filter((e) => /^ponte_m/.test(e.object)).length }; })));
 };
@@ -97,6 +101,9 @@ const bridges = () => E(async () => {
 });
 const b = await btn("line");
 await page.mouse.click(b.x, b.y); await settle();
+// (la polilinea carica la tavolozza, per gli sprite dei ponti: in CI, con la
+// grafica emulata, mentre carica la pagina e' ferma e i clic si perdevano)
+await page.waitForFunction(() => window.__editor.catalog() === "ready", null, { timeout: 120000 });
 // il fiume, da ovest a est; il sentiero lo passa da nord a sud
 await line("river", [[1300, 2200], [2400, 2250], [3500, 2200]]);
 await line("road2", [[2000, 1300], [2060, 2650]]);
