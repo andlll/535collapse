@@ -216,6 +216,9 @@ export function noMovesCheck(w) {
   const g = w.g;
   if (w.room === "menu" || g.gameover || g.victory || w.exists("victory_manager") || w.exists("gameover_manager")) return;
   if (w.room === "lvl03" && g.l3 && g.l3.phase === 2) return;
+  // [§9.259] il livello 8 ha per ora solo la mappa: il giocatore non ha
+  // unita' (le dara' la regia), e senza mosse la partita finirebbe subito
+  if (w.room === "lvl08") return;
   if (g.sk && g.sk.pvp) return; // §9.155: nella partita a due la fine la decide sk_manager
   if (canAct(w)) { g.nomoves = 0; return; }
   g.nomoves = (g.nomoves || 0) + 1;

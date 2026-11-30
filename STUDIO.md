@@ -16319,3 +16319,57 @@ volta".
   (ponte_sposta_1-4.png): il fantasma dell'inserimento coi tre pezzi, quello
   dello spostamento di traverso al secondo fiume. editorbridge.mjs,
   edinsert.mjs, modbridge.mjs, editor.mjs e i test di unita' passano.
+
+### 9.259 Livello 8: la mappa dell'autore, fatta con l'editor
+
+Richiesta dell'autore (30 novembre 2026, stessa PR di §9.258, 0.2620), col
+file `dustveil-lvl08.dvmap` salvato dall'editor del gioco: "questo intanto
+e' il livello 8, inizia ad implementarlo come da mappa, poi ti spiego la
+regia".
+
+**La mappa** (`mappe/lvl08.dvmap`, il file dell'autore com'e'): 3000 x
+10000, sfondo green1; 558 voci: 313 alberi (col loro stile), il rosso in
+cima (castello con 2 arcieri dentro, centro-bandierina, due caserme, stalla,
+due torri con un arciere ciascuna, le mura con la porta a y 823), il blu
+lungo tutta la mappa verso sud (106 unita': 41 lavoratori, 20 arcieri, 17
+cavalieri, 16 picchieri, 8 fanti, 3 catapulte, un ariete; 3 castelli, 12
+torri, 19 case, 14 campi, 3 mulini, 9 magazzini, 4 caserme, 3 stalle, mura e
+porte; la bandierina blu in fondo, a (1425, 9493)); 7 miniere d'oro, rovine,
+fontana, colonna, pietre; 3 ponti modulari (pietra m2b due volte, legno a
+croci m3, legno m1c); 3 fiumi, 11 strade, 8 macchie, 8 montagne, 23 chiazze
+d'erba.
+
+**Dalla mappa al livello** (`tools/24_dvmap.mjs`, nuovo): il `.dvmap`
+(gzip del JSON "535-scenario" versione 2) diventa `scenari/lvl08.json`, poi
+tools/07 la room, come gli scenari di Tiled. Le regole sono quelle di "Prova
+mappa", ora in una funzione sola (mapfile.js `playInstances`, che usa anche
+`testRoom`): unita' ed edifici blu diventano gli oggetti del nemico
+(BLUE_OF), la casa blu il suo stile blu, i municipi in piu' nel gruppo
+hall, il manager; le bandierine delle partenze non sono istanze (§9.232,
+"solo per la posizione di visualizzazione iniziale"): quella rossa da' la
+vista iniziale (centrata e dentro la mappa: qui (0, 0)). tools/07 per gli
+scenari della versione 2 porta nella room anche stile, arcieri dentro e
+nebbia (`editor_instance`, come scenarioToRoom); gli scenari di Tiled
+(versione 1) restano come prima. La room che ne esce e' identica, istanza
+per istanza e forma per forma, a quella di "Prova mappa" (provato).
+- Il livello nel gioco: app.js (ROOMS, TIERS con citta), menu.js (la voce
+  8 nell'elenco, "Escape from the city" della lista dell'originale, e la sua
+  etichetta), save.js (si salva), progress.js UNLOCK_ALL a 8 (provvisorio
+  come per il 7). Senza storia ("Coming soon"), senza segnalino sulla mappa
+  della campagna, senza obiettivi ne' vittoria: arrivano con la regia.
+- In attesa della regia: il giocatore non ha unita' (nella mappa il rosso
+  ha solo edifici) e la sconfitta senza mosse (§9.39) chiudeva la partita
+  dopo 3 s: per il livello 8 per ora non c'e'. Niente economia nemica (c'e'
+  solo dove c'e' un centro nemico, e qui il centro blu e' la bandierina).
+- La CI rifa' gli scenari anche dai `.dvmap` e controlla che siano quelli
+  versionati (come per i `.tmx`); lvl08 in soak.mjs e saves.mjs.
+- Prove: `game/test/browser/lvl08.mjs` (nuova, in CI): 3000 x 10000 con la
+  vista in cima; 106 unita' nemiche e nessuna del giocatore; gli edifici
+  rossi e blu della mappa; gli arcieri dentro (1, 1, 2); le case blu nei
+  sei stili blu; i 24 pezzi dei ponti; niente economia nemica e la partita
+  non finisce da sola dopo 600 passi; nessun errore. soak.mjs e saves.mjs su
+  lvl08 (3000 passi, salvataggio e ripristino identico), editor.mjs e
+  skcustom.mjs ("Prova mappa" e le mappe dell'editor in partita), test di
+  unita' (l'andata e ritorno scenario-room ora sa che stile e
+  impostazioni delle mappe dell'editor arrivano alla room). Le foto della
+  mappa intera senza nebbia, dall'alto in basso, mandate all'autore.

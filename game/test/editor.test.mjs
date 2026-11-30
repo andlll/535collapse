@@ -119,7 +119,10 @@ test("§9.181 scenario e room: andata e ritorno", async () => {
     assert.equal(room.instances[0].length, sc.instances[0].group ? 8 : 7);
     const back = roomToScenario(room);
     for (const k of ["name", "width", "height", "background", "colour", "view"]) assert.deepEqual(back[k], sc[k], `${f}: ${k}`);
-    const strip = (i) => { const o = { ...i }; delete o.sprite; return o; }; // (la variante non arriva alla room: tools/07)
+    // (la variante non arriva alla room: tools/07; [§9.259] nelle mappe
+    // dell'editor, versione 2, si' (con gli arcieri dentro e la nebbia), ma
+    // roomToScenario non le riporta)
+    const strip = (i) => { const o = { ...i }; delete o.sprite; delete o.garrison; delete o.fog; return o; };
     assert.deepEqual(back.instances, sc.instances.map(strip), f);
     for (const k of ["roads", "rivers", "bridges", "patches", "paths"]) assert.deepEqual(back[k], sc[k] || [], `${f}: ${k}`);
   }
