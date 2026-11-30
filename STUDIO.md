@@ -16221,3 +16221,63 @@ automaticamente se il fiume si allarga o si restringe".
   probabile, non provata. La prova ora aspetta la tavolozza pronta (come chi
   usa l'editor, che vede "Caricamento"), e se una linea non nasce lo dice
   subito, con lo stato dell'editor.
+
+### 9.257 Livello 7: vita, tiro furtivo subito, la scheda della nebbia, edifici, bersagli
+
+Richieste dell'autore (30 novembre 2026, stessa PR, 0.2619): "lvl7,
+l'arciere deve ricaricare 1hp al secondo altrimenti e' impossibile. Il tiro
+"preciso" deve partire subito senza pause. Deve esserci una scheda
+informativa che spiega con esempi come funziona il livello stealth (cosa
+significano i punti esclamativi, i due tipi di tiro eccetera). Gli edifici
+si renderizzano ancora troppo tardi, cioe' quando gia' la nebbia di guerra
+dell'arciere li ha scoperti, per cui fanno "pop" dal nulla. Ci sono alcuni
+personaggi nemici che l'arciere non riesce a colpire (soldati vicini ai
+campi di grano attorno al mulino), verificare non ci siano problemi in quel
+punto".
+
+- La vita: l'arciere della nebbia riprende un punto ogni 60 passi (1 s;
+  LV7.regenEvery), fino al massimo (lvl07.js, la regia).
+- Il tiro "preciso" e' il furtivo (il mirino, F): le sue fasi erano 13, 94,
+  13 passi (la freccia partiva dopo 107, quasi 2 s di caricamento); ora 1,
+  10, 13: parte dopo 11 passi. Resta quello che lo distingue: solo al
+  bersaglio scelto, da fermo, piu' lontano, un ignaro muore senza rumore.
+- La scheda della nebbia (stealth.js fogCard, scheda_nebbia): al centro
+  dello schermo, sopra tutta l'interfaccia (Draw GUI End), opaca; una riga
+  per regola con il suo esempio disegnato con gli sprite del gioco su un
+  po' di prato: i banchi di nebbia (le nuvole), la vista dei nemici (il
+  fante con le due linee davanti), il "!" rosso (in allarme), il "!"
+  arancione (il messaggero), il tiro furtivo e il rapido (i loro pulsanti),
+  i lavoratori che avvisano, la vita (+1/s). Una colonna; due se non ci sta
+  in altezza (a 1280 x 720 due); fuori dalla colonna dei pulsanti a destra.
+  Si apre dopo il secondo dialogo d'inizio (dialogo_7_1, destroy) e col
+  pulsante "?" (scheda_nebbia_button, sotto il riquadro degli inattivi);
+  un clic la chiude. Come i dialoghi la partita non si ferma (all'inizio
+  l'arciere e' lontano dalle pattuglie). I testi in cinque lingue. Sono
+  istanze dell'interfaccia (world.js isUiObject: ^scheda_), fuori dalla
+  partita e dai salvataggi.
+- Gli edifici: si mostravano quando la vista dell'arciere toccava la loro
+  maschera, cioe' la pianta a terra; il disegno sale di centinaia di px
+  (tetti, torri) e la nebbia sopra si apriva prima: il "pop". Ora conta il
+  riquadro del disegno (fog.js inHunterSightDrawn, in revealBuilding). Le
+  torri nemiche avevano la loro copia della regola (ranged.js enemyTower):
+  ora usano revealBuilding anche loro.
+- I nemici che non si colpivano: provato nel livello vicino ai quattro campi
+  del mulino (e lontano, per confronto), dando l'ordine come il destro: il
+  tiro parte e colpisce dappertutto, i campi non fermano le frecce (non sono
+  solidi). Il guaio era la scelta del bersaglio: fanti, picchieri e arcieri
+  nemici hanno la maschera ow73, ai piedi; un clic destro sul corpo o sulla
+  testa non trovava nessuno, e col tiro furtivo (solo al bersaglio scelto)
+  l'arciere ci andava senza tirare. Al mulino passano i tre picchieri della
+  pattuglia della cima. Ora (solo per l'arciere della nebbia: ranged.js
+  huntPick) prima la maschera come prima, poi il nemico visibile nel cui
+  disegno cade il punto (fra piu' d'uno, coi piedi piu' vicini).
+- Prove: hunter.mjs (§9.257: la scheda dopo i due dialoghi e il "?", +5 di
+  vita in 5 s, il picchiere scelto col clic sul corpo e sulla testa e non
+  con la sola maschera, la freccia del tiro furtivo 13 passi dopo l'ordine,
+  una torre che arriva da nord si mostra quando la vista tocca il disegno e
+  non ancora la pianta); stealth.mjs (il furtivo su un ignaro entro 60
+  passi, prima >= 100; fra una scena e l'altra via le frecce in volo e
+  l'ordine: col tiro subito una freccia della scena prima colpiva il
+  bersaglio nuovo); lvl07.mjs, soak e saves su lvl07, test di unita'. Le
+  foto della scheda in italiano (1280 x 720, due colonne) e in inglese
+  (1600 x 900, una colonna).

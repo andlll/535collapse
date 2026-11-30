@@ -2228,6 +2228,22 @@
       "kit": false,
       "nota": "livello 7 (§9.148, stealth.js): un banco di nebbia che va avanti e indietro in orizzontale; dentro i nemici vedono a meta'"
     },
+    "scheda_nebbia": {
+      "sprite": null,
+      "parents": [],
+      "solid": false,
+      "depth": 0,
+      "kit": false,
+      "nota": "livello 7 (§9.257, stealth.js fogCard): la scheda che spiega la nebbia, i ! e i due tiri"
+    },
+    "scheda_nebbia_button": {
+      "sprite": null,
+      "parents": [],
+      "solid": false,
+      "depth": 0,
+      "kit": false,
+      "nota": "livello 7 (§9.257): il pulsante ? che riapre la scheda della nebbia"
+    },
     "stealth_segni": {
       "sprite": null,
       "parents": [],

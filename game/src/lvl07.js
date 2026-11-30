@@ -38,6 +38,7 @@ export const LV7 = {
   knightR: 800,      // le macchine a tanti px dalle stalle: i cavalieri le attaccano
   stablesR: 700,     // i cavalieri: quelli a meno di tanti px dalle stalle
   winR: 130,         // l'arciere a tanti px dal palo piu' in alto: vittoria
+  regenEvery: 60,    // [§9.257] l'arciere riprende un punto di vita ogni tanti passi (1 s)
   shootingTower: [2218, 5979], // l'unica torre che tira (l'autore: "l'unica che lo vede"); le altre e le fortezze di vedetta
   enterX: 70,        // le macchine entrano dal bordo sinistro, a tanti px
   enterGap: 260,     // la prossima quando nessuna macchina e' a meno di tanti px dall'entrata
@@ -82,6 +83,7 @@ export function enemyManagerLv7() {
       Object.assign(g, { stealth: 1, night: 0, food: 0, wood: 0, gold: 0, stone: 0 });
       if (!g.en) g.en = { food: 0, wood: 0, gold: 0, stone: 0, pop: 0, idle: 0 };
       w.create("stealth_segni", 0, 0);
+      w.create("scheda_nebbia_button", 0, 0); // §9.257: il "?" della scheda della nebbia
       // l'arciere della nebbia
       const a = [...w.all("ally_arciere")][0];
       if (a) Object.assign(a, { hunter: 1, shotMode: "furtivo", comp: 200 });
@@ -146,6 +148,9 @@ export function enemyManagerLv7() {
       const a = archerOf(w);
       // sconfitta: l'arciere
       if (!a) { lose(w, L, "archer"); return; }
+      // [§9.257, richiesta dell'autore: "l'arciere deve ricaricare 1hp al
+      // secondo altrimenti e' impossibile"] un punto di vita al secondo (60 passi)
+      if (L.t % LV7.regenEvery === 0 && a.life > 0 && a.life < a.slife) a.life = Math.min(a.slife, a.life + 1);
       // le pattuglie: lungo il giro; chi e' in allarme o combatte lo lascia
       // e, finito (fermo), lo riprende dalla sua tappa
       for (const e of w.all("enemy_unit")) {

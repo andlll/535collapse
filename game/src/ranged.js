@@ -6,14 +6,13 @@
 
 import { audio } from "./audio.js"; // §9.139
 import { hintOnce } from "./hints.js";
-import { sightK, seenNear } from "./fog.js";
 import { tr } from "./i18n.js";
 import { ANIM } from "./animTables.js";
 import { pointDirection, pointDistance, lengthdirX, lengthdirY, degtorad, irandomRange } from "./gm.js";
 import { GRID, generateFields, scrMove, moveFlowField, mpPotentialStep, arriveIfBlocked, seesGoal, seesTarget, armStopTimer, stopTimer, rallyRetry, onFormationSlot, destinationBack, rallyGo, snapToSlot, moveStalled } from "./pathing.js";
 import { REPOS_WAIT, shootable, firingSpot, aimArrow, arrowStopped, towerTarget, towerArrow } from "./archery.js";
 import { phaseOf, walkCycle, boxSelect, escapeDeselect, unitDrawEnd, unitPanel, controlGroups, dcOn, dcArm } from "./units.js";
-import { baseCounters } from "./enemybuild.js";
+import { baseCounters, revealBuilding } from "./enemybuild.js";
 import { holdStill } from "./siege.js";
 import { lmStep, lmReady } from "./lastmile.js";
 import { ST, huntHit } from "./stealth.js"; // §9.148
@@ -23,6 +22,7 @@ import { showDamage } from "./damage.js";
 import { burnTick } from "./effects.js";
 import { bloodHit } from "./blood.js";
 import { dhypot, dsin } from "./dmath.js"; // §9.152
+import { spriteBounds } from "./sprites.js"; // §9.257
 
 const iso = (dir) => 1 - 0.36 * Math.abs(dsin(degtorad(dir)));
 // [§9.170, richiesta dell'autore] la freccia che colpisce un'unita': il colpo
@@ -39,6 +39,28 @@ const BLACK = 0, GREEN = 0x008000, WHITE = 0xffffff;
 // invece che subito.
 const ALLY_HIT = { enemy_warrior: 6, enemy_picchiere: 6, enemy_arciere: 6, enemy_cavaliere: 4,
                    enemy_ariete: 3, enemy_catapulta: 3, enemy_omino: 5 }; // §9.44: come la freccia nemica sul civile
+
+// [§9.257, segnalazione dell'autore: "ci sono alcuni personaggi nemici che
+// l'arciere non riesce a colpire (soldati vicini ai campi di grano attorno al
+// mulino)"] Il bersaglio del clic destro dell'arciere della nebbia: i soldati
+// nemici (fanti, picchieri, arcieri) hanno la maschera ow73, ai piedi: un
+// clic sul corpo o sulla testa non trovava nessuno, e col tiro preciso (solo
+// al bersaglio scelto) l'arciere andava li' senza tirare. Come prima la
+// maschera; se li' non c'e' nessuno, il nemico visibile nel cui disegno cade
+// il punto (fra piu' d'uno, quello coi piedi piu' vicini al punto)
+export function huntPick(w, x, y) {
+  const e = w.instancePosition(x, y, "enemy_unit");
+  if (e) return e;
+  let best = null, bd = Infinity;
+  for (const o of w.all("enemy_unit")) {
+    if (!o.alive || o.visible === false || !o.sprite_index || !w.assets) continue;
+    const b = spriteBounds(w.assets, o.sprite_index, o.x, o.y, o.image_xscale, o.image_yscale);
+    if (!b || x < b[0] || x > b[2] || y < b[1] || y > b[3]) continue;
+    const d = dhypot(x - o.x, y - o.y);
+    if (d < bd) { bd = d; best = o; }
+  }
+  return best;
+}
 
 export function allyArrow(tower) {
   const collisions = {};
@@ -601,7 +623,7 @@ export function allyArcher(p) {
       if (i.action !== 1) i.alarm.set(0, irandomRange(5, 13));
       i.action = 1;
       i.warwork = 4;
-      const e = w.instancePosition(w.mouse.x, w.mouse.y, "enemy_unit");
+      const e = i.hunter ? huntPick(w, w.mouse.x, w.mouse.y) : w.instancePosition(w.mouse.x, w.mouse.y, "enemy_unit"); // §9.257
       if (e) { i.warwork = 1; i.atkorder = 1; i.atktarget = e; }
       else { i.atkorder = 0; i.atktarget = null; }
       if (!w.positionMeeting(i.dirox, i.diroy, "torre") && !w.positionMeeting(i.dirox, i.diroy, "castello")) i.presidiowork = 0;
@@ -835,10 +857,8 @@ export function enemyTower(p) {
       if (f) w.destroy(f);
     },
     step(i, w) {
-      const g = w.g, n = sightK(w); // §9.88: 1 - night, anche nel crepuscolo
-      const near = (obj, r) => seenNear(w, i, obj, r + r * n, 2.01 * r); // §6.3 N3: stesso risultato di distance_to_object(instance_nearest) < r + r*n
-      if (near("ally_unit", 150) || near("ally_build", 200) || i.hit === 1 || near("castello", 500) || near("torre", 500)
-          || w.room === "menu" || g.fogville === 0) i.visible = true;
+      const g = w.g;
+      revealBuilding(i, w); // (§9.257: la stessa regola degli altri edifici nemici, che ora guarda anche il disegno)
       if (i.life <= 0) {
         baseCounters(i, g, ["x650", "y5800", "y1500"]);
         lostBuilding(w, i); // §9.45

@@ -39,7 +39,7 @@ export const isUiObject = (name, parents = []) => UI_PARENTS.some((p) => parents
   // §9.154: _blink le risorse che mancano; _placer il fantasma di chi costruisce
   // §9.154: mplus_* i "+" alle estremita' delle mura, oodl/oosl/ovbl/oval le
   // anteprime dei prolungamenti
-  || /_clicker$|_button$|_blink$|_placer$|^mplus_|^(oodl|oosl|ovbl|oval)$|^dialogo|^hint_|^tooltip/.test(name);
+  || /_clicker$|_button$|_blink$|_placer$|^mplus_|^(oodl|oosl|ovbl|oval)$|^dialogo|^hint_|^tooltip|^scheda_/.test(name); // (§9.257: la scheda della nebbia)
 
 const CELL = 128;
 // [Richiesta dell'autore] passi della dissolvenza fra due sprite (swapSprite)

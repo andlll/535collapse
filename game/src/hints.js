@@ -294,7 +294,7 @@ export const DIALOGS = {
   // per il porting dalla regia dell'autore, da rivedere con lui)
   dialogo_7_0: { who: ARCHER, arm: 30, next: "dialogo_7_1",
                  text: "This fog... in this season? I can barely see my own hands. But if I can't see them, they can't see me: I'll use it to slip past that patrol." },
-  dialogo_7_1: { who: ARCHER, arm: 30,
+  dialogo_7_1: { who: ARCHER, arm: 30, destroy: (i, w) => w.create("scheda_nebbia", 0, 0), // (§9.257: poi la scheda della nebbia)
                  text: "When the pikemen go down to the granary, I'll wait by the walls among the yellow flowers until they come back up. Stealth shot (F) kills an unaware enemy in silence; rapid shot (R) is fast, but noisy." },
   dialogo_7_2: { who: ARCHER, arm: 30,
                  text: "The gate is shut, and my arrows will never break it. I need siege engines: the invaders must be keeping some in these lands." },

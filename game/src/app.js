@@ -48,7 +48,7 @@ import { loadSettings, saveSettings } from "./settings.js";
 import { setLanguage, t, tr } from "./i18n.js";
 import { PauseMenu } from "./pause.js";
 import { enemyManagerMenu, fogController, fog01, VERSION, skLayout } from "./menu.js";
-import { fogBank, stealthMarks, shotClicker, shotAction, provaNebbia } from "./stealth.js"; // §9.148
+import { fogBank, stealthMarks, shotClicker, shotAction, provaNebbia, fogCard, fogCardButton } from "./stealth.js"; // §9.148; §9.257: la scheda
 import { enemyManagerLv7 } from "./lvl07.js"; // §9.178
 import { captureGame, restoreGame, stateHash, stateDump } from "./snapshot.js";
 import { simSeed, freshSeed, simSeedValue } from "./rng.js"; // §9.152
@@ -479,6 +479,8 @@ async function main() {
   // [§9.148] livello 7: banchi di nebbia, il "!", i modi di tiro, la prova
   world.register("nebbia_banco", fogBank());
   world.register("stealth_segni", stealthMarks());
+  world.register("scheda_nebbia", fogCard()); // §9.257
+  world.register("scheda_nebbia_button", fogCardButton());
   world.action("tiro", shotAction); // §9.154
   world.register("tiro_furtivo_clicker", shotClicker("furtivo"));
   world.register("tiro_rapido_clicker", shotClicker("rapido"));

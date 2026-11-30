@@ -33,6 +33,7 @@
 import { ST } from "./stealth.js"; // §9.148
 import { c, mergeColour } from "./colours.js";
 import { dsin, sq } from "./dmath.js"; // §9.152
+import { spriteBounds } from "./sprites.js"; // §9.257
 
 export const FOG_CELL = 16;
 // valore da sottrarre (0-255) per cella: vista, gia' vista, mai vista
@@ -94,19 +95,30 @@ export function sightK(w) {
 // sempre (150 px, 300 di giorno, dal bordo): la nebbia si apriva fino a 600
 // px e la' dentro i nemici comparivano dal nulla. Basta che una parte del
 // nemico (il riquadro) ci entri. Le altre unita' come nell'originale.
-export function inHunterSight(w, i) {
+export function inHunterSight(w, i, box = null) {
   if (!w.g.stealth) return false;
   let k = null;
   for (const h of w.all("ally_arciere")) {
     if (!h.alive || !h.hunter) continue;
     if (k === null) k = sightK(w);
-    if (touches(w, i, shapeOf(w, h, k))) return true;
+    if (touches(w, i, shapeOf(w, h, k), box)) return true;
   }
   return false;
 }
-// l'ellisse [cx, cy, rx, ry] tocca il riquadro di i
-function touches(w, i, [cx, cy, rx, ry]) {
-  const bb = w.bbox(i) || [i.x, i.y, i.x, i.y];
+// [§9.257, segnalazione dell'autore: "gli edifici si renderizzano ancora
+// troppo tardi, cioe' quando gia' la nebbia di guerra dell'arciere li ha
+// scoperti, per cui fanno pop dal nulla"] per gli edifici il riquadro del
+// disegno, non della maschera: la maschera e' la pianta a terra, il disegno
+// sale di centinaia di px (tetti, torri) e la nebbia sopra si apriva prima
+// che la vista toccasse la pianta
+export function inHunterSightDrawn(w, i) {
+  if (!w.g.stealth) return false;
+  const sb = w.assets && i.sprite_index ? spriteBounds(w.assets, i.sprite_index, i.x, i.y, i.image_xscale, i.image_yscale) : null;
+  return inHunterSight(w, i, sb);
+}
+// l'ellisse [cx, cy, rx, ry] tocca il riquadro di i (o `box`)
+function touches(w, i, [cx, cy, rx, ry], box = null) {
+  const bb = box || w.bbox(i) || [i.x, i.y, i.x, i.y];
   const dx = (Math.max(bb[0], Math.min(cx, bb[2])) - cx) / rx, dy = (Math.max(bb[1], Math.min(cy, bb[3])) - cy) / ry;
   return dx * dx + dy * dy < 1;
 }
