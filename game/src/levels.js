@@ -22,6 +22,7 @@ import { sendRepair } from "./buildings.js";
 import { c } from "./colours.js";
 import { dhypot } from "./dmath.js"; // §9.152
 import { modPieces } from "./modbridge.js"; // §9.253
+import { LV9 } from "./lvl09.js"; // §9.274
 
 function createIfPorted(w, name, x, y) {
   return w.behaviours[name] ? w.create(name, x, y) : null;
@@ -1467,5 +1468,7 @@ export function objectiveMarks(w) {
     seen(["enemy_castello"], false, (c) => c.l8goal === 1);
     seen(["enemy_magazzino"], true, (b) => b.l8gold === 1);
   }
+  // [§9.274] livello 9: i due valichi (si sa dove sono: la trama li nomina)
+  if (w.room === "lvl09" && g.l9) for (const [x, y] of LV9.hills) at(x, y);
   return out;
 }

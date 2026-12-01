@@ -17,7 +17,7 @@ const load = (f) => JSON.parse(gunzipSync(readFileSync(new URL(f, DIR))).toStrin
 
 test("§9.271 le mappe del gioco: tutte .dvmap, niente Tiled", () => {
   assert.deepEqual(files.map((f) => f.replace(".dvmap", "")),
-                   ["lvl01", "lvl02", "lvl03", "lvl04", "lvl05", "lvl06", "lvl07", "lvl08", "match", "sk_bardonis", "sk_padus", "sk_rivo", "sk_silva", "sk_urbs"]);
+                   ["lvl01", "lvl02", "lvl03", "lvl04", "lvl05", "lvl06", "lvl07", "lvl08", "lvl09", "match", "sk_bardonis", "sk_padus", "sk_rivo", "sk_silva", "sk_urbs"]);
   assert.deepEqual(readdirSync(DIR).filter((f) => f.endsWith(".tmx")), []);
 });
 

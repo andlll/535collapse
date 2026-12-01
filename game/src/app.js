@@ -51,6 +51,7 @@ import { enemyManagerMenu, fogController, fog01, VERSION, skLayout } from "./men
 import { fogBank, stealthMarks, shotClicker, shotAction, provaNebbia, fogCard, fogCardButton } from "./stealth.js"; // §9.148; §9.257: la scheda
 import { enemyManagerLv7 } from "./lvl07.js"; // §9.178
 import { enemyManagerLv8 } from "./lvl08.js"; // §9.260
+import { enemyManagerLv9 } from "./lvl09.js"; // §9.274
 import { captureGame, restoreGame, stateHash, stateDump } from "./snapshot.js";
 import { simSeed, freshSeed, simSeedValue } from "./rng.js"; // §9.152
 import { Commands } from "./commands.js"; // §9.153
@@ -70,12 +71,13 @@ import { MM } from "./minimap.js"; // §9.239: le prove della minimappa (window.
 import { MOD_PIECES, modCells, modWalk, clearWalk, expandModItems, ALL_RAILS as BRIDGE_RAILS } from "./modbridge.js"; // §9.245
 
 // lvl03, lvl04, lvl05: scenari da Tiled (§9.10, §9.40, §9.74)
-const ROOMS = ["menu", "match", "lvl01", "lvl02", "lvl03", "lvl04", "lvl05", "lvl06", "lvl07", "lvl08", ...SK_ROOMS, "editor", "custom"]; // lvl06: §9.100; lvl07: §9.178; lvl08: §9.259; SK_ROOMS: §9.118; editor: §9.180; custom: §9.188
+const ROOMS = ["menu", "match", "lvl01", "lvl02", "lvl03", "lvl04", "lvl05", "lvl06", "lvl07", "lvl08", "lvl09", ...SK_ROOMS, "editor", "custom"]; // lvl06: §9.100; lvl07: §9.178; lvl08: §9.259; SK_ROOMS: §9.118; editor: §9.180; custom: §9.188
 // Gruppi d'atlas per room (tools/05_atlas.py, tier).
 const TIERS = { menu: ["core", "menu", "gioco"], match: ["core", "gioco"],
                 lvl01: ["core", "gioco", "citta"], lvl02: ["core", "gioco", "citta"], lvl03: ["core", "gioco"],
                 lvl04: ["core", "gioco"], lvl05: ["core", "gioco"], lvl06: ["core", "gioco", "citta"], lvl07: ["core", "gioco", "citta"],
                 lvl08: ["core", "gioco", "citta"], // §9.259
+                lvl09: ["core", "gioco", "citta"], // §9.274
                 ...Object.fromEntries(SK_MAPS.filter((m) => m.room).map((m) => [m.room, ["core", "gioco", ...(m.tiers || [])]])), // §9.118, §9.123: tiers
                 custom: ["core", "gioco"] }; // §9.188 (gli altri gruppi dagli oggetti della mappa, sotto)
 
@@ -366,6 +368,7 @@ async function main() {
   world.register("enemy_manager_lv6", enemyManagerLv6(path)); // §9.101
   world.register("enemy_manager_lv7", enemyManagerLv7()); // §9.178
   world.register("enemy_manager_lv8", enemyManagerLv8()); // §9.260
+  world.register("enemy_manager_lv9", enemyManagerLv9()); // §9.274
   world.register("ally_cavaliere", cavaliere(path));
   world.register("ally_omino", { ...omino(path), ...controlGroups(true) });
   world.register("ally_warrior", infantry("ally_warrior", path));
@@ -585,6 +588,7 @@ async function main() {
     if (roomName === "lvl06") { world.create("enemy_manager_lv6", 0, 0); world.create("objective_button", 0, 0); } // §9.101
     if (roomName === "lvl07") { world.create("enemy_manager_lv7", 0, 0); world.create("objective_button", 0, 0); } // §9.178
     if (roomName === "lvl08") { world.create("enemy_manager_lv8", 0, 0); world.create("objective_button", 0, 0); } // §9.260
+    if (roomName === "lvl09") { world.create("enemy_manager_lv9", 0, 0); world.create("objective_button", 0, 0); } // §9.274
     if (skStarts) skirmishStart(world, g, manager, fog, cam, skParams, skStarts); // §9.118
     if (world.mp) world.mp.truce = pvpTruce(g); // §9.156
   }

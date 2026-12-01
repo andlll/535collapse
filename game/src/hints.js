@@ -322,6 +322,25 @@ export const DIALOGS = {
                  text: "The enemy base! Two castles stand behind those walls: bring them both down and the valley is free." },
   dialogo_8_6: { who: SOLDIER2, arm: 30, timeout: 420,
                  text: "One castle has fallen! Only one left." },
+  // livello 9 [§9.274]: la regia e' in lvl09.js, che li crea (testi scritti
+  // per il porting dalla trama dell'autore, da rivedere con lui; i "dieci
+  // minuti" sono LV9.enemyLeft0)
+  dialogo_9_0: { who: SOLDIER2, arm: 30, next: "dialogo_9_1",
+                 text: "The invaders hold the two passes that command every road through these lands, and their towers have stood there for some time: if they keep both much longer, the whole region is theirs." },
+  dialogo_9_1: { who: SOLDIER2, arm: 30,
+                 text: "Take the rams and the catapults to the passes and tear their towers down, then raise towers of our own and hold both passes for fifteen minutes. If they keep both for ten more minutes, we have lost." },
+  dialogo_9_2: { who: SOLDIER2, arm: 30, timeout: 420,
+                 text: "One of their towers has fallen: their count starts over! Now build a tower of ours on the pass." },
+  dialogo_9_3: { who: SOLDIER2, arm: 30, timeout: 420,
+                 text: "Both passes are ours! Hold them for fifteen minutes and the region is free." },
+  dialogo_9_4: { who: SOLDIER2, arm: 30, timeout: 420,
+                 text: "We have lost a pass! Our count starts over: take it back." },
+  dialogo_9_5: { who: SOLDIER2, arm: 30, timeout: 420,
+                 text: "The invaders hold both passes again, and their count has started over: break one of their towers before time runs out!" },
+  dialogo_9_6: { who: SOLDIER2, arm: 30, timeout: 420,
+                 text: "One minute left before the invaders take the region for good! Break one of their towers!" },
+  dialogo_9_7: { who: SOLDIER2, arm: 30, timeout: 420,
+                 text: "Their soldiers are marching on the passes: defend our towers!" },
   // statue di lvl01: niente ritratto, titolo a 20 px
   dialogo_statua: { who: ["o_statua1_real", null, "Sacred statues"], arm: 30,
                     text: "Those monuments can heal your soldiers while they're nearby" },

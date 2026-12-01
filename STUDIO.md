@@ -16957,3 +16957,87 @@ particellare nuova del pennello bouquet".
   mappa, niente erba dipinta, le chiazze convalidate); soak.mjs e
   saves.mjs sul tutorial (ripristino identico), melee.mjs e orders.mjs sul
   tutorial, hintgap.mjs, editor.mjs, edinsert.mjs.
+
+### 9.274 Livello 9: "King of Two Hills", i due valichi
+
+Richiesta dell'autore (1 dicembre 2026, stessa PR di §9.270, 0.2621), col
+file `dustveil-lvl092.dvmap` salvato dall'editor: "livello 9 in allegato.
+la mappa si chiama "king of two hills", se vedi ci sono due torri nemiche
+ognuna con due arcieri dentro simmetriche al centro della mappa.
+L'obiettivo del giocatore e' distruggerle, costruire delle proprie torri e
+tenerle entrambe per 15 minuti per vincere la partita. Se una delle due
+viene distrutta l'obiettivo si azzera e si ricomincia. Il giocatore blu
+cerchera' di fare lo stesso, per cui all'inizio la partita si aprira' col
+countdown gia' in corso, ma il giocatore e' avvantaggiato perche' ha gia'
+delle macchine d'assedio. A livello di trama: l'esercito deve prendere il
+controllo di due valichi strategici che permettono il controllo dei
+transiti e quindi dell'area, che ora e' caduta in mano all'invasore".
+
+**La mappa** (`mappe/lvl09.dvmap`, il file dell'autore com'e'): 9500 x
+5000; il giocatore in basso al centro (municipio, bandierina, due
+lavoratori, 3 guerrieri, 2 picchieri, 2 arcieri, 2 arieti, 2 catapulte,
+case, mulino, magazzino, un campo); la base nemica in alto a sinistra
+(municipio: l'economia nemica, campi, case, caserme, stalle), la fortezza
+nemica in alto a destra (due castelli con 4 arcieri, mura, torri); i due
+valichi fra le montagne, a (2276, 2405) e (7320, 2161), con la torre
+nemica e i suoi 2 arcieri e i soldati nemici attorno; nebbia (banchi e
+nebbia estetica), 3 fiumi, 12 strade, 8 montagne, 19 chiazze d'erba.
+
+**La regia** (`game/src/lvl09.js`, enemy_manager_lv9; i numeri in LV9):
+- *Chi tiene un valico:* una parte che ha almeno una torre finita entro 600
+  px dal punto del valico, e l'altra nessuna (il giocatore: "torre"; il
+  nemico: enemy_torre). Con le torri di tutti e due, il valico non e' di
+  nessuno.
+- *I due conti alla rovescia* (15 minuti): quello di una parte scorre
+  mentre tiene tutti e due i valichi e torna a 15 minuti appena ne perde
+  uno (la torre abbattuta: "l'obiettivo si azzera e si ricomincia").
+  Quello del giocatore a zero: la vittoria (codice del livello 10, 2 1 9 4
+  7); quello del nemico a zero: la sconfitta ("Gli invasori hanno tenuto
+  entrambi i valichi: la regione e' perduta"). Il conto del nemico parte
+  gia' avviato da 10 minuti (li tiene "da 5": scelta mia, da tarare).
+- *Il nemico fa lo stesso.* L'economia della base (ECO.lvl09: 3 lavoratori
+  di partenza, fino a 8, 600 di pietra in scorta, fino a 12 soldati suoi)
+  ricostruisce le torri perse nello stesso punto, togliendo le rovine,
+  quando non ci sono soldati del giocatore vicini (economy.js, come gli
+  altri edifici persi): provato, senza nessuno a difenderlo il valico torna
+  suo in circa un minuto e mezzo, e il suo conto riparte da 15 minuti. La
+  regia manda i soldati dell'economia in attesa (almeno 4, la prima dopo 3
+  minuti, poi al piu' ogni 2) contro la torre del giocatore su un valico,
+  o contro i suoi soldati vicini a un valico che il nemico non tiene (col
+  campo dei soli ostacoli fissi, come le ondate dell'economia, che qui
+  sono spente: attackAt 0).
+- *Il giocatore* parte con 200 cibo, 200 legna, 100 oro e 400 di pietra
+  (due torri). La vista parte sull'esercito (quella della bandierina, con
+  lo zoom, lasciava il municipio sul bordo: come il livello 8).
+- *Dialoghi* (hints.js dialogo_9_0..9_7, il soldato): la partenza (i
+  valichi, cosa fare, i dieci minuti), la prima torre nemica caduta, i due
+  valichi presi, un valico perso, il nemico che li riprende, l'ultimo
+  minuto del nemico, la prima ondata. *Obiettivi:* distruggere le torri
+  nemiche e costruire le proprie (n/2 valichi), tenerli (il conto del
+  giocatore), il nemico (n/2 valichi o il suo conto: "sconfitta fra 9:58");
+  i due valichi sulla minimappa. Titolo "King of Two Hills" (al posto di
+  "Allies" della lista dell'originale: Il re dei due colli, El rey de las
+  dos colinas, O rei das duas colinas, König der zwei Hügel, Le roi des
+  deux collines), storia nel menu, testi di vittoria e sconfitta. Tutto
+  scritto da me dalla trama dell'autore e tradotto nelle sei lingue, da
+  rivedere con lui.
+- Nel gioco: app.js (ROOMS, TIERS, la regia e gli obiettivi), menu.js
+  (la voce 9, la storia, l'etichetta), save.js, progress.js UNLOCK_ALL a 9
+  (provvisorio come per il 7 e l'8), endgame.js (il livello dopo, i testi,
+  il codice), nuovi.json (enemy_manager_lv9 e i dialoghi). Senza segnalino
+  sulla mappa della campagna: come per l'8, quando l'autore manda il
+  disegno.
+- Prove: `game/test/browser/lvl09.mjs` (in CI): la partenza (la mappa, le
+  torri dei valichi coi loro arcieri, le macchine, la pietra, i valichi al
+  nemico col suo conto a 10:00 e quello del giocatore fermo, l'economia, il
+  dialogo, i rombi); il conto che scorre; una torre nemica abbattuta (il
+  conto del nemico a 15:00 e fermo, il dialogo, la ricostruzione); le torri
+  del giocatore sui due valichi (il suo conto scorre, il dialogo; persa una
+  torna a 15:00, rifatta riparte); l'ondata contro la torre del giocatore;
+  la vittoria e la sconfitta. soak.mjs (3000 passi) e saves.mjs
+  (ripristino identico) su lvl09, in CI; lvl08.mjs; test di unita'. Foto
+  della partenza e del valico di sinistra.
+
+**Da provare giocando e tarare** (LV9, ECO.lvl09): quanto manca al nemico
+all'inizio, la pietra di partenza, la cadenza e la forza delle ondate,
+quanto in fretta il nemico rifa' le torri.
