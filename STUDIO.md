@@ -16465,3 +16465,26 @@ all'autore.
 **Da provare giocando e tarare** (LV8): l'esercito e la popolazione di
 partenza, quanto rende ogni razzia, la cadenza della base e dei rinforzi,
 quanto scappano i lavoratori.
+
+### 9.261 Il segnalino del livello 8 sulla mappa della campagna
+
+Richiesta dell'autore (1 dicembre 2026, stessa PR di §9.258, 0.2620), con un
+disegno (una macchina d'assedio e un soldato, 208 x 181, sfondo
+trasparente) e una foto del menu con una croce rossa a sinistra del 7:
+"questa l'icona da usare per il lvl8, va piazzata qua".
+
+- Il disegno e' `nuovi/sprites/cap8.png`; in nuovi.json "derivati" `cap_l8`,
+  largo 120 (e' largo: cosi' e' alto come il 7, 99 px), gruppo campagna.
+- menu.js: L8_MARK = (-332, -95) dal centro della mappa, misurato sulla foto
+  dell'autore (finestra di 2000 x 967 px di gioco, il 7 della foto cade al
+  pixel dove lo disegna il gioco: la croce in (668, 389) del gioco); il numero
+  85 px sopra, la freccia fr_corta dal 7 all'8 a meta' strada (come §9.179).
+- Sugli schermi stretti la mappa dall'8 all'1 non stava piu' accanto
+  all'elenco dei livelli: a 1280 x 720 l'8 finiva sotto l'elenco. Ora
+  (menu.js campaignFit) con l'8 sbloccato la mappa sta fra l'elenco e il
+  bordo destro e, solo se non ci sta, si rimpicciolisce tutta (segnalini,
+  frecce e numeri compresi: a 1280 px 0,82). Senza l'8 tutto come prima; a
+  1920 e 2000 px anche con l'8 come prima.
+- Prove: foto del menu a 2000 x 967 (l'8 dove la croce dell'autore), 1920 x
+  1080 e 1280 x 720 (tutta la mappa, l'8 accanto all'elenco); ui.mjs non
+  segnala niente sulle pagine della campagna; test di unita'.

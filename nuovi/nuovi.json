@@ -3564,6 +3564,12 @@
       "gruppo": "campagna",
       "nota": "segnalino del livello 7 (l'arciere, Fog) sulla mappa della campagna, disegnato dall'autore (§9.179); lato 100 come il 6"
     },
+    "cap_l8": {
+      "da": "cap8",
+      "lato": 120,
+      "gruppo": "campagna",
+      "nota": "segnalino del livello 8 (le razzie) sulla mappa della campagna, disegnato dall'autore (§9.261); largo 120 (e' largo: alto come il 7)"
+    },
     "ico_fiamma": {
       "da": "fiamma",
       "alto": 42,

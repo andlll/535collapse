@@ -881,14 +881,46 @@ const L7_ARROW = (() => {
   return [Math.round((x6 + x7) / 2), Math.round((y6 + y7) / 2), 0.75, 1.0, Math.round(dir - 180)];
 })();
 
+// [§9.261, indicazione dell'autore] il livello 8 (cap_l8): a sinistra del 7,
+// un po' piu' su (dove l'autore ha messo la croce rossa sulla sua foto del
+// menu), con la freccia dal 7
+export const L8_MARK = [-332, -95];
+const L8_LABEL = [L8_MARK[0], L8_MARK[1] - 85];
+const L8_ARROW = (() => {
+  const [x7, y7] = L7_MARK, [x8, y8] = L8_MARK, dir = (datan2(-(y8 - y7), x8 - x7) * 180) / Math.PI;
+  return [Math.round((x7 + x8) / 2), Math.round((y7 + y8) / 2), 0.75, 1.0, Math.round(dir - 180)];
+})();
+
+// [§9.261] Dove sta la mappa della campagna (MX: il suo centro) e quanto e'
+// grande (k): il segnalino dell'1 (663 px a destra del centro, largo 171)
+// dentro lo schermo, come prima (§9.27); con l'8 sbloccato anche il suo
+// (332 px a sinistra, largo 120) a destra dell'elenco dei livelli (bordo
+// destro listR): se non ci stanno tutti e due, piu' piccola
+const CAMP_RIGHT = 663 + 85, CAMP_LEFT8 = -L8_MARK[0] + 60;
+export function campaignFit(W, listR, shown) {
+  const right = W - 20 - CAMP_RIGHT;
+  if (shown < 8) return { MX: W / 2 + Math.min(0, W / 2 - 20 - CAMP_RIGHT), k: 1 };
+  const left = listR + 10 + CAMP_LEFT8;
+  if (left <= right) return { MX: Math.min(right, Math.max(left, W / 2)), k: 1 };
+  const k = (W - 20 - (listR + 10)) / (CAMP_RIGHT + CAMP_LEFT8);
+  return { MX: listR + 10 + CAMP_LEFT8 * k, k };
+}
+
 function drawCampaign(i, g, d, W, H) {
   d.setAlpha(0.9);
   // [§9.27] la mappa (1597 px, centrata) si sposta a sinistra quanto serve
   // perche' il segnalino del livello 1 (la citta', 663 px a destra del
   // centro, largo 171) resti nello schermo: sotto i 1536 px di larghezza
   // usciva a destra. A sinistra c'e' comunque l'elenco dei livelli.
-  const MX = W / 2 + Math.min(0, W / 2 - 20 - (663 + 85));
-  d.sprite("mappa_camp", 0, MX, H / 2);
+  // [§9.261] col segnalino dell'8 (a sinistra del 7) la mappa, dall'8 all'1,
+  // non sta piu' accanto all'elenco dei livelli sugli schermi stretti (a
+  // 1280 px l'8 finiva sotto l'elenco): fra l'elenco e il bordo destro,
+  // rimpicciolita (k) solo se non ci sta
+  const { MX, k } = campaignFit(W, i.listR || 290, shownCount(g));
+  const X = (x) => MX + x * k, Y = (y) => H / 2 + y * k;
+  const spr = (name, x, y) => d.spriteExt(name, 0, X(x), Y(y), k, k, 0, c.white, d.alpha);
+  const arrow = (A) => d.spriteExt("fr_corta", 0, X(A[0]), Y(A[1]), A[2] * k, A[3] * k, A[4], c.white, 1);
+  spr("mappa_camp", 0, 0);
   // [Richiesta dell'autore] i pannelli di vetro sfocano la mappa, non la
   // battaglia sotto
   d.refreshGlass();
@@ -898,41 +930,46 @@ function drawCampaign(i, g, d, W, H) {
     d.setFont("GUI_1");
     d.setHalign("center");
     if (i.lvlshown > 0) {
-      d.sprite("cap1", 0, MX + 663, H / 2 + 78);
-      d.text(MX + 663, H / 2 + 128, "1.");
+      spr("cap1", 663, 78);
+      d.text(X(663), Y(128), "1.");
     }
     if (i.lvlshown > 1) {
-      d.sprite("cap2", 0, MX + 463, H / 2 + 28);
-      d.sprite("fr_corta", 0, MX + 563, H / 2 + 53);
-      d.text(MX + 463, H / 2 + 88, "2.");
+      spr("cap2", 463, 28);
+      spr("fr_corta", 563, 53);
+      d.text(X(463), Y(88), "2.");
     }
     // [§9.13, richiesta dell'autore] il livello 3: il monastero e la
     // freccia dal 2 ([§9.51] il segnalino disegnato dall'autore, cap_l3)
     if (i.lvlshown > 2) {
-      d.sprite("cap_l3", 0, MX + L3_MARK[0], H / 2 + L3_MARK[1]);
-      d.spriteExt("fr_corta", 0, MX + L3_ARROW[0], H / 2 + L3_ARROW[1], L3_ARROW[2], L3_ARROW[3], L3_ARROW[4], c.white, 1);
-      d.text(MX + L3_LABEL[0], H / 2 + L3_LABEL[1], "3.");
+      spr("cap_l3", ...L3_MARK);
+      arrow(L3_ARROW);
+      d.text(X(L3_LABEL[0]), Y(L3_LABEL[1]), "3.");
     }
     // [§9.51] il livello 4: il ponte (cap_l4) e la freccia dal 3
     if (i.lvlshown > 3) {
-      d.sprite("cap_l4", 0, MX + L4_MARK[0], H / 2 + L4_MARK[1]);
-      d.spriteExt("fr_corta", 0, MX + L4_ARROW[0], H / 2 + L4_ARROW[1], L4_ARROW[2], L4_ARROW[3], L4_ARROW[4], c.white, 1);
-      d.text(MX + L4_LABEL[0], H / 2 + L4_LABEL[1], "4.");
+      spr("cap_l4", ...L4_MARK);
+      arrow(L4_ARROW);
+      d.text(X(L4_LABEL[0]), Y(L4_LABEL[1]), "4.");
     }
     if (i.lvlshown > 4) {
-      d.sprite("cap_l5", 0, MX + L5_MARK[0], H / 2 + L5_MARK[1]);
-      d.spriteExt("fr_corta", 0, MX + L5_ARROW[0], H / 2 + L5_ARROW[1], L5_ARROW[2], L5_ARROW[3], L5_ARROW[4], c.white, 1);
-      d.text(MX + L5_LABEL[0], H / 2 + L5_LABEL[1], "5.");
+      spr("cap_l5", ...L5_MARK);
+      arrow(L5_ARROW);
+      d.text(X(L5_LABEL[0]), Y(L5_LABEL[1]), "5.");
     }
     if (i.lvlshown > 5) {
-      d.sprite("cap_l6", 0, MX + L6_MARK[0], H / 2 + L6_MARK[1]);
-      d.spriteExt("fr_corta", 0, MX + L6_ARROW[0], H / 2 + L6_ARROW[1], L6_ARROW[2], L6_ARROW[3], L6_ARROW[4], c.white, 1);
-      d.text(MX + L6_LABEL[0], H / 2 + L6_LABEL[1], "6.");
+      spr("cap_l6", ...L6_MARK);
+      arrow(L6_ARROW);
+      d.text(X(L6_LABEL[0]), Y(L6_LABEL[1]), "6.");
     }
     if (i.lvlshown > 6) { // §9.179
-      d.sprite("cap_l7", 0, MX + L7_MARK[0], H / 2 + L7_MARK[1]);
-      d.spriteExt("fr_corta", 0, MX + L7_ARROW[0], H / 2 + L7_ARROW[1], L7_ARROW[2], L7_ARROW[3], L7_ARROW[4], c.white, 1);
-      d.text(MX + L7_LABEL[0], H / 2 + L7_LABEL[1], "7.");
+      spr("cap_l7", ...L7_MARK);
+      arrow(L7_ARROW);
+      d.text(X(L7_LABEL[0]), Y(L7_LABEL[1]), "7.");
+    }
+    if (i.lvlshown > 7) { // §9.261
+      spr("cap_l8", ...L8_MARK);
+      arrow(L8_ARROW);
+      d.text(X(L8_LABEL[0]), Y(L8_LABEL[1]), "8.");
     }
     d.setColour(c.black);
     d.setFont("overdue");
