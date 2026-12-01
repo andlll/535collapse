@@ -263,11 +263,7 @@ export function validateMap(data, allowed, objects) {
   const map = {
     format: MAP_FORMAT, version: MAP_VERSION, name: str(data.name, NAME_MAX) ? data.name : "", width: W, height: H,
     background: data.background, colour: num(data.colour) ? data.colour : MAP_COLOUR,
-    view: data.view && [data.view.x, data.view.y, data.view.w, data.view.h].every(num) ? { x: data.view.x, y: data.view.y, w: data.view.w, h: data.view.h,
-      // ([§9.272] i margini dello scorrimento ai bordi, se non sono quelli di
-      // sempre: il tutorial ha 80 e 40)
-      ...(["hborder", "vborder"].every((k) => num(data.view[k]) && data.view[k] >= 0 && data.view[k] <= 1000)
-        ? { hborder: data.view.hborder, vborder: data.view.vborder } : {}) }
+    view: data.view && [data.view.x, data.view.y, data.view.w, data.view.h].every(num) ? { x: data.view.x, y: data.view.y, w: data.view.w, h: data.view.h }
       : { x: 0, y: 0, w: 3000, h: 2000 },
     instances,
     roads: list("roads", ["width", "widthEnd", "kind", "density"],
@@ -325,8 +321,7 @@ export function roomToScenario(room) {
     // come nelle mappe della versione 1)
     format: MAP_FORMAT, version: 1, name: room.name || "", width: room.width, height: room.height,
     background: bg ? bg.name : "", colour: room.colour ?? MAP_COLOUR,
-    view: { x: v.xview, y: v.yview, w: v.wview, h: v.hview,
-            ...(v.hborder !== undefined && (v.hborder !== 32 || v.vborder !== 32) ? { hborder: v.hborder, vborder: v.vborder } : {}) }, // §9.272
+    view: { x: v.xview, y: v.yview, w: v.wview, h: v.hview },
     instances: room.instances.map(([object, x, y, sx, sy, rot, , group]) => {
       const i = { object, x, y, scale_x: sx, scale_y: sy, rotation: rot };
       if (group) i.group = group;
@@ -344,7 +339,7 @@ export function scenarioToRoom(sc) {
   const room = {
     name: sc.name, width: sc.width, height: sc.height, speed: 60, colour: sc.colour,
     views: [{ index: 0, follow: "mouser", xview: v.x, yview: v.y, wview: v.w, hview: v.h, xport: 0, yport: 0,
-              wport: 1024, hport: 768, hborder: v.hborder ?? 32, vborder: v.vborder ?? 32, hspeed: -1, vspeed: -1 }], // (§9.272)
+              wport: 1024, hport: 768, hborder: 32, vborder: 32, hspeed: -1, vspeed: -1 }],
     backgrounds: sc.background ? [{ name: sc.background, visible: true, foreground: false, x: 0, y: 0, htiled: true,
                                     vtiled: true, hspeed: 0, vspeed: 0, stretch: false }] : [],
     objects: [...new Set(sc.instances.map((i) => i.object))].sort(),

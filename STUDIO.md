@@ -16920,3 +16920,40 @@ Richiesta dell'autore (1 dicembre 2026, stessa PR di §9.270, 0.2621):
   tutorial anche riconvalidati); soak.mjs su match e lvl01, melee.mjs e
   orders.mjs sul tutorial, hintgap.mjs; le due mappe aperte nell'editor
   intere (460 e 564 voci).
+
+### 9.273 Il tutorial: scorrimento come gli altri, regia nascosta, erba del pennello
+
+Richieste dell'autore (1 dicembre 2026, stessa PR di §9.270, 0.2621):
+"scrolling: porta il tutorial a 32 come gli altri livelli. Speciali:
+elimina quelli del tutorial, si usano solo li (tienili nascosti agli
+utenti). Elimina l'erba "legacy" dal livello, sostituiscila con quella
+particellare nuova del pennello bouquet".
+
+- *Lo scorrimento ai bordi* del tutorial ora e' a 32 px come negli altri
+  livelli (prima 80 e 40, dalla room di GameMaker). Tolti anche i margini
+  nella vista della mappa aggiunti in §9.272 (convalida, roomToScenario,
+  scenarioToRoom, tools/07): non servono piu'.
+- *La regia del tutorial nascosta.* Il primo suggerimento (hint_iniziale),
+  il controllo della nebbia (fog_controller) e la bandierina rossa (flag_r)
+  escono dalla scheda "Speciali": restano nel tutorial, si aprono e si
+  spostano, ma non si inseriscono (editmap.js HIDDEN_OBJECTS, con gli
+  altri oggetti che restano senza inserirsi). Il primo dialogo del livello
+  1 (dialogo_1_0) resta negli Speciali.
+- *L'erba.* Via dal tutorial l'erba dipinta dell'originale: le strisce
+  d'erba alta (graa11-graa15, 62), i ciuffi (erba_1, 10), le grandi
+  macchie (chiazza01, 6) e la macchia a particelle di prima (burst_erba1,
+  l'ellisse di 1000 x 600). Al loro posto 12 chiazze del pennello
+  (meadows, §9.216) sulle stesse zone: dove gli sprite coprivano il
+  terreno (i pixel dell'alpha, celle da 10 px, allargate di 40 px per
+  unire le strisce vicine e per la sfumatura del bordo), contornate col
+  codice delle montagne (traceGrid, simplifyLine). L'erba alta: verde
+  scuro 8, verde 12, secca 4, fili 12; le macchie e i ciuffi: scuro 12,
+  verde 12, secca 6 (particelle ogni 100 x 100 px). Con le densita' di
+  partenza del pennello (2, 2, 1) era molto piu' rada di prima: le
+  macchie di prima ne avevano ~50 ogni 100 x 100 al centro. In tutto
+  ~18 000 particelle. Il grano a particelle (burst_grano1) resta.
+- Prove: le stesse zone nell'editor prima e dopo (foto); test di unita'
+  (dvmap.test.mjs: la vista senza margini, la regia nascosta ma nella
+  mappa, niente erba dipinta, le chiazze convalidate); soak.mjs e
+  saves.mjs sul tutorial (ripristino identico), melee.mjs e orders.mjs sul
+  tutorial, hintgap.mjs, editor.mjs, edinsert.mjs.

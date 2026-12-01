@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { validateMap, isStart, startsOf, MAP_FEATURES } from "../src/mapfile.js";
-import { allowedObjects, CATALOG, SPECIAL_OBJECTS, catalogObjects } from "../src/editmap.js";
+import { allowedObjects, CATALOG, SPECIAL_OBJECTS, HIDDEN_OBJECTS, catalogObjects } from "../src/editmap.js";
 
 const objects = JSON.parse(readFileSync(new URL("../assets/objects.json", import.meta.url), "utf8"));
 const DIR = new URL("../../mappe/", import.meta.url);
@@ -32,15 +32,22 @@ test("§9.271 ogni mappa si apre nell'editor intera, e risalvata resta uguale", 
   }
 });
 
-// [§9.272] il tutorial e il livello 1 (le room di GameMaker): il tutorial coi
-// suoi margini dello scorrimento ai bordi (80 e 40), anche riconvalidato
-test("§9.272 il tutorial e il livello 1", () => {
+// [§9.272] il tutorial e il livello 1 (le room di GameMaker); [§9.273] il
+// tutorial scorre ai bordi come gli altri (la vista senza margini suoi),
+// gli oggetti della sua regia nascosti agli utenti (si aprono, non si
+// inseriscono), niente erba dipinta: le chiazze del pennello
+test("§9.272-§9.273 il tutorial e il livello 1", () => {
   const m = load("match.dvmap"), allowed = allowedObjects();
-  assert.deepEqual(m.view, { x: 0, y: 0, w: 3000, h: 2000, hborder: 80, vborder: 40 });
-  assert.deepEqual(validateMap(m, allowed, objects).map.view, m.view);
-  assert.equal(load("lvl01.dvmap").view.hborder, undefined);
-  for (const o of ["hint_iniziale", "fog_controller", "flag_r", "dialogo_1_0"]) assert.ok(SPECIAL_OBJECTS.includes(o), o);
-  assert.ok(validateMap({ ...m, view: { ...m.view, hborder: -5 } }, allowed, objects).map.view.hborder === undefined);
+  assert.deepEqual(m.view, { x: 0, y: 0, w: 3000, h: 2000 });
+  for (const o of ["hint_iniziale", "fog_controller", "flag_r"]) {
+    assert.ok(!catalogObjects().includes(o) && HIDDEN_OBJECTS.includes(o) && allowed.has(o), o);
+    assert.ok(m.instances.some((e) => e.object === o), o);
+  }
+  assert.ok(SPECIAL_OBJECTS.includes("dialogo_1_0"));
+  const LEGACY = ["graa11", "graa12", "graa13", "graa14", "graa15", "erba_1", "chiazza01", "burst_erba1"];
+  assert.deepEqual(m.instances.filter((e) => LEGACY.includes(e.object)), []);
+  assert.ok(m.meadows.length > 0);
+  assert.equal(validateMap(m, allowed, objects).map.meadows.length, m.meadows.length);
 });
 
 test("§9.271 le schermaglie: una partenza per parte, col suo centro nello stesso punto", () => {

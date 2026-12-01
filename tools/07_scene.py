@@ -154,10 +154,9 @@ def main():
         v = sc["view"]
         scene = {"name": sc["name"], "width": sc["width"], "height": sc["height"], "speed": 60,
                  "colour": sc["colour"],
-                 # ([§9.272] i margini dello scorrimento, se la mappa li dice: il tutorial)
                  "views": [{"index": 0, "follow": "mouser", "xview": v["x"], "yview": v["y"], "wview": v["w"],
                             "hview": v["h"], "xport": 0, "yport": 0, "wport": 1024, "hport": 768,
-                            "hborder": v.get("hborder", 32), "vborder": v.get("vborder", 32), "hspeed": -1, "vspeed": -1}],
+                            "hborder": 32, "vborder": 32, "hspeed": -1, "vspeed": -1}],
                  "backgrounds": [{"name": sc["background"], "visible": True, "foreground": False, "x": 0, "y": 0,
                                   "htiled": True, "vtiled": True, "hspeed": 0, "vspeed": 0, "stretch": False}]
                  if sc["background"] else [],
