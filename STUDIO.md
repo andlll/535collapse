@@ -16813,3 +16813,9 @@ nell'editor".
   partita, il tempietto con poca pietra); editor.mjs, resources.mjs,
   ambience.mjs, skcustom.mjs, determinism.mjs; foto della partita (tutti
   gli stili, interi e con poca pietra) e dell'editor.
+- *Decisioni dell'autore, dopo le prove* (stessa PR): le origini vanno bene
+  cosi'; Tiled si lascia perdere in generale: "da ora lavoriamo solo
+  sull'editor". Le mappe nuove si fanno con l'editor del gioco (file
+  `.dvmap`, tools/24, §9.259); il kit di Tiled e tools/11-12-16 restano per
+  le mappe gia' fatte (e il loro collaudo nella CI), ma non si estendono
+  piu' (gli stili nuovi, per esempio, non ci arrivano).

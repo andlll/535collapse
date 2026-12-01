@@ -8,3 +8,6 @@
   progressivo riparte da 01 (0.2701). (STUDIO.md §9.73)
 - Il diario delle decisioni e delle verifiche e' `STUDIO.md` (una voce
   numerata per richiesta); convenzioni e struttura sono nel `README.md`.
+- **Solo l'editor, non Tiled.** Le mappe e le funzioni nuove si fanno
+  nell'editor del gioco; il kit di Tiled e i tool che lo usano (11, 12, 16)
+  restano per le mappe gia' fatte ma non si estendono piu'. (STUDIO.md §9.270)
