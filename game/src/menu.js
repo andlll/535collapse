@@ -749,7 +749,8 @@ function arrow(d, x, y, r, dir, hover) {
 // [§9.131] I disegni dell'autore: la mano con la bilancia (Equilibrato), la
 // colomba (tregua), la nuvola (visibilita'), la luna; le spade incrociate
 // nere della caserma (ico_caserma) al posto di quelle marroni (ico_battle),
-// l'unico sprite marrone fra quelli neri. [§9.133] Anche l'occhio
+// l'unico sprite marrone fra quelli neri ([§9.268] la caserma ora e' l'elmo:
+// le stesse spade, tenute come ico_spade). [§9.133] Anche l'occhio
 // (visibilita' Totale) e i lingotti (Economico): disegni dell'autore a
 // risoluzione maggiore, al posto delle icone piccole del gioco ingrandite.
 // Difficolta': spade, una in piu' a ogni livello (decisione dell'autore);
@@ -767,7 +768,7 @@ function drawOptIcon(d, key, v, x, y, i) {
   } else if (key === "style") {
     if (v === "random") { d.setFont("gui_sblocco"); d.setColour(DARK); d.setAlpha(0.85 * iconFade); d.text(x, y, "?"); }
     else if (v === "static") icon(d, "ico_idle", x, y, 0.95); // §9.190: la CPU statica (dall'editor), il letto
-    else icon(d, { balanced: "ico_sk_equilibrio", aggressive: "ico_caserma", defensive: "ico_difesa", economic: "ico_sk_oro",
+    else icon(d, { balanced: "ico_sk_equilibrio", aggressive: "ico_spade", defensive: "ico_difesa", economic: "ico_sk_oro",
                    raider: "ico_cavaliere" }[v], x, y, { balanced: 0.85, aggressive: 0.8, defensive: 0.75, economic: 0.9, raider: 0.75 }[v]);
   } else if (key === "victory") {
     icon(d, v === "conquest" ? "ico_ruin" : v === "townhall" ? "ico_centro" : "ico_campana", x, y, 0.75);
@@ -777,7 +778,7 @@ function drawOptIcon(d, key, v, x, y, i) {
   } else if (key === "pop") {
     icon(d, "ico_multi", x, y, { 50: 0.55, 75: 0.72, 99: 0.9 }[v] || 0.7);
   } else if (key === "truce") {
-    icon(d, v ? "ico_sk_colomba" : "ico_caserma", x, y, 0.8);
+    icon(d, v ? "ico_sk_colomba" : "ico_spade", x, y, 0.8); // (§9.268: le spade, non piu' la caserma)
     if (v) { d.setFont("overdue"); d.setColour(DARK); d.setAlpha(0.9); d.text(x + 40, y + 18, String(v)); }
   } else if (key === "fog") {
     if (v === "none") icon(d, "ico_sk_occhio", x, y, 0.8); // §9.133: il disegno dell'autore

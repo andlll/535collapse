@@ -16669,3 +16669,28 @@ di un secondo - un secondo e mezzo". (E, a margine: montagne e fiumi
   tira), stealth.mjs (passava a meta': la ricarica del furtivo ritardava il
   tiro rapido della scena dopo, con lo stesso arciere; ora solo il
   furtivo), test di unita'; foto della scheda in italiano.
+
+### 9.268 L'icona della caserma: l'elmo
+
+Richiesta dell'autore (1 dicembre 2026, stessa PR di §9.258, 0.2620), con
+un disegno (un elmo nero, 1254 x 1254, sfondo trasparente): "per risolvere
+la doppia presenza delle spade incrociate sia come icona della battaglia
+che per quella della caserma, usa questo elmo che ti allego come nuova
+icona della caserma".
+
+- Il disegno, ritagliato e ridotto a 512 px, e' `nuovi/sprites/
+  ico_caserma_autore.png`; in nuovi.json "derivati" `ico_caserma` con
+  `sostituisce` (come le icone degli edifici di §9.229): nero al 70%, a 60
+  px di lato (a 56 sembrava piu' piccolo del ferro di cavallo della stalla)
+  al centro della tela 63 x 65 dell'originale. Lo usano il pulsante di
+  costruzione, il pannello di produzione, quello della caserma nemica e
+  (tools/05 MM_ICONS) la sagoma della minimappa mm_caserma: in minimappa
+  le spade restano solo per la battaglia (mm_battle).
+- Le spade della caserma erano anche nella schermata della schermaglia
+  (§9.131: lo stile Aggressivo e la tregua spenta), dove le spade sono
+  giuste: tenute come `ico_spade` (l'immagine del progetto,
+  `nuovi/sprites/spade_caserma.png`, intera: 63 x 65, nera al 70%), e
+  menu.js usa quella.
+- Prove: le icone ritagliate dall'atlante, accanto a stalla, castello e
+  spade, e le sagome della minimappa (foto); minimap.mjs, skcustom.mjs e i
+  test di unita' passano.
