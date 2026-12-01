@@ -329,9 +329,28 @@ function crestMark(d, g, ox, oy, sz, seen, k = 1, mw = Infinity, mh = Infinity) 
 // schermo, l'inchiostro o il contesto grafico. A ogni fotogramma un quad per
 // montagna, con l'alpha della parte scoperta.
 const PEN = new WeakMap(); // forma (mountainGeometry) -> { key, tex, x0, y0, w, h }
+// [§9.265] il raggio degli angoli della minimappa (il suo rettangolo
+// arrotondato e' grande quanto la mappa: manager.js drawMinimap)
+export const mmRadius = (mw, mh) => Math.min(40, mw / 2, mh / 2);
+// [§9.265, richiesta dell'autore: "riesci a tagliare le montagne in modo da
+// seguire proprio il roundrect?"] il rettangolo arrotondato della minimappa
+// come tracciato di un canvas 2D, spostato di (-dx, -dy): le linee della
+// montagna si cuociono gia' tagliate lungo il bordo, angoli compresi
+// (i raggi come draw.js roundrectColourExt con 80: 40, al piu' meta' lato,
+// in orizzontale e in verticale ciascuno)
+function roundRectPath(cx, dx, dy, w, h) {
+  const x0 = -dx, y0 = -dy, x1 = x0 + w, y1 = y0 + h, rx = Math.min(40, w / 2), ry = Math.min(40, h / 2);
+  cx.beginPath();
+  cx.moveTo(x0 + rx, y0);
+  cx.lineTo(x1 - rx, y0); cx.ellipse(x1 - rx, y0 + ry, rx, ry, 0, -Math.PI / 2, 0);
+  cx.lineTo(x1, y1 - ry); cx.ellipse(x1 - rx, y1 - ry, rx, ry, 0, 0, Math.PI / 2);
+  cx.lineTo(x0 + rx, y1); cx.ellipse(x0 + rx, y1 - ry, rx, ry, 0, Math.PI / 2, Math.PI);
+  cx.lineTo(x0, y0 + ry); cx.ellipse(x0 + rx, y0 + ry, rx, ry, 0, Math.PI, Math.PI * 1.5);
+  cx.closePath();
+}
 const cssRgb = (c) => `rgb(${c & 255},${(c >> 8) & 255},${(c >> 16) & 255})`;
-function penTexture(r, g, sz, k) {
-  const key = [sz, k, r.generation || 0, MM.pen, MM.penK, MM.penMin, MM.penMax].join(":");
+function penTexture(r, g, sz, k, mw = 0, mh = 0) {
+  const key = [sz, k, r.generation || 0, MM.pen, MM.penK, MM.penMin, MM.penMax, mw, mh].join(":");
   const old = PEN.get(g);
   if (old && old.key === key && r.textures.has(old.tex)) return old;
   if (old && r.textures.has(old.tex)) r.deleteTexture(old.tex);
@@ -341,6 +360,7 @@ function penTexture(r, g, sz, k) {
   cv.width = Math.max(1, Math.ceil(w * k)); cv.height = Math.max(1, Math.ceil(h * k));
   const cx = cv.getContext("2d");
   cx.scale(k, k);
+  if (mw > 0 && mh > 0) { roundRectPath(cx, x0, y0, mw, mh); cx.clip(); } // §9.265
   cx.lineCap = "round"; cx.lineJoin = "round"; cx.strokeStyle = cssRgb(MM.pen);
   for (const L of g.layers) {
     if (L.face) continue;
@@ -370,7 +390,7 @@ export function clipQuad(x0, y0, x1, y1, tw, th, cx0, cy0, cx1, cy1) {
   return [X0, Y0, X1, Y1, u(X0), v(Y0), u(X1), v(Y1)];
 }
 function penMark(d, g, ox, oy, sz, k, seen, mw = Infinity, mh = Infinity) {
-  const r = d.r, c = penTexture(r, g, sz, k), a = MM.penAlpha * (MM.penSkin[g.skin] ?? 1) * seen;
+  const r = d.r, c = penTexture(r, g, sz, k, Number.isFinite(mw) ? mw : 0, Number.isFinite(mh) ? mh : 0), a = MM.penAlpha * (MM.penSkin[g.skin] ?? 1) * seen;
   const x0 = ox + c.x0, y0 = oy + c.y0;
   const q = clipQuad(x0, y0, x0 + c.w, y0 + c.h, c.tex.width, c.tex.height, ox, oy, ox + mw, oy + mh);
   if (!q) return;

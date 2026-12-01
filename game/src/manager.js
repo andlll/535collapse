@@ -14,7 +14,7 @@ import { overcastStep } from "./ambience.js";
 import { rainGap } from "./skirmish.js";
 import { ZOOM_MIN, ZOOM_MAX } from "./camera.js";
 import { alarmZones, alarmBlink, drawAlarms } from "./attackalarm.js";
-import { MM, drawWater, drawMountains, drawIcon, isWall, drawExplored, viewRadii, clampSz, drawRally, drawObjectives, sideColours } from "./minimap.js";
+import { MM, drawWater, drawMountains, drawIcon, isWall, drawExplored, viewRadii, clampSz, drawRally, drawObjectives, sideColours, mmRadius } from "./minimap.js";
 import { objectiveMarks } from "./levels.js";
 import { fogActive } from "./fog.js";
 import { dsin } from "./dmath.js"; // §9.152
@@ -532,7 +532,7 @@ export class Manager {
     const g = this.g, sz = this.mmScale(); // §9.113: la scala disegnata
     const mw = world.roomW / sz, mh = world.roomH / sz;
     const ox = 20, oy = H - 20 - mh;
-    const R = Math.min(40, mw / 2, mh / 2); // il raggio degli angoli (80 / 2, come roundrectColourExt)
+    const R = mmRadius(mw, mh); // il raggio degli angoli (80 / 2, come roundrectColourExt)
     // [§9.110, proposta dell'autore] col puntatore sopra il fondo diventa piu'
     // opaco solo dove il giocatore ha scoperto la mappa (senza nebbia, tutto).
     // [§9.111, richiesta dell'autore] e col vetro il mondo sotto si sfoca

@@ -16595,3 +16595,22 @@ sbordano, cioe' facciamo vedere solo le linee fisicamente dentro la mappa".
 - Prove: test di unita' (dentro com'e'; per meta' fuori: la meta' dentro
   coi suoi uv; tutta fuori: niente); foto della minimappa del livello 8;
   minimap.mjs passa.
+
+### 9.265 Minimappa: le montagne tagliate lungo gli angoli arrotondati
+
+Richiesta dell'autore (1 dicembre 2026, stessa PR di §9.258, 0.2620), dopo
+§9.264: "riesci a tagliare le montagne in modo da seguire proprio il
+roundrect?".
+
+- Il fondo della minimappa e' un rettangolo arrotondato grande quanto la
+  mappa (manager.js drawMinimap: raggi 40, al piu' meta' lato, in
+  orizzontale e in verticale ciascuno, come draw.js roundrectColourExt). Le
+  linee d'inchiostro di ogni montagna si cuociono gia' nella sua texture
+  (§9.241, un canvas 2D): ora col tracciato di quel rettangolo arrotondato
+  come ritaglio (minimap.js roundRectPath, clip), spostato dove sta la
+  texture; la texture si rifa' se cambiano le misure della minimappa (sono
+  nella sua chiave). Negli angoli le linee seguono la curva; resta anche il
+  ritaglio del quad di §9.264. Il raggio in un posto solo (minimap.js
+  mmRadius, usato anche da manager.js).
+- Prove: foto della minimappa del livello 8 (le linee in alto a sinistra
+  tagliate lungo l'angolo); minimap.mjs e test di unita' passano.
