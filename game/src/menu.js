@@ -50,7 +50,7 @@ import { datan2, dcos, dhypot, dsin } from "./dmath.js"; // §9.152
 import { vrand } from "./rng.js"; // §9.152
 
 export const LEVELS = ["Shove the sun aside", "A long walk", "The monastery", "Crossing a bridge", "The siege",
-  "One hundred towers", "Fog", "Escape from the city", "Allies", "The last day"];
+  "One hundred towers", "Fog", "Raiders on the Storm", "Allies", "The last day"]; // §9.262: l'8
 const ROOMS = { 1: "lvl01", 2: "lvl02", 3: "lvl03", 4: "lvl04", 5: "lvl05", 6: "lvl06", 7: "lvl07", 8: "lvl08" }; // lvl06: §9.101; lvl07: §9.178; lvl08: §9.259
 export const STORY = {
   1: "It's over. Someone betrayed our city and guided the enemy to a secret entrance. They claimed to come here to bring back the glory of the old empire, but they brought back only death and destruction. We must find our way out to survive and start a resistance.",
@@ -65,8 +65,9 @@ export const STORY = {
   6: "The invaders' city has fallen, and the road home crosses the City of a Hundred Towers. We find it in ruins: its garrison is dead, its armory looted, its towers crumbling. Enemy patrols still roam the streets, and a great column is marching to cross the eastern bridge. The citizens have only their bows left: with them, and with their towers, they must hold.",
   // [§9.178] scritto per il porting dalla regia dell'autore, da rivedere con lui
   7: "The column has been stopped, but the road home is lost in a fog that should not be there in this season. Alone and cut off from the others, an archer must slip past the enemy patrols, find the siege engines the invaders have seized and open the gates of their city.",
-  // [§9.260] scritto per il porting dalla regia dell'autore, da rivedere con lui
-  8: "Our soldiers have broken out of the city, but with no town hall, no farms and no workers there is nothing to eat. The invaders' valley is full of fields, storehouses and mines: to survive, the army must live off the enemy's land, raid after raid, all the way to their base in the south.",
+  // [§9.260] scritto per il porting dalla regia dell'autore, da rivedere con
+  // lui ([§9.262] la nebbia e la tempesta)
+  8: "The fog has not lifted, and now a storm rages over the valley. Blinded by the mist, our soldiers can no longer farm, cut wood or find the mines, and the last stores are running out. All around lie the invaders' fields, storehouses and mines: the only way not to starve is to raid them, all the way to their base in the south.",
 };
 // i codici del lucchetto [C, Mouse_GlobalLeftReleased]: livello -> cifre
 export const CODES = { 2: [4, 9, 2, 1, 7], 3: [5, 8, 4, 2, 1], 4: [9, 3, 0, 7, 6], 5: [1, 2, 7, 9, 4], 6: [8, 0, 6, 5, 3],

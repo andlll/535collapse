@@ -46,7 +46,11 @@
 //   tanto oro.
 // - Vittoria: i due castelli della base distrutti. Sconfitta: quella senza
 //   mosse di sempre (§9.39).
-// - Un po' di nebbia sottile (sk_nebbia, §9.122) lungo la valle.
+// - [§9.262, richiesta dell'autore: "va aggiunta pioggia e nebbia a tutto il
+//   livello [...] la trama e' che la nebbia sta rendendo difficile
+//   procurarsi le risorse e l'unico modo per non morire di fame e'
+//   razziare"] La nebbia (sk_nebbia, §9.122) su tutta la mappa, e la
+//   pioggia che non smette (manager.js).
 import { pointDistance } from "./gm.js";
 import { dhypot } from "./dmath.js"; // §9.152
 import { orderWork } from "./civilians.js";
@@ -93,9 +97,11 @@ export const LV8 = {
   minesCastleR: 900,      // i magazzini a meno di tanti px dal castello fuori dalla base: quelli dell'oro
   nearMinesR: 1000,       // un alleato a tanti px dal castello delle miniere: il dialogo
   nearBaseY: 8300,        // un alleato piu' giu': il dialogo della base
-  // la nebbia sottile: [x, y]; le impostazioni come nell'editor (mapfile.js FOG_SETTINGS)
-  mist: [[700, 1900], [2200, 3300], [900, 5200], [2300, 7000], [800, 8300]],
-  mistSet: { density: 0.25, speed: 0.5, life: 150, count: 5, every: 40 },
+  // [§9.262] la nebbia su tutto il livello: una griglia di sk_nebbia (colonne
+  // mistX, righe a non piu' di mistStep px); le impostazioni come nell'editor
+  // (mapfile.js FOG_SETTINGS)
+  mistX: [600, 2000], mistStep: 800,
+  mistSet: { density: 0.75, speed: 0.5, life: 150, count: 4, every: 40 },
 };
 
 const PRIZE = { food: "cibo_prizedrawer", wood: "legno_prizedrawer", gold: "oro_prizedrawer" };
@@ -160,8 +166,13 @@ export function enemyManagerLv8() {
           w.path.occupy(u);
         }
       }
-      // la nebbia sottile
-      for (const [x, y] of LV8.mist) w.create("sk_nebbia", x, y, { init: (o) => { o.settings = { ...LV8.mistSet }; } });
+      // la nebbia, su tutta la mappa ([§9.262] la pioggia la fa il manager)
+      // (righe distribuite su tutta l'altezza, a non piu' di mistStep px)
+      const rows = Math.ceil(w.roomH / LV8.mistStep);
+      for (let r = 0; r < rows; r++) {
+        const y = Math.round(((r + 0.5) * w.roomH) / rows);
+        for (const x of LV8.mistX) w.create("sk_nebbia", x, y, { init: (o) => { o.settings = { ...LV8.mistSet }; } });
+      }
       // i soldati della base, e i posti di guardia (gruppi di soldati vicini)
       const out = [];
       for (const e of w.all("enemy_unit")) {

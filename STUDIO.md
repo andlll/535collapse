@@ -16488,3 +16488,46 @@ trasparente) e una foto del menu con una croce rossa a sinistra del 7:
 - Prove: foto del menu a 2000 x 967 (l'8 dove la croce dell'autore), 1920 x
   1080 e 1280 x 720 (tutta la mappa, l'8 accanto all'elenco); ui.mjs non
   segnala niente sulle pagine della campagna; test di unita'.
+
+### 9.262 Livello 8: "Raiders on the Storm", la nebbia e la pioggia
+
+Richiesta dell'autore (1 dicembre 2026, stessa PR di §9.258, 0.2620): "il
+titolo in inglese deve diventare qualcosa come "raiders on the storm"
+(gioco di parole con la canzone), va aggiunta pioggia e nebbia a tutto il
+livello (fai tu), la trama e' che la nebbia sta rendendo difficile
+procurarsi le risorse e l'unico modo per non morire di fame e' razziare.
+Valuta come tradurre il titolo nelle altre lingue".
+
+- *Il titolo* (menu.js LEVELS, era "Escape from the city" della lista
+  dell'originale): "Raiders on the Storm", da "Riders on the Storm" dei
+  Doors. Il gioco di parole (riders/raiders) regge solo in inglese; nelle
+  altre lingue il titolo ricalca quello con cui la canzone e' nota
+  tradotta, coi predoni al posto dei cavalieri: "Predoni nella tempesta"
+  (Cavalieri nella tempesta), "Saqueadores en la tormenta" (Jinetes en la
+  tormenta), "Saqueadores na tempestade" (Cavaleiros na tempestade),
+  "Plünderer im Sturm" (Reiter im Sturm), "Pillards dans la tempête"
+  (Cavaliers dans la tempête).
+- *La trama:* la storia nel menu e il primo dialogo (dialogo_8_0) dicono
+  ora che la nebbia non si alza e la tempesta la peggiora: non si riesce a
+  coltivare, tagliare legna o trovare le miniere, le scorte finiscono, e
+  l'unico modo per non morire di fame e' razziare gli invasori. Riscritti
+  nelle sei lingue; gli altri dialoghi restano.
+- *La pioggia:* nel livello 8 il manager la fa cominciare subito e non la
+  ferma (l'alarm della fine non si arma); cielo coperto, suono, fuochi
+  spenti come le altre piogge. Le gocce nascevano solo dal bordo alto
+  della room e cadono al piu' ~6300 px: su una mappa alta 10000 il fondo
+  (la base nemica) restava asciutto. Nelle room piu' alte di 8000 px
+  (effects.js RAIN_FOLLOW_H: solo il livello 8) nascono sopra la vista,
+  tante quante ne nascerebbero su quel tratto di bordo, con un primo
+  strato dentro la vista quando questa salta (la minimappa). Le altre room
+  come prima.
+- *La nebbia:* al posto dei cinque banchi sottili di §9.260, una griglia di
+  sk_nebbia su tutta la mappa (2 colonne, 13 righe: 26), piu' fitta
+  (densita' 0,75, 4 nuvole ogni 40 s, 150 s di vita): la valle velata
+  ovunque. Solo da vedere: i nemici vedono come prima (con nebbia_banco
+  avrebbero visto meta', e le razzie sarebbero diventate furtive).
+- Prove: lvl08.mjs (26 nebbie, piove da subito e dopo oltre due minuti e
+  mezzo ancora) e le altre sue prove; foto della partenza e della valle a
+  y 6500 (piove anche li'); saves.mjs (ripristino identico); soak.mjs:
+  3000 passi in 14,5 s (prima 9,1: le 104 nuvole ~0,65 ms a passo, la
+  pioggia quasi niente); soak su lvl06 invariato; test di unita'.

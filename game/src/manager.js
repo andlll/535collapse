@@ -50,6 +50,9 @@ export class Manager {
     // [§9.178] il livello 7: giorno fisso; la notte la fa scendere la regia
     // (lvl07.js) quando si liberano le macchine, e resta
     if (room === "lvl07") { g.night = 0; this.al.set(0, -1); this.al.set(1, -1); }
+    // [§9.262, richiesta dell'autore] il livello 8 sotto la tempesta: piove
+    // da subito e non smette (alarm 6, la fine della pioggia, non si arma)
+    if (room === "lvl08") this.al.set(4, 1);
     // startflagger (9), bordi solidi (10): con i loro sistemi
     this.minimHover = this.minimViewHover = this.minimPlusHover = this.minimMinusHover = 0;
     this.minimViewHoverBis = 0;
@@ -348,7 +351,7 @@ export class Manager {
       case 4: // pioggia: gocce lungo il bordo alto della room
         // [§9.116, richiesta dell'autore] piu' corta e piu' varia: da 1 a 2,5
         // minuti (RAIN_LEN; l'originale da 12000 a 15000 passi, 3,3-4,2 min)
-        this.al.set(6, irandomRange(RAIN_LEN[0], RAIN_LEN[1]));
+        this.al.set(6, this.room === "lvl08" ? -1 : irandomRange(RAIN_LEN[0], RAIN_LEN[1])); // §9.262: nel livello 8 non smette
         if (g.raining === 0) {
           g.raining = 1;
           // [§9.91] se le gocce stanno ancora calando riprendono a salire

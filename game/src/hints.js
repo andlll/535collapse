@@ -309,7 +309,7 @@ export const DIALOGS = {
   // livello 8 [§9.260]: la regia e' in lvl08.js, che li crea (testi scritti
   // per il porting dalla regia dell'autore, da rivedere con lui)
   dialogo_8_0: { who: SOLDIER2, arm: 30, next: "dialogo_8_1",
-                 text: "The city is lost and our stores are empty. Down in the valley the invaders have farms, storehouses and mines: we will raid them to survive." },
+                 text: "This fog will not lift, and the storm only makes it worse: we cannot gather anything, and our stores are empty. The invaders' farms and storehouses are down in the valley: raiding them is the only way not to starve." }, // §9.262: la nebbia e la tempesta
   dialogo_8_1: { who: SOLDIER2, arm: 30,
                  text: "Kill their workers and destroy their houses, granaries, storehouses and fields: whatever we take feeds our army, and the barracks can train new soldiers. Then, far to the south, bring down the two castles of their base." },
   dialogo_8_2: { who: SOLDIER2, arm: 30, timeout: 420,
