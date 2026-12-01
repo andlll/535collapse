@@ -3690,6 +3690,12 @@
       "gruppo": "campagna",
       "nota": "segnalino del livello 8 (le razzie) sulla mappa della campagna, disegnato dall'autore (§9.261); largo 120 (e' largo: alto come il 7)"
     },
+    "cap_l9": {
+      "da": "cap9",
+      "lato": 115,
+      "gruppo": "campagna",
+      "nota": "segnalino del livello 9 (i due valichi: la torre e la catapulta) sulla mappa della campagna, disegnato dall'autore (§9.275); largo 115: alto come il 7 e l'8"
+    },
     "ico_fiamma": {
       "da": "fiamma",
       "alto": 42,

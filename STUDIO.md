@@ -17041,3 +17041,23 @@ nebbia estetica), 3 fiumi, 12 strade, 8 montagne, 19 chiazze d'erba.
 **Da provare giocando e tarare** (LV9, ECO.lvl09): quanto manca al nemico
 all'inizio, la pietra di partenza, la cadenza e la forza delle ondate,
 quanto in fretta il nemico rifa' le torri.
+
+### 9.275 Il segnalino del livello 9 sulla mappa della campagna
+
+Richiesta dell'autore (1 dicembre 2026, stessa PR di §9.270, 0.2621), con un
+disegno (una torre e una catapulta, 198 x 166, sfondo trasparente) e una
+foto del menu con una croce rossa a sinistra dell'8: "questa è l'icona da
+usare, va piazzata dove ti allego nello screenshot".
+
+- Il disegno e' `nuovi/sprites/cap9.png`; in nuovi.json "derivati" `cap_l9`,
+  largo 115 (alto 100, come il 7 e l'8), gruppo campagna.
+- menu.js: L9_MARK = (-592, -141) dal centro della mappa. Misurato sulla
+  foto dell'autore (2000 x 979): i numeri dell'1, del 7 e dell'8 danno la
+  scala (0,976) e il centro della mappa nella foto (1001, 496); la croce (il
+  baricentro dei suoi pixel rossi, (423, 358)) cade li'. Il numero 85 px
+  sopra, la freccia dall'8 al 9 a meta' strada (come §9.261).
+- campaignFit: col 9 sbloccato il segnalino piu' a sinistra e' il suo
+  (CAMP_LEFT9): la mappa sta fra l'elenco dei livelli e il bordo destro e
+  si rimpicciolisce solo se non ci sta.
+- Prove: foto del menu a 2000 x 967 (il 9 dove la croce), 1920 x 1080 e
+  1280 x 720 (tutta la mappa accanto all'elenco); test di unita'.

@@ -895,19 +895,32 @@ const L8_ARROW = (() => {
   return [Math.round((x7 + x8) / 2), Math.round((y7 + y8) / 2), 0.75, 1.0, Math.round(dir - 180)];
 })();
 
+// [§9.275, indicazione dell'autore] il livello 9 (cap_l9, la torre e la
+// catapulta): a sinistra dell'8, un po' piu' giu' (la croce rossa della sua
+// foto del menu, misurata coi numeri dell'1, del 7 e dell'8 della foto:
+// stessa scala e stesso centro del gioco), con la freccia dall'8
+export const L9_MARK = [-592, -141];
+const L9_LABEL = [L9_MARK[0], L9_MARK[1] - 85];
+const L9_ARROW = (() => {
+  const [x8, y8] = L8_MARK, [x9, y9] = L9_MARK, dir = (datan2(-(y9 - y8), x9 - x8) * 180) / Math.PI;
+  return [Math.round((x8 + x9) / 2), Math.round((y8 + y9) / 2), 0.75, 1.0, Math.round(dir - 180)];
+})();
+
 // [§9.261] Dove sta la mappa della campagna (MX: il suo centro) e quanto e'
 // grande (k): il segnalino dell'1 (663 px a destra del centro, largo 171)
 // dentro lo schermo, come prima (§9.27); con l'8 sbloccato anche il suo
 // (332 px a sinistra, largo 120) a destra dell'elenco dei livelli (bordo
 // destro listR): se non ci stanno tutti e due, piu' piccola
-const CAMP_RIGHT = 663 + 85, CAMP_LEFT8 = -L8_MARK[0] + 60;
+// ([§9.275] col 9 sbloccato il segnalino piu' a sinistra e' il suo)
+const CAMP_RIGHT = 663 + 85, CAMP_LEFT8 = -L8_MARK[0] + 60, CAMP_LEFT9 = -L9_MARK[0] + 60;
 export function campaignFit(W, listR, shown) {
   const right = W - 20 - CAMP_RIGHT;
   if (shown < 8) return { MX: W / 2 + Math.min(0, W / 2 - 20 - CAMP_RIGHT), k: 1 };
-  const left = listR + 10 + CAMP_LEFT8;
+  const L = shown >= 9 ? CAMP_LEFT9 : CAMP_LEFT8;
+  const left = listR + 10 + L;
   if (left <= right) return { MX: Math.min(right, Math.max(left, W / 2)), k: 1 };
-  const k = (W - 20 - (listR + 10)) / (CAMP_RIGHT + CAMP_LEFT8);
-  return { MX: listR + 10 + CAMP_LEFT8 * k, k };
+  const k = (W - 20 - (listR + 10)) / (CAMP_RIGHT + L);
+  return { MX: listR + 10 + L * k, k };
 }
 
 function drawCampaign(i, g, d, W, H) {
@@ -974,6 +987,11 @@ function drawCampaign(i, g, d, W, H) {
       spr("cap_l8", ...L8_MARK);
       arrow(L8_ARROW);
       d.text(X(L8_LABEL[0]), Y(L8_LABEL[1]), "8.");
+    }
+    if (i.lvlshown > 8) { // §9.275
+      spr("cap_l9", ...L9_MARK);
+      arrow(L9_ARROW);
+      d.text(X(L9_LABEL[0]), Y(L9_LABEL[1]), "9.");
     }
     d.setColour(c.black);
     d.setFont("overdue");
