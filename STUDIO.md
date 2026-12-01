@@ -16614,3 +16614,22 @@ roundrect?".
   mmRadius, usato anche da manager.js).
 - Prove: foto della minimappa del livello 8 (le linee in alto a sinistra
   tagliate lungo l'angolo); minimap.mjs e test di unita' passano.
+
+### 9.266 Minimappa: anche le mura tagliate lungo il bordo arrotondato
+
+Richiesta dell'autore (1 dicembre 2026, stessa PR di §9.258, 0.2620), dopo
+§9.265: "taglia allo stesso modo anche la linea delle mura".
+
+- Mura e porte nella minimappa sono segmenti orizzontali (400 px di mappa)
+  o verticali (250 px). Ora ritagliati al rettangolo arrotondato della
+  minimappa (minimap.js clipWallRR, usato da manager.js): a una x l'angolo
+  toglie in alto e in basso quanto dice la sua ellisse (raggi come il fondo,
+  §9.265), a una y a sinistra e a destra; un segmento tutto fuori o tutto
+  nella parte tagliata di un angolo non si disegna. Nel livello 8 il tratto
+  verticale delle mura rosse sul bordo destro, dentro la curva
+  dell'angolo, non si vede piu'; quello orizzontale comincia sulla curva.
+- (La radice quadrata si', l'elevamento a potenza no: la prova del
+  determinismo, §9.152, non vuole `**` fuori da dmath.js.)
+- Prove: test di unita' (dentro com'e'; oltre il bordo: dal bordo; vicino a
+  un angolo: dalla curva; fuori o tutto nell'angolo: niente); foto della
+  minimappa del livello 8; minimap.mjs passa.

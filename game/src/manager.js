@@ -14,7 +14,7 @@ import { overcastStep } from "./ambience.js";
 import { rainGap } from "./skirmish.js";
 import { ZOOM_MIN, ZOOM_MAX } from "./camera.js";
 import { alarmZones, alarmBlink, drawAlarms } from "./attackalarm.js";
-import { MM, drawWater, drawMountains, drawIcon, isWall, drawExplored, viewRadii, clampSz, drawRally, drawObjectives, sideColours, mmRadius } from "./minimap.js";
+import { MM, drawWater, drawMountains, drawIcon, isWall, drawExplored, viewRadii, clampSz, drawRally, drawObjectives, sideColours, mmRadius, clipWallRR } from "./minimap.js";
 import { objectiveMarks } from "./levels.js";
 import { fogActive } from "./fog.js";
 import { dsin } from "./dmath.js"; // §9.152
@@ -598,10 +598,12 @@ export class Manager {
     }
     d.setAlpha(1);
     // mura e porte: linee, come nell'originale [C]
+    // ([§9.266] tagliate lungo il bordo arrotondato della minimappa, come le montagne)
     const wall = (i, col) => {
       const [x, y] = P(i);
-      if (/_vert/.test(i.object)) d.lineColour(x, y, x, y - 250 / sz, col, col);
-      else d.lineColour(x - 200 / sz, y, x + 200 / sz, y, col, col);
+      const s = /_vert/.test(i.object) ? clipWallRR(x, y - 250 / sz, x, y, ox, oy, ox + mw, oy + mh)
+        : clipWallRR(x - 200 / sz, y, x + 200 / sz, y, ox, oy, ox + mw, oy + mh);
+      if (s) d.lineColour(s[0], s[1], s[2], s[3], col, col);
     };
     // gli edifici, poi le unita'; i nemici solo se visibili (nebbia)
     const [mine, theirs] = sideColours(world); // §9.156: il blu vede blu i suoi

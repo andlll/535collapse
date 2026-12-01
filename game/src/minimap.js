@@ -336,6 +336,25 @@ export const mmRadius = (mw, mh) => Math.min(40, mw / 2, mh / 2);
 // seguire proprio il roundrect?"] il rettangolo arrotondato della minimappa
 // come tracciato di un canvas 2D, spostato di (-dx, -dy): le linee della
 // montagna si cuociono gia' tagliate lungo il bordo, angoli compresi
+// [§9.266, richiesta dell'autore: "taglia allo stesso modo anche la linea
+// delle mura"] un segmento orizzontale o verticale (le mura e le porte nella
+// minimappa) ritagliato al rettangolo arrotondato [L, T, R, B] (raggi come
+// roundRectPath): a una x l'angolo toglie in alto e in basso quanto dice la
+// sua ellisse, a una y a sinistra e a destra. [x0, y0, x1, y1] o null
+export function clipWallRR(x0, y0, x1, y1, L, T, R, B) {
+  const rx = Math.min(40, (R - L) / 2), ry = Math.min(40, (B - T) / 2);
+  const inset = (d, r, rr) => { if (d >= r) return 0; const t = (r - d) / r; return rr * (1 - Math.sqrt(Math.max(0, 1 - t * t))); }; // d: distanza dal lato
+  if (x0 === x1) { // verticale
+    if (x0 < L || x0 > R) return null;
+    const k = inset(Math.min(x0 - L, R - x0), rx, ry), lo = T + k, hi = B - k;
+    const a = Math.max(Math.min(y0, y1), lo), b = Math.min(Math.max(y0, y1), hi);
+    return a < b ? [x0, a, x0, b] : null;
+  }
+  if (y0 < T || y0 > B) return null; // orizzontale
+  const k = inset(Math.min(y0 - T, B - y0), ry, rx), lo = L + k, hi = R - k;
+  const a = Math.max(Math.min(x0, x1), lo), b = Math.min(Math.max(x0, x1), hi);
+  return a < b ? [a, y0, b, y0] : null;
+}
 // (i raggi come draw.js roundrectColourExt con 80: 40, al piu' meta' lato,
 // in orizzontale e in verticale ciascuno)
 function roundRectPath(cx, dx, dy, w, h) {

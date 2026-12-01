@@ -52,3 +52,18 @@ test("§9.264 le montagne ritagliate ai bordi della minimappa", async () => {
   // tutta fuori: niente
   assert.equal(clipQuad(-30, 10, -5, 20, 40, 20, 0, 0, 100, 100), null);
 });
+
+// [§9.266] le mura nella minimappa tagliate lungo il bordo arrotondato
+test("§9.266 le mura tagliate al rettangolo arrotondato", async () => {
+  const { clipWallRR } = await import("../src/minimap.js");
+  const R = [0, 0, 200, 400]; // raggi 40
+  assert.deepEqual(clipWallRR(100, 50, 100, 150, ...R), [100, 50, 100, 150]); // dentro: com'e'
+  assert.deepEqual(clipWallRR(100, -20, 100, 30, ...R), [100, 0, 100, 30]); // sopra il bordo: dal bordo
+  const c = clipWallRR(5, -20, 5, 100, ...R); // vicino all'angolo: comincia piu' giu', sulla curva
+  const want = 40 * (1 - Math.sqrt(1 - (35 / 40) ** 2));
+  assert.ok(Math.abs(c[1] - want) < 1e-9 && c[3] === 100);
+  assert.equal(clipWallRR(-5, 10, -5, 100, ...R), null); // fuori a sinistra
+  const h = clipWallRR(-30, 2, 60, 2, ...R); // in alto, quasi sul bordo: comincia dentro la curva
+  assert.ok(h[0] > 20 && h[2] === 60);
+  assert.equal(clipWallRR(-30, 0, 2, 0, ...R), null); // tutto nell'angolo tagliato
+});
