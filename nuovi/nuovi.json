@@ -1748,6 +1748,14 @@
       "kit": false,
       "nota": "la regia del livello 7 (§9.178, lvl07.js)"
     },
+    "enemy_manager_lv8": {
+      "sprite": null,
+      "parents": [],
+      "solid": false,
+      "depth": 0,
+      "kit": false,
+      "nota": "la regia del livello 8 (§9.260, lvl08.js)"
+    },
     "enemy_manager_lv6": {
       "sprite": null,
       "parents": [],
@@ -1928,6 +1936,69 @@
       "kit": false
     },
     "dialogo_7_6": {
+      "sprite": null,
+      "parents": [
+        "parent_hint"
+      ],
+      "solid": false,
+      "depth": -9999,
+      "kit": false
+    },
+    "dialogo_8_0": {
+      "sprite": null,
+      "parents": [
+        "parent_hint"
+      ],
+      "solid": false,
+      "depth": -9999,
+      "kit": false
+    },
+    "dialogo_8_1": {
+      "sprite": null,
+      "parents": [
+        "parent_hint"
+      ],
+      "solid": false,
+      "depth": -9999,
+      "kit": false
+    },
+    "dialogo_8_2": {
+      "sprite": null,
+      "parents": [
+        "parent_hint"
+      ],
+      "solid": false,
+      "depth": -9999,
+      "kit": false
+    },
+    "dialogo_8_3": {
+      "sprite": null,
+      "parents": [
+        "parent_hint"
+      ],
+      "solid": false,
+      "depth": -9999,
+      "kit": false
+    },
+    "dialogo_8_4": {
+      "sprite": null,
+      "parents": [
+        "parent_hint"
+      ],
+      "solid": false,
+      "depth": -9999,
+      "kit": false
+    },
+    "dialogo_8_5": {
+      "sprite": null,
+      "parents": [
+        "parent_hint"
+      ],
+      "solid": false,
+      "depth": -9999,
+      "kit": false
+    },
+    "dialogo_8_6": {
       "sprite": null,
       "parents": [
         "parent_hint"
@@ -3493,6 +3564,12 @@
       "gruppo": "campagna",
       "nota": "segnalino del livello 7 (l'arciere, Fog) sulla mappa della campagna, disegnato dall'autore (§9.179); lato 100 come il 6"
     },
+    "cap_l8": {
+      "da": "cap8",
+      "lato": 120,
+      "gruppo": "campagna",
+      "nota": "segnalino del livello 8 (le razzie) sulla mappa della campagna, disegnato dall'autore (§9.261); largo 120 (e' largo: alto come il 7)"
+    },
     "ico_fiamma": {
       "da": "fiamma",
       "alto": 42,
@@ -3939,6 +4016,31 @@
       "contenuto": 56,
       "sostituisce": true,
       "nota": "[§9.229] l'icona dell'edificio (magazzino) disegnata dall'autore al posto di quella del progetto: nera al 70% come le icone dell'originale, il disegno a 56 px di lato al centro della tela 63 x 65 dell'originale (pulsanti di costruzione, pannelli; la sagoma della minimappa mm_magazzino viene da qui)"
+    },
+    "ico_caserma": {
+      "da": "ico_caserma_autore",
+      "lato": 256,
+      "gruppo": "gui",
+      "colore": [
+        0,
+        0,
+        0
+      ],
+      "alpha": 0.7,
+      "tela": [
+        63,
+        65
+      ],
+      "contenuto": 60,
+      "sostituisce": true,
+      "nota": "[§9.268, richiesta dell'autore: \"per risolvere la doppia presenza delle spade incrociate sia come icona della battaglia che per quella della caserma, usa questo elmo\"] l'icona della caserma (l'elmo) disegnata dall'autore al posto delle spade del progetto: nera al 70% come le icone dell'originale, il disegno a 60 px di lato (come il castello: a 56 sembrava piu' piccolo del ferro di cavallo della stalla) al centro della tela 63 x 65 dell'originale (pulsanti di costruzione, pannelli; la sagoma della minimappa mm_caserma viene da qui)"
+    },
+    "ico_spade": {
+      "da": "spade_caserma",
+      "lato": 63,
+      "intero": true,
+      "gruppo": "gui",
+      "nota": "[§9.268] le spade incrociate che erano l'icona della caserma (ico_caserma del progetto, nera al 70%, tela 63 x 65), tenute per la schermata della schermaglia: lo stile Aggressivo e la tregua spenta"
     },
     "ico_casa": {
       "da": "ico_casa_autore",

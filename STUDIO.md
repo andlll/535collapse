@@ -16281,3 +16281,476 @@ punto".
   bersaglio nuovo); lvl07.mjs, soak e saves su lvl07, test di unita'. Le
   foto della scheda in italiano (1280 x 720, due colonne) e in inglese
   (1600 x 900, una colonna).
+
+### 9.258 Editor: l'anteprima dei ponti modulari, inseriti e spostati
+
+Richieste dell'autore (30 novembre 2026, PR nuova, 0.2620): "quando
+inserisco un ponte l'anteprima della posizione e' giusta ma la
+rappresentazione dei pezzi e' sbagliata, usa per ogni pezzo e ogni
+angolazione lo stesso sprite. Altra cosa da sistemare: quando sposto il
+ponte devo vedere l'anteprima di tutto il ponte che si sposta, non solo del
+railing. Quando sto spostando il ponte e sono sopra un fiume il ponte deve
+prendere l'angolo tangente al fiume come quando lo posiziono per la prima
+volta".
+
+- Inserisci: il fantasma disegnava ogni pezzo (rampa, moduli, rampa, di
+  qualunque angolo) con lo sprite della casella (ponte_m1...), quello della
+  tavolozza. Ora ogni pezzo ha il suo sprite, e sopra i pezzi le loro
+  ringhiere (<pezzo>_bala, come in partita): si vede il ponte che nascera'
+  (editor.js bridgeGhost).
+- Sposta: i pezzi dei ponti sono cotti nel suolo (§9.245), e trascinando si
+  muovevano solo le istanze, cioe' le ringhiere (le uniche disegnate a
+  parte). Ora i ponti trascinati restano fermi (piano e ringhiere) e si
+  disegna il ponte intero dove andra', coi riquadri dei pezzi; le altre
+  voci scelte si spostano come prima. Un ponte si sposta sempre intero
+  (scelto un suo pezzo col riquadro, si prende tutto il ponte).
+- Sul fiume: se il mezzo del ponte spostato (o il puntatore) e'
+  sull'acqua, il ponte si rifa' li' come con "Inserisci" (modLayoutBest:
+  l'angolo della casella piu' di traverso al fiume, i moduli che servono,
+  sull'acqua senza ponti), nello stesso stile (legno, pietra, a croci);
+  sull'asciutto gli stessi pezzi, spostati. Lasciato il tasto: un passo solo
+  da annullare, i pezzi nuovi restano scelti. Con la simmetria le gemelle
+  fanno lo stesso a specchio.
+- Prove: edbridgemove.mjs (nuova, in CI): il ponte di legno messo sul
+  fiume ovest-est (angolo m1b), trascinato sul fiume nord-sud: durante il
+  trascinamento il piano e' il ponte intero rifatto nell'angolo m1f (rampa,
+  modulo, rampa), lasciato e' li', uno solo, scelto; Ctrl+Z lo rimette;
+  trascinato sull'asciutto: gli stessi 3 pezzi, 700 px piu' su. Le foto
+  (ponte_sposta_1-4.png): il fantasma dell'inserimento coi tre pezzi, quello
+  dello spostamento di traverso al secondo fiume. editorbridge.mjs,
+  edinsert.mjs, modbridge.mjs, editor.mjs e i test di unita' passano.
+
+### 9.259 Livello 8: la mappa dell'autore, fatta con l'editor
+
+Richiesta dell'autore (30 novembre 2026, stessa PR di §9.258, 0.2620), col
+file `dustveil-lvl08.dvmap` salvato dall'editor del gioco: "questo intanto
+e' il livello 8, inizia ad implementarlo come da mappa, poi ti spiego la
+regia".
+
+**La mappa** (`mappe/lvl08.dvmap`, il file dell'autore com'e'): 3000 x
+10000, sfondo green1; 558 voci: 313 alberi (col loro stile), il rosso in
+cima (castello con 2 arcieri dentro, centro-bandierina, due caserme, stalla,
+due torri con un arciere ciascuna, le mura con la porta a y 823), il blu
+lungo tutta la mappa verso sud (106 unita': 41 lavoratori, 20 arcieri, 17
+cavalieri, 16 picchieri, 8 fanti, 3 catapulte, un ariete; 3 castelli, 12
+torri, 19 case, 14 campi, 3 mulini, 9 magazzini, 4 caserme, 3 stalle, mura e
+porte; la bandierina blu in fondo, a (1425, 9493)); 7 miniere d'oro, rovine,
+fontana, colonna, pietre; 3 ponti modulari (pietra m2b due volte, legno a
+croci m3, legno m1c); 3 fiumi, 11 strade, 8 macchie, 8 montagne, 23 chiazze
+d'erba.
+
+**Dalla mappa al livello** (`tools/24_dvmap.mjs`, nuovo): il `.dvmap`
+(gzip del JSON "535-scenario" versione 2) diventa `scenari/lvl08.json`, poi
+tools/07 la room, come gli scenari di Tiled. Le regole sono quelle di "Prova
+mappa", ora in una funzione sola (mapfile.js `playInstances`, che usa anche
+`testRoom`): unita' ed edifici blu diventano gli oggetti del nemico
+(BLUE_OF), la casa blu il suo stile blu, i municipi in piu' nel gruppo
+hall, il manager; le bandierine delle partenze non sono istanze (§9.232,
+"solo per la posizione di visualizzazione iniziale"): quella rossa da' la
+vista iniziale (centrata e dentro la mappa: qui (0, 0)). tools/07 per gli
+scenari della versione 2 porta nella room anche stile, arcieri dentro e
+nebbia (`editor_instance`, come scenarioToRoom); gli scenari di Tiled
+(versione 1) restano come prima. La room che ne esce e' identica, istanza
+per istanza e forma per forma, a quella di "Prova mappa" (provato).
+- Il livello nel gioco: app.js (ROOMS, TIERS con citta), menu.js (la voce
+  8 nell'elenco, "Escape from the city" della lista dell'originale, e la sua
+  etichetta), save.js (si salva), progress.js UNLOCK_ALL a 8 (provvisorio
+  come per il 7). Senza storia ("Coming soon"), senza segnalino sulla mappa
+  della campagna, senza obiettivi ne' vittoria: arrivano con la regia.
+- In attesa della regia: il giocatore non ha unita' (nella mappa il rosso
+  ha solo edifici) e la sconfitta senza mosse (§9.39) chiudeva la partita
+  dopo 3 s: per il livello 8 per ora non c'e'. Niente economia nemica (c'e'
+  solo dove c'e' un centro nemico, e qui il centro blu e' la bandierina).
+- La CI rifa' gli scenari anche dai `.dvmap` e controlla che siano quelli
+  versionati (come per i `.tmx`); lvl08 in soak.mjs e saves.mjs.
+- Prove: `game/test/browser/lvl08.mjs` (nuova, in CI): 3000 x 10000 con la
+  vista in cima; 106 unita' nemiche e nessuna del giocatore; gli edifici
+  rossi e blu della mappa; gli arcieri dentro (1, 1, 2); le case blu nei
+  sei stili blu; i 24 pezzi dei ponti; niente economia nemica e la partita
+  non finisce da sola dopo 600 passi; nessun errore. soak.mjs e saves.mjs su
+  lvl08 (3000 passi, salvataggio e ripristino identico), editor.mjs e
+  skcustom.mjs ("Prova mappa" e le mappe dell'editor in partita), test di
+  unita' (l'andata e ritorno scenario-room ora sa che stile e
+  impostazioni delle mappe dell'editor arrivano alla room). Le foto della
+  mappa intera senza nebbia, dall'alto in basso, mandate all'autore.
+
+### 9.260 Livello 8: la regia delle razzie
+
+Richiesta dell'autore (30 novembre 2026, stessa PR di §9.258, 0.2620), la
+regia del livello 8 (§9.259): "non ci sono municipi, il giocatore deve
+razziare e uccidere lavoratori nemici, case magazzini granai e campi per
+raccogliere risorse. Ogni volta che fa questo riceve la risorsa con
+l'animazione al pari di quando distrugge le casse. La base nemica in fondo
+alla mappa genera soldati senza economia a intervalli regolari. Non ho
+aggiunto al livello nebbia sottile, fallo tu a tua discrezione.
+L'obiettivo e' di distruggere i due castelli della base in fondo alla
+mappa. C'e' un terzo castello nemico vicino al delle miniere circondato da
+mura. In quei magazzini c'e' parecchio oro come reward per la difficolta'.
+I soldati nemici gia' piazzati hanno un atteggiamento difensivo verso le
+risorse e i lavoratori piu' vicini. Se uccisi vengono mandati rinforzi
+dalla base nemica a pattugliare l'area. Come dialoghi ne serve uno iniziale
+in cui i soldati decidono di razziare per sopravvivere e pochi altri
+direi. I lavoratori nemici possono scappare verso la base in modo da
+aumentare la difficolta', per poi tornare al posto di lavoro quando il
+pericolo e' passato." Confermato anche: le bandierine non sono municipi.
+
+La regia e' `game/src/lvl08.js` (enemy_manager_lv8; i numeri in LV8):
+- *La partenza.* Nella mappa il rosso ha solo edifici: la regia gli da'
+  l'esercito dei sopravvissuti dentro le mura, davanti alla porta (6
+  guerrieri, 4 picchieri, 4 arcieri, 2 cavalieri: 34 di popolazione) e la
+  popolazione massima a 60 (niente case ne' lavoratori: altrimenti le
+  caserme non potevano addestrare nessuno); le risorse di sempre
+  (100/50/50). La vista parte sull'esercito (la vista della mappa e' larga
+  quanto la mappa e cominciava dal bordo sinistro). Scelte mie, da tarare.
+- *Il bottino.* Un lavoratore ucciso (40 della risorsa del suo lavoro), una
+  casa (100 cibo, 80 legna), un campo (150 cibo), un mulino-granaio (400
+  cibo), un magazzino (200 legna, 120 oro), con un soldato alleato a meno di
+  700 px: le risorse e l'icona che sale, come le casse del livello 1
+  (*_prizedrawer). I due magazzini dentro le mura del castello delle
+  miniere: 1000 d'oro l'uno. La regia guarda ogni 5 passi chi non c'e' piu'.
+- *I posti di guardia.* I 41 soldati piazzati fuori dalla base, a gruppi
+  (vicini fra loro entro 350 px): 7 posti (i picchieri dei campi in alto, la
+  caserma a sinistra, i cavalieri delle miniere in alto, gli arcieri del
+  mulino, i due gruppi dentro le mura del castello delle miniere, i
+  cavalieri delle rovine). Ogni posto ha i lavoratori a meno di 1500 px. Le
+  guardie vanno contro l'alleato a meno di 700 px dal posto o di 350 da uno
+  dei suoi lavoratori; se no tornano al loro posto (chi inseguiva un
+  alleato ormai lontano lo lascia), come scr_difendi del livello 2.
+- *I rinforzi.* Un posto che ha perso soldati, dopo 20 s, riceve dalla base
+  quanti ne mancano fra i soldati che la base ha fatto nascere (i piu'
+  vicini), al piu' due volte per posto: camminano fin li' e pattugliano
+  l'area (il posto e i luoghi di lavoro dei suoi lavoratori, tappe ad
+  almeno 400 px: piu' vicine arrivavano subito e restavano fermi),
+  difendendola come gli altri. Per i tragitti lunghi il campo dei nemici,
+  che passa dalle loro porte (come le pattuglie del livello 7): con la
+  sola andatura dritta chi usciva dalla base restava contro le mura.
+- *La base* (sotto le mura a y 9076): un soldato ogni 30 s, a turno dalle
+  caserme (guerriero, picchiere, arciere) e dalle stalle (cavaliere)
+  rimaste, finche' ne ha 16 suoi; 4 alla partenza. Tutti i soldati della
+  base la difendono (1300 px dal suo mezzo). Niente economia nemica.
+- *I lavoratori* (41): al lavoro sulla risorsa piu' vicina al loro posto
+  (campi, miniere, alberi). Un soldato alleato a meno di 450 px: scappano
+  verso la base; tornano al lavoro quando per 5 s nessun alleato e' a meno
+  di 900 px da loro e dal posto di lavoro. (Colpito, un lavoratore scatta
+  via di 200 px per conto suo e perdeva la fuga: ora riparte verso la
+  base.)
+- *La nebbia sottile:* cinque sk_nebbia (§9.122) lungo la valle, densita'
+  0,25, nuvole lente.
+- *Vittoria:* i due castelli della base distrutti (codice del livello 9, 3
+  5 1 6 0). *Sconfitta:* quella senza mosse di sempre (§9.39; tolta la
+  sospensione provvisoria di §9.259).
+- *Dialoghi* (hints.js dialogo_8_0..8_6, il soldato): la partenza
+  (razziare per sopravvivere, poi cosa razziare e la base), il primo
+  bottino (i lavoratori scappano), i primi rinforzi, il castello delle
+  miniere (l'oro), la base, il primo castello caduto. *Obiettivi:* razziare;
+  i due castelli (n/2); facoltativo l'oro del castello delle miniere (n/2);
+  segnalini sulla minimappa per castelli e magazzini dell'oro, una volta
+  visti. Storia nel menu, testo della vittoria. Tutto scritto da me dalla
+  regia e tradotto nelle sei lingue, da rivedere con l'autore.
+
+**Prove.** `game/test/browser/lvl08.mjs` (in CI), oltre alla mappa: la
+partenza (16 soldati dentro le mura, popolazione 60, 7 posti con 41
+soldati, la base coi primi 4, 37 lavoratori al lavoro dopo 20 s, 5 nebbie,
+niente economia, il dialogo, la vista sull'esercito); la fuga (un guerriero
+fra i campi in alto: gli 8 lavoratori verso la base, 5 guardie contro di
+lui; via lui, tornano tutti al lavoro); il bottino (un minatore +40 oro e
+l'icona; una casa +100 cibo +80 legna; il dialogo); i rinforzi (uccisi i 6
+cavalieri delle rovine: dopo 20 s ne partono 5, quanti la base ne aveva, poi
+la seconda ondata; arrivano e girano); la base (uno in piu' in 30 s); l'oro
+(+1000); la vittoria (il dialogo al primo castello, poi la vittoria); la
+sconfitta senza mosse. soak.mjs (3000 passi) e saves.mjs (ripristino
+identico) su lvl08, lvl07.mjs, test di unita'. Foto della partenza mandata
+all'autore.
+
+**Da provare giocando e tarare** (LV8): l'esercito e la popolazione di
+partenza, quanto rende ogni razzia, la cadenza della base e dei rinforzi,
+quanto scappano i lavoratori.
+
+### 9.261 Il segnalino del livello 8 sulla mappa della campagna
+
+Richiesta dell'autore (1 dicembre 2026, stessa PR di §9.258, 0.2620), con un
+disegno (una macchina d'assedio e un soldato, 208 x 181, sfondo
+trasparente) e una foto del menu con una croce rossa a sinistra del 7:
+"questa l'icona da usare per il lvl8, va piazzata qua".
+
+- Il disegno e' `nuovi/sprites/cap8.png`; in nuovi.json "derivati" `cap_l8`,
+  largo 120 (e' largo: cosi' e' alto come il 7, 99 px), gruppo campagna.
+- menu.js: L8_MARK = (-332, -95) dal centro della mappa, misurato sulla foto
+  dell'autore (finestra di 2000 x 967 px di gioco, il 7 della foto cade al
+  pixel dove lo disegna il gioco: la croce in (668, 389) del gioco); il numero
+  85 px sopra, la freccia fr_corta dal 7 all'8 a meta' strada (come §9.179).
+- Sugli schermi stretti la mappa dall'8 all'1 non stava piu' accanto
+  all'elenco dei livelli: a 1280 x 720 l'8 finiva sotto l'elenco. Ora
+  (menu.js campaignFit) con l'8 sbloccato la mappa sta fra l'elenco e il
+  bordo destro e, solo se non ci sta, si rimpicciolisce tutta (segnalini,
+  frecce e numeri compresi: a 1280 px 0,82). Senza l'8 tutto come prima; a
+  1920 e 2000 px anche con l'8 come prima.
+- Prove: foto del menu a 2000 x 967 (l'8 dove la croce dell'autore), 1920 x
+  1080 e 1280 x 720 (tutta la mappa, l'8 accanto all'elenco); ui.mjs non
+  segnala niente sulle pagine della campagna; test di unita'.
+
+### 9.262 Livello 8: "Raiders on the Storm", la nebbia e la pioggia
+
+Richiesta dell'autore (1 dicembre 2026, stessa PR di §9.258, 0.2620): "il
+titolo in inglese deve diventare qualcosa come "raiders on the storm"
+(gioco di parole con la canzone), va aggiunta pioggia e nebbia a tutto il
+livello (fai tu), la trama e' che la nebbia sta rendendo difficile
+procurarsi le risorse e l'unico modo per non morire di fame e' razziare.
+Valuta come tradurre il titolo nelle altre lingue".
+
+- *Il titolo* (menu.js LEVELS, era "Escape from the city" della lista
+  dell'originale): "Raiders on the Storm", da "Riders on the Storm" dei
+  Doors. Il gioco di parole (riders/raiders) regge solo in inglese; nelle
+  altre lingue il titolo ricalca quello con cui la canzone e' nota
+  tradotta, coi predoni al posto dei cavalieri: "Predoni nella tempesta"
+  (Cavalieri nella tempesta), "Saqueadores en la tormenta" (Jinetes en la
+  tormenta), "Saqueadores na tempestade" (Cavaleiros na tempestade),
+  "Plünderer im Sturm" (Reiter im Sturm), "Pillards dans la tempête"
+  (Cavaliers dans la tempête).
+- *La trama:* la storia nel menu e il primo dialogo (dialogo_8_0) dicono
+  ora che la nebbia non si alza e la tempesta la peggiora: non si riesce a
+  coltivare, tagliare legna o trovare le miniere, le scorte finiscono, e
+  l'unico modo per non morire di fame e' razziare gli invasori. Riscritti
+  nelle sei lingue; gli altri dialoghi restano.
+- *La pioggia:* nel livello 8 il manager la fa cominciare subito e non la
+  ferma (l'alarm della fine non si arma); cielo coperto, suono, fuochi
+  spenti come le altre piogge. Le gocce nascevano solo dal bordo alto
+  della room e cadono al piu' ~6300 px: su una mappa alta 10000 il fondo
+  (la base nemica) restava asciutto. Nelle room piu' alte di 8000 px
+  (effects.js RAIN_FOLLOW_H: solo il livello 8) nascono sopra la vista,
+  tante quante ne nascerebbero su quel tratto di bordo, con un primo
+  strato dentro la vista quando questa salta (la minimappa). Le altre room
+  come prima.
+- *La nebbia:* al posto dei cinque banchi sottili di §9.260, una griglia di
+  sk_nebbia su tutta la mappa (2 colonne, 13 righe: 26), piu' fitta
+  (densita' 0,75, 4 nuvole ogni 40 s, 150 s di vita): la valle velata
+  ovunque. Solo da vedere: i nemici vedono come prima (con nebbia_banco
+  avrebbero visto meta', e le razzie sarebbero diventate furtive).
+- Prove: lvl08.mjs (26 nebbie, piove da subito e dopo oltre due minuti e
+  mezzo ancora) e le altre sue prove; foto della partenza e della valle a
+  y 6500 (piove anche li'); saves.mjs (ripristino identico); soak.mjs:
+  3000 passi in 14,5 s (prima 9,1: le 104 nuvole ~0,65 ms a passo, la
+  pioggia quasi niente); soak su lvl06 invariato; test di unita'.
+
+### 9.263 Editor: gli slider senza passi; i fiumi piu' larghi
+
+Richiesta dell'autore (1 dicembre 2026, stessa PR di §9.258, 0.2620):
+"riusciamo a rendere i valori vettoriali (larghezze pennelli e strumenti
+vari, altezze...) a slider regolabile completamente fluido invece che "a
+scatto fisso"? Sul fiume: aumentiamo la larghezza massima possibile del
+30-40%".
+
+- *Gli slider* (§9.237) andavano a passi: ogni valore era l'indice di una
+  tabella (BRUSH_WIDTHS, LINE_WIDTHS, MOUNTAIN_STEPS, PEAK_STEPS, i valori di
+  FOG_SETTINGS) e la guida aveva un pallino per passo. Ora ogni slider ha un
+  minimo, un massimo e un arrotondamento (editor.js sliderValue, sliderPos,
+  roundTo), e lo stato tiene i valori veri (px, percentuali), non gli
+  indici; la guida e' continua (via i pallini). I limiti sono quelli di
+  prima (il primo e l'ultimo passo):
+  - pennello e gomma: larghezza da 200 a 1600 px, al px (Maiusc+rotella: il
+    15% a scatto); densita' del bosco da 1 a 6 coi decimali (la distanza fra
+    gli alberi fra quelle di BRUSH_SPACING, brushSpacing);
+  - polilinea: larghezza e larghezza finale al px, da 40 al massimo del
+    tipo; la larghezza finale a meno di 8 px dalla larghezza si aggancia a
+    "Uguale" (senza passi era quasi impossibile centrarla);
+  - montagna: altezza (80-480 px) e larghezza (160-1000) al px, asperita' e
+    dettaglio al centesimo; la cima sola da 0,3 a 2 al centesimo, con
+    l'aggancio al 100% a meno di 0,03 (com'era); "+"/"-" da tastiera sulla
+    cima: 0,1;
+  - nebbia: densita' e velocita' al centesimo, ampiezza, durata e "ogni
+    quanto" all'unita', quante nuvole intero; gli arcieri dentro restano
+    interi (sono posti). La convalida delle mappe (mapfile.js fogOk) accetta
+    qualunque valore dentro i limiti (prima solo quelli della lista: una
+    mappa con valori nuovi sarebbe stata rifiutata); larghezze e parametri
+    delle montagne accettavano gia' qualunque valore nei limiti.
+- *I fiumi* fino a 600 px (LINE_MAX.river; prima 440: +36%); strade e
+  sentieri restano fino a 440. Il fiume largo 600 si disegna come gli
+  altri; i ponti modulari ci mettono i moduli che servono (editorbridge.mjs).
+- Prove: test di unita' (§9.263: il valore sotto il puntatore e la
+  manopola, i capi, un valore fra i passi di prima, la densita' coi
+  decimali; la nebbia con valori fra quelli della lista accettata, fuori dai
+  limiti o con le nuvole non intere rifiutata); editor.mjs (il pennello
+  trascinato da 200 a 1600 e un clic a ~1000; il fiume a ~213, fra i passi
+  di prima), editorbridge.mjs (il fiume in fondo alla guida: 600, i ponti
+  piu' lunghi; poi ~60), mountains.mjs (la cima riportata al 100% dallo
+  slider), edgarrison, edbridgemove, edinsert, meadows, skcustom, edstyles:
+  passano. Foto del riquadro della polilinea col fiume a 600 px.
+
+### 9.264 Minimappa: le montagne tagliate ai bordi della mappa
+
+Richiesta dell'autore (1 dicembre 2026, stessa PR di §9.258, 0.2620), con
+una foto della minimappa del livello 8 e croci rosse sulle linee in alto a
+sinistra e a destra: "tagliamo la posizione delle montagne quando
+sbordano, cioe' facciamo vedere solo le linee fisicamente dentro la mappa".
+
+- Le montagne del generatore possono uscire dalla mappa (la cresta fino a
+  VIEW_MARGIN fuori, §9.214); nella minimappa (stile "pen", §9.240-§9.241)
+  ognuna e' un quad con la sua texture d'inchiostro grande quanto la sua
+  bbox, e le linee fuori dalla mappa finivano sul vetro attorno. Ora il quad
+  e' ritagliato al rettangolo della mappa, con gli uv della parte che resta
+  (minimap.js clipQuad): si vedono solo le linee dentro. Le montagne dipinte
+  (il simbolo mm_montagna) erano gia' ristrette alla mappa.
+- Restano fuori di poco le icone degli edifici sul bordo (la foto: le mura
+  rosse in alto a destra del livello 8), non toccate.
+- Prove: test di unita' (dentro com'e'; per meta' fuori: la meta' dentro
+  coi suoi uv; tutta fuori: niente); foto della minimappa del livello 8;
+  minimap.mjs passa.
+
+### 9.265 Minimappa: le montagne tagliate lungo gli angoli arrotondati
+
+Richiesta dell'autore (1 dicembre 2026, stessa PR di §9.258, 0.2620), dopo
+§9.264: "riesci a tagliare le montagne in modo da seguire proprio il
+roundrect?".
+
+- Il fondo della minimappa e' un rettangolo arrotondato grande quanto la
+  mappa (manager.js drawMinimap: raggi 40, al piu' meta' lato, in
+  orizzontale e in verticale ciascuno, come draw.js roundrectColourExt). Le
+  linee d'inchiostro di ogni montagna si cuociono gia' nella sua texture
+  (§9.241, un canvas 2D): ora col tracciato di quel rettangolo arrotondato
+  come ritaglio (minimap.js roundRectPath, clip), spostato dove sta la
+  texture; la texture si rifa' se cambiano le misure della minimappa (sono
+  nella sua chiave). Negli angoli le linee seguono la curva; resta anche il
+  ritaglio del quad di §9.264. Il raggio in un posto solo (minimap.js
+  mmRadius, usato anche da manager.js).
+- Prove: foto della minimappa del livello 8 (le linee in alto a sinistra
+  tagliate lungo l'angolo); minimap.mjs e test di unita' passano.
+
+### 9.266 Minimappa: anche le mura tagliate lungo il bordo arrotondato
+
+Richiesta dell'autore (1 dicembre 2026, stessa PR di §9.258, 0.2620), dopo
+§9.265: "taglia allo stesso modo anche la linea delle mura".
+
+- Mura e porte nella minimappa sono segmenti orizzontali (400 px di mappa)
+  o verticali (250 px). Ora ritagliati al rettangolo arrotondato della
+  minimappa (minimap.js clipWallRR, usato da manager.js): a una x l'angolo
+  toglie in alto e in basso quanto dice la sua ellisse (raggi come il fondo,
+  §9.265), a una y a sinistra e a destra; un segmento tutto fuori o tutto
+  nella parte tagliata di un angolo non si disegna. Nel livello 8 il tratto
+  verticale delle mura rosse sul bordo destro, dentro la curva
+  dell'angolo, non si vede piu'; quello orizzontale comincia sulla curva.
+- (La radice quadrata si', l'elevamento a potenza no: la prova del
+  determinismo, §9.152, non vuole `**` fuori da dmath.js.)
+- Prove: test di unita' (dentro com'e'; oltre il bordo: dal bordo; vicino a
+  un angolo: dalla curva; fuori o tutto nell'angolo: niente); foto della
+  minimappa del livello 8; minimap.mjs passa.
+
+### 9.267 Livello 7: la scheda col vetro, nessuno tira all'arciere, la ricarica del tiro furtivo
+
+Richiesta dell'autore (1 dicembre 2026, stessa PR di §9.258, 0.2620): "la
+schermata con le istruzioni deve avere fondo frosted glass in accordo al
+resto dell'interfaccia, non bianca com'e' ora. il centro nemico, cosi' come
+le torri, non deve tirare contro l'arciere. Il tiro furtivo dell'arciere ora
+e' velocissimo, deve tirare subito ma poi deve avere un timeout di ricarica
+di un secondo - un secondo e mezzo". (E, a margine: montagne e fiumi
+"legacy" dei livelli li sostituira' lui coi nuovi procedurali, piu' avanti.)
+
+- *La scheda della nebbia* (stealth.js fogCard, §9.257) era bianca piena
+  (perche' sotto non trasparissero gli obiettivi): ora il vetro dei dialoghi
+  (alpha 0,69: il mondo sotto sfocato e pieno, poi la brina; gli obiettivi
+  sotto non traspaiono); senza il vetro (opzioni grafiche) bianca piena come
+  prima.
+- *Nessuno tira all'arciere:* il centro nemico tirava le sue frecce
+  (enemybuild.js, le frecce del centro) senza guardare `watch`, il segno di
+  vedetta che il livello 7 mette a torri e fortezze: ora lo guarda, e il
+  livello 7 lo mette anche ai centri. E nessuna torre tira piu' (LV7.
+  shootingTower null): prima quella in basso a sinistra si' (scelta
+  dell'autore di §9.178, "l'unica che lo vede"); la frase di ora dice che
+  il centro, come le torri, non deve tirare. Si rimette con le coordinate
+  [2218, 5979]. Il messaggero corre comunque a torri e fortezze a dare
+  l'allarme.
+- *La ricarica del tiro furtivo:* la freccia parte subito (11 passi, come
+  §9.257), poi la ricarica (ST.stealthReload 70 passi): la freccia dopo
+  arriva dopo ~1,35 s (81 passi; prima 24, 0,4 s). La ricarica conta anche
+  fermandosi e ripartendo (ranged.js, alarm 2: reloadUntil), e solo per il
+  furtivo: col tiro rapido si tira subito. La riga del tiro furtivo nella
+  scheda lo dice ("poi circa un secondo per ricaricare"), nelle sei lingue.
+- Prove: hunter.mjs (§9.267: la prima freccia 13 passi dopo l'ordine, la
+  seconda 81 dopo la prima), lvl07.mjs (nessuna torre, fortezza o centro
+  tira), stealth.mjs (passava a meta': la ricarica del furtivo ritardava il
+  tiro rapido della scena dopo, con lo stesso arciere; ora solo il
+  furtivo), test di unita'; foto della scheda in italiano.
+
+### 9.268 L'icona della caserma: l'elmo
+
+Richiesta dell'autore (1 dicembre 2026, stessa PR di §9.258, 0.2620), con
+un disegno (un elmo nero, 1254 x 1254, sfondo trasparente): "per risolvere
+la doppia presenza delle spade incrociate sia come icona della battaglia
+che per quella della caserma, usa questo elmo che ti allego come nuova
+icona della caserma".
+
+- Il disegno, ritagliato e ridotto a 512 px, e' `nuovi/sprites/
+  ico_caserma_autore.png`; in nuovi.json "derivati" `ico_caserma` con
+  `sostituisce` (come le icone degli edifici di §9.229): nero al 70%, a 60
+  px di lato (a 56 sembrava piu' piccolo del ferro di cavallo della stalla)
+  al centro della tela 63 x 65 dell'originale. Lo usano il pulsante di
+  costruzione, il pannello di produzione, quello della caserma nemica e
+  (tools/05 MM_ICONS) la sagoma della minimappa mm_caserma: in minimappa
+  le spade restano solo per la battaglia (mm_battle).
+- Le spade della caserma erano anche nella schermata della schermaglia
+  (§9.131: lo stile Aggressivo e la tregua spenta), dove le spade sono
+  giuste: tenute come `ico_spade` (l'immagine del progetto,
+  `nuovi/sprites/spade_caserma.png`, intera: 63 x 65, nera al 70%), e
+  menu.js usa quella.
+- Prove: le icone ritagliate dall'atlante, accanto a stalla, castello e
+  spade, e le sagome della minimappa (foto); minimap.mjs, skcustom.mjs e i
+  test di unita' passano.
+
+### 9.269 Le schermaglie: le montagne del generatore al posto di quelle dipinte
+
+Richiesta dell'autore (1 dicembre 2026, stessa PR di §9.258, 0.2620): "a
+tua discrezione, sostituisci solo nelle mappe della schermaglia le montagne
+legacy con le nuove procedurali, se vuoi modifica anche le mappe (fiumi
+ponti particelle ecc) se ritieni che i nuovi strumenti possano migliorarle
+sensibilmente". (I livelli li fara' lui, piu' avanti.)
+
+Le montagne dipinte (gli sprite montagna_N) erano in due mappe: Urbs (due
+colli per parte) e Mons Bardonis (la cresta coi tre valichi, montagne agli
+angoli e ai bordi, piu' le montagne piccole e gli alberi non tagliabili che
+coprivano i lati tagliati dritti degli sprite, §9.127-§9.128).
+
+- *Tiled.* Le mappe della schermaglia vengono da tools/16 (.tmx) e tools/12
+  (scenario). Ora un .tmx sa dire le montagne del generatore: una polilinea
+  della cresta nel livello `montagne` (o di classe `montagna`) con
+  altezza, larghezza, asperita, dettaglio, seme, pelle e gemella
+  (tiledkit.py MOUNTAIN_*); tools/12 le mette nello scenario (`mountains`)
+  e con `gemella` aggiunge la gemella specchiata (la stessa voce con
+  `mirrored`, come la simmetria dell'editor, §9.214: il gioco la specchia
+  rispetto al centro, base compresa). Il livello non e' fra quelli fissi del
+  kit (rinumerava tutti i .tmx): lo crea tools/16 dove serve.
+- *Le forme.* Per tenere fuori dalla roccia oggetti, strade e fiumi tools/16
+  deve sapere dove sono: le calcola il codice del gioco
+  (`tools/mountain_geo.mjs`, node: mountainGeometry, base e facce) e
+  tools/16 le rasterizza (celle da 10 px). La roccia di prima (l'alfa
+  degli sprite) resta per chi la usa; quella del generatore conta anche il
+  punto gemello (il disegno sale verso nord: la gemella di un oggetto
+  davanti a una montagna starebbe dietro la gemella della montagna, e un
+  albero cosi' era finito sul disegno).
+- *Urbs:* i due colli diventano colline del generatore a prato (pelle
+  `grass`), sullo stesso ingombro degli sprite (misurato).
+- *Mons Bardonis:* la cresta in due tratti per meta' (dal bordo al valico
+  di sinistra, da li' al centrale), alta al massimo (480) e larga 640, coi
+  valichi larghi ~500 px fra una base e l'altra (la base va ~420 px oltre
+  i capi della cresta: misurato); un contrafforte davanti e uno piu' basso
+  dietro; in alto un tratto lungo il bordo, l'angolo in alto a destra, una
+  piccola, l'angolo in alto a sinistra (e le gemelle). Via le montagne
+  piccole e gli alberi finti dei lati tagliati (le montagne del generatore
+  non ne hanno). La miniera vicino alla montagna in alto un po' piu' giu'
+  (la gemella stava dietro la montagna in basso), il ruscello di sinistra
+  piu' corto (finiva dentro il contrafforte). Strade, boschi e il resto li
+  rifa' tools/16 come prima, attorno alle montagne nuove.
+- *Il controllo* (tools/16 --check, nella CI): ogni montagna ha la gemella;
+  sulla roccia (base e disegno) nessun oggetto (il centro della maschera;
+  non erba e fiori), sulla base nessuna strada o fiume. Le altre tre mappe
+  restano identiche. Nella CI `setup-node` ora viene prima del collaudo delle
+  mappe (tools/24 e tools/16 usano node).
+- *La cartolina* di Bardonis rifatta (tools/17: il valico centrale fra le
+  montagne nuove); quella di Urbs inquadra il Colosseo, uguale: tenuta.
+- *Il resto, valutato:* fiumi e strade sono gia' linee (gli strumenti di
+  oggi), i ponti di Padus e Rivoaltus gia' modulari; le macchie a
+  particelle (erba, fiori) potrebbero diventare chiazze d'erba del
+  pennello (§9.216), ma il guadagno non mi pare sensibile: lasciate.
+- Prove: tools/16 --check (le cinque simmetriche), tutti gli scenari rifatti
+  dai .tmx (cambiano solo Urbs e Bardonis), tools/12 --check; le due mappe
+  aperte nell'editor (16 e 4 montagne, convalidate; foto); soak.mjs e
+  saves.mjs su sk_bardonis e sk_urbs (3000 passi, ripristino identico);
+  test di unita'.

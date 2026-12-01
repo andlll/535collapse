@@ -98,6 +98,11 @@ export const FOG_DEFAULTS = {
   sk_nebbia: { density: 0.5, speed: 0.5, life: 100, count: 5, every: 40 },
 };
 // le impostazioni di una voce di nebbia, con quelle di partenza
+// [§9.263] un valore di un'impostazione della nebbia: dentro i limiti dei
+// valori di FOG_SETTINGS (gli slider dell'editor non hanno piu' passi);
+// quante nuvole, un numero intero
+export const fogOk = (S, k, v) => !!S[k] && typeof v === "number" && Number.isFinite(v) && v >= Math.min(...S[k]) && v <= Math.max(...S[k])
+  && (k !== "count" || Number.isInteger(v));
 export const fogOf = (e) => ({ ...FOG_DEFAULTS[e.object], ...(e.fog || {}) });
 // solo quelle diverse da quelle di partenza (null: nessuna)
 export function fogDiff(object, f) {
@@ -189,7 +194,7 @@ export function validateMap(data, allowed, objects) {
     }
     if (e.fog !== undefined) { // §9.206: le impostazioni della nebbia
       const S = FOG_SETTINGS[e.object];
-      if (!S || !e.fog || typeof e.fog !== "object" || !Object.entries(e.fog).every(([k, v]) => S[k] && S[k].includes(v))) { bad("nebbia " + e.object); continue; }
+      if (!S || !e.fog || typeof e.fog !== "object" || !Object.entries(e.fog).every(([k, v]) => fogOk(S, k, v))) { bad("nebbia " + e.object); continue; }
       const f = fogDiff(e.object, e.fog);
       if (f) i.fog = f;
     }
@@ -330,7 +335,10 @@ export function scenarioToRoom(sc) {
 // tools/07, col manager se manca (il gioco ne ha bisogno, §9.3), senza la
 // copertina; il nome e' quello della room di prova del gioco
 export const TEST_ROOM = "custom";
-export function testRoom(map) {
+// [§9.259] le istanze da giocare di una mappa dell'editor (quelle di
+// testRoom; anche i livelli fatti con l'editor, tools/24_dvmap.mjs) e le
+// partenze di ogni parte ({ red: [x, y], blue: [x, y] })
+export function playInstances(map) {
   // [§9.193] unita' ed edifici del blu: gli oggetti della CPU (le partenze
   // no: le sceglie skirmishPrepare, con l'opzione start)
   // [§9.203] i municipi in piu' nel gruppo HALL; la casa blu col suo
@@ -348,6 +356,10 @@ export function testRoom(map) {
   });
   const instances = own.some((e) => e.object === "manager") ? own
     : [{ object: "manager", x: 100, y: 100, scale_x: 1, scale_y: 1, rotation: 0 }, ...own];
+  return { instances, starts };
+}
+export function testRoom(map) {
+  const { instances, starts } = playInstances(map);
   const room = scenarioToRoom({ ...map, instances });
   room.name = TEST_ROOM;
   room.starts = starts;

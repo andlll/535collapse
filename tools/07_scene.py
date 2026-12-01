@@ -161,7 +161,10 @@ def main():
                  if sc["background"] else [],
                  "objects": sorted({i["object"] for i in sc["instances"]}),
                  # [§9.11] ottavo campo: il gruppo della mappa (livello "gruppo <nome>" in Tiled)
-                 "instances": [[i["object"], i["x"], i["y"], i["scale_x"], i["scale_y"], i["rotation"], 4294967295]
+                 # ([§9.259] le mappe dell'editor, versione 2: anche lo stile e le
+                 # impostazioni, come mapfile.js scenarioToRoom)
+                 "instances": [editor_instance(i) if sc.get("version") == 2 else
+                               [i["object"], i["x"], i["y"], i["scale_x"], i["scale_y"], i["rotation"], 4294967295]
                                + ([i["group"]] if i.get("group") else []) for i in sc["instances"]]}
         for key in ("patches", "roads", "rivers", "bridges", "paths", "mountains", "meadows"):  # [§9.97, §9.99, §9.101] macchie, strade, fiumi, ponti; percorsi della regia; [§9.214] montagne del generatore
             if sc.get(key):
@@ -170,6 +173,25 @@ def main():
             json.dump(scene, f, separators=(",", ":"))
         print("%-6s %4d istanze (scenario %s%s)" % (sc["name"], len(sc["instances"]), os.path.relpath(p, REPO_DIR),
                                                   ", al posto della room di GameMaker" if sc["name"] in ROOMS else ""))
+
+
+def editor_instance(i):
+    """[§9.259] L'istanza di uno scenario dell'editor (tools/24_dvmap.mjs) come
+    la scrive mapfile.js scenarioToRoom: [oggetto, x, y, scala x, scala y,
+    rotazione, colore, gruppo, stile, impostazioni] (gli ultimi tre solo se
+    servono): lo stile (alberi, case) e le impostazioni (gli arcieri dentro,
+    la nebbia) che world.js loadRoom mette dopo il Create."""
+    settings = dict(i.get("fog") or {})
+    if i.get("garrison"):
+        settings["garrison"] = i["garrison"]
+    out = [i["object"], i["x"], i["y"], i["scale_x"], i["scale_y"], i["rotation"], 4294967295]
+    if i.get("group") or i.get("sprite") or settings:
+        out.append(i.get("group"))
+    if i.get("sprite") or settings:
+        out.append(i.get("sprite"))
+    if settings:
+        out.append(settings)
+    return out
 
 
 if __name__ == "__main__":

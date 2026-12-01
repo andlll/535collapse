@@ -45,6 +45,7 @@ export const ST = {
   noiseR: 300,           // px attorno al colpito: chi sente il tiro rapido
   sight: 1.5,            // la vista dell'arciere della nebbia
   stealthRange: 700,     // gittata del tiro furtivo (quella di sempre: 600)
+  stealthReload: 70,          // [§9.267, richiesta dell'autore: "deve tirare subito ma poi deve avere un timeout di ricarica di un secondo - un secondo e mezzo"] dopo una freccia furtiva la ricarica: tanti passi (con il caricamento, una freccia ogni ~1,35 s)
   stealthPhases: [1, 10, 13],  // tiro furtivo: [§9.257, richiesta dell'autore: "il tiro preciso deve partire subito senza pause"] la freccia parte dopo 11 passi (prima 107: ~2 s di caricamento)
   rapidPhases: [6, 16, 6],     // tiro rapido: ~0,5 s (sempre: 13, 30, 13)
   stealthAware: 3,       // danno del furtivo su chi e' in allarme, in volte quello di sempre
@@ -429,7 +430,7 @@ export const CARD_ROWS = [
   ["sight", "Enemies see far only in front of them. From the sides and from behind they notice you only up close. Their pose tells you where they are looking."],
   ["red", "Red !: the enemy is alert (it saw you, it was hit, or it heard a rapid shot). For 10 seconds it looks all around and comes to check: the stealth shot no longer kills it in one hit."],
   ["orange", "Orange !: a messenger. Alone, it runs to the nearest tower to sound the alarm, and reinforcements set out from there. Stop it before it gets there."],
-  ["stealth", "Stealth shot (F): only at the enemy you right-click, at once. An unaware enemy dies in silence; an alert one takes triple damage."],
+  ["stealth", "Stealth shot (F): only at the enemy you right-click, at once, then about a second to reload. An unaware enemy dies in silence; an alert one takes triple damage."],
   ["rapid", "Rapid shot (R): fast and weak, at whoever is in range. Every hit makes noise and alerts the enemies nearby."],
   ["worker", "Enemy workers who spot you up close run to warn the nearest guards."],
   ["life", "You recover 1 health point per second: if you are hurt, hide and wait."],
@@ -516,7 +517,12 @@ export function fogCard() {
     drawGUIEnd(i, w, d) {
       const W = w.cam.cssW, H = w.cam.cssH, L = cardLayout(d, W, H), [x1, y1, x2, y2] = L.box;
       i.box = L.box;
-      d.setAlpha(1); // (opaca: sotto ci sono gli obiettivi, che trasparivano)
+      // [§9.267, richiesta dell'autore: "la schermata con le istruzioni deve
+      // avere fondo frosted glass in accordo al resto dell'interfaccia"] il
+      // vetro dei dialoghi (0,69: il mondo sfocato sotto, pieno, poi la
+      // brina: gli obiettivi sotto non traspaiono); senza il vetro (le
+      // opzioni grafiche) bianca piena come prima
+      d.setAlpha(d.glass ? 0.69 : 1);
       d.roundrectColourExt(x1, y1, x2, y2, 50, 50, 0xffffff, 0xffffff, false);
       d.setAlpha(0.85);
       d.setColour(0x000000);

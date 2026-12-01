@@ -53,7 +53,7 @@ export function victoryManager() {
       w.destroy(i);
       const g = w.g;
       if (isSkirmish(w.room)) { w.gotoRoom("menu"); return; } // §9.118: la schermaglia finisce
-      const next = { lvl01: 2, lvl02: 3, lvl03: 4, lvl04: 5, lvl05: 6, lvl06: 7, lvl07: 8 }[w.room];
+      const next = { lvl01: 2, lvl02: 3, lvl03: 4, lvl04: 5, lvl05: 6, lvl06: 7, lvl07: 8, lvl08: 9 }[w.room];
       if (next) {
         g.campagna = 1;
         if (g.unlock < next) { g.unlock = next; saveUnlock(next); }
@@ -82,12 +82,13 @@ export function victoryManager() {
       if (w.room === "lvl05") d.text(vw / 2, vh / 2 - 100, tr("The invaders' city has fallen: the land is ours")); // §9.76
       if (w.room === "lvl06") d.text(vw / 2, vh / 2 - 100, tr("The column has been stopped: the city will rise again")); // §9.101
       if (w.room === "lvl07") d.text(vw / 2, vh / 2 - 100, tr("Unseen, the archer has reached the heart of the enemy city")); // §9.178
+      if (w.room === "lvl08") d.text(vw / 2, vh / 2 - 100, tr("The invaders' base has fallen: the valley is ours")); // §9.260
       if (isSkirmish(w.room)) { // §9.118
         const g = w.g;
         d.text(vw / 2, vh / 2 - 100, g.skScore ? tr("Score: you {a}, the enemy {b}", { a: g.skScore[0], b: g.skScore[1] }) : tr("The enemy has been defeated"));
       }
       const code = { lvl01: "4 9 2 1 7", lvl02: "5 8 4 2 1", lvl03: "9 3 0 7 6", lvl04: "1 2 7 9 4", lvl05: "8 0 6 5 3",
-                     lvl06: "0 7 3 6 0", lvl07: "7 6 3 0 8" }[w.room];
+                     lvl06: "0 7 3 6 0", lvl07: "7 6 3 0 8", lvl08: "3 5 1 6 0" }[w.room];
       if (code) {
         d.text(vw / 2, vh / 2 + 200, tr("Code to unlock the next level:"));
         d.setFont("gui_sblocco");
@@ -385,6 +386,17 @@ export function objectiveLines(w, d) {
     } else {
       lines.push([58, tr("Slip through the fog and reach the enemy city"), L.gateSeen ? 43 : 0]);
       if (L.gateSeen) lines.push([88, tr("Find siege engines to break down the gate")]);
+    }
+  }
+  // [§9.260] livello 8: le razzie, i due castelli della base, l'oro del
+  // castello delle miniere (facoltativo)
+  if (w.room === "lvl08" && g.l8) {
+    const L = g.l8, digits = digitsOf(d);
+    lines.push([58, tr("Raid the enemy: kill workers, destroy houses, granaries, storehouses and fields")]);
+    lines.push([88, tr("Destroy the two castles of the enemy base ({n}/{m})", { n: L.goalN - L.goalLeft, m: L.goalN }), L.goalN && !L.goalLeft ? 73 : 0]);
+    if (L.goldN) {
+      lines.push([118, tr("Optional: plunder the gold of the castle by the mines ({n}/{m})", { n: L.goldN - L.goldLeft, m: L.goldN }), L.goldLeft ? 0 : 1, true]);
+      sizing.push(tr("Optional: plunder the gold of the castle by the mines ({n}/{m})", { n: digits(L.goldN), m: digits(L.goldN) }));
     }
   }
   // [§9.118] schermaglia: la condizione di vittoria, la tregua, il tempo

@@ -39,7 +39,11 @@ export const LV7 = {
   stablesR: 700,     // i cavalieri: quelli a meno di tanti px dalle stalle
   winR: 130,         // l'arciere a tanti px dal palo piu' in alto: vittoria
   regenEvery: 60,    // [§9.257] l'arciere riprende un punto di vita ogni tanti passi (1 s)
-  shootingTower: [2218, 5979], // l'unica torre che tira (l'autore: "l'unica che lo vede"); le altre e le fortezze di vedetta
+  // [§9.267, richiesta dell'autore: "il centro nemico, cosi' come le torri,
+  // non deve tirare contro l'arciere"] nessuna torre tira (prima la torre in
+  // basso a sinistra, [2218, 5979], si': "l'unica che lo vede"); null: tutte
+  // di vedetta, fortezze e centri compresi
+  shootingTower: null,
   enterX: 70,        // le macchine entrano dal bordo sinistro, a tanti px
   enterGap: 260,     // la prossima quando nessuna macchina e' a meno di tanti px dall'entrata
   enterWait: 240,    // al piu' tanti passi: poi entra nel posto libero piu' vicino lungo il bordo
@@ -124,10 +128,11 @@ export function enemyManagerLv7() {
         const t = kind === "food" ? null : w.nearest(x, y, kind === "gold" ? "miniera_oro" : "albero");
         if (kind === "food" || t) orderWork(w, p, o, kind, t);
       }
-      // torri e fortezze di vedetta (non tirano, il messaggero ci corre lo
-      // stesso a dare l'allarme), tranne la torre in basso a sinistra
-      const [tx, ty] = LV7.shootingTower, shooter = w.nearest(tx, ty, "enemy_torre");
-      for (const n of ["enemy_torre", "enemy_castello"]) for (const t of w.all(n)) if (t !== shooter) t.watch = 1;
+      // torri, fortezze e ([§9.267] centri di vedetta (non tirano, il
+      // messaggero ci corre lo stesso a dare l'allarme); LV7.shootingTower,
+      // se c'e', la torre che tira
+      const shooter = LV7.shootingTower ? w.nearest(LV7.shootingTower[0], LV7.shootingTower[1], "enemy_torre") : null;
+      for (const n of ["enemy_torre", "enemy_castello", "enemy_centro"]) for (const t of w.all(n)) if (t !== shooter) t.watch = 1;
       // la porta e il palo piu' in alto (la meta)
       const gate = w.all("enemy_porta_ori").next().value || w.all("enemy_porta_vert").next().value;
       let top = null;

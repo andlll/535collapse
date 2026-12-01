@@ -14,7 +14,7 @@ import { overcastStep } from "./ambience.js";
 import { rainGap } from "./skirmish.js";
 import { ZOOM_MIN, ZOOM_MAX } from "./camera.js";
 import { alarmZones, alarmBlink, drawAlarms } from "./attackalarm.js";
-import { MM, drawWater, drawMountains, drawIcon, isWall, drawExplored, viewRadii, clampSz, drawRally, drawObjectives, sideColours } from "./minimap.js";
+import { MM, drawWater, drawMountains, drawIcon, isWall, drawExplored, viewRadii, clampSz, drawRally, drawObjectives, sideColours, mmRadius, clipWallRR } from "./minimap.js";
 import { objectiveMarks } from "./levels.js";
 import { fogActive } from "./fog.js";
 import { dsin } from "./dmath.js"; // §9.152
@@ -50,6 +50,9 @@ export class Manager {
     // [§9.178] il livello 7: giorno fisso; la notte la fa scendere la regia
     // (lvl07.js) quando si liberano le macchine, e resta
     if (room === "lvl07") { g.night = 0; this.al.set(0, -1); this.al.set(1, -1); }
+    // [§9.262, richiesta dell'autore] il livello 8 sotto la tempesta: piove
+    // da subito e non smette (alarm 6, la fine della pioggia, non si arma)
+    if (room === "lvl08") this.al.set(4, 1);
     // startflagger (9), bordi solidi (10): con i loro sistemi
     this.minimHover = this.minimViewHover = this.minimPlusHover = this.minimMinusHover = 0;
     this.minimViewHoverBis = 0;
@@ -348,7 +351,7 @@ export class Manager {
       case 4: // pioggia: gocce lungo il bordo alto della room
         // [§9.116, richiesta dell'autore] piu' corta e piu' varia: da 1 a 2,5
         // minuti (RAIN_LEN; l'originale da 12000 a 15000 passi, 3,3-4,2 min)
-        this.al.set(6, irandomRange(RAIN_LEN[0], RAIN_LEN[1]));
+        this.al.set(6, this.room === "lvl08" ? -1 : irandomRange(RAIN_LEN[0], RAIN_LEN[1])); // §9.262: nel livello 8 non smette
         if (g.raining === 0) {
           g.raining = 1;
           // [§9.91] se le gocce stanno ancora calando riprendono a salire
@@ -529,7 +532,7 @@ export class Manager {
     const g = this.g, sz = this.mmScale(); // §9.113: la scala disegnata
     const mw = world.roomW / sz, mh = world.roomH / sz;
     const ox = 20, oy = H - 20 - mh;
-    const R = Math.min(40, mw / 2, mh / 2); // il raggio degli angoli (80 / 2, come roundrectColourExt)
+    const R = mmRadius(mw, mh); // il raggio degli angoli (80 / 2, come roundrectColourExt)
     // [§9.110, proposta dell'autore] col puntatore sopra il fondo diventa piu'
     // opaco solo dove il giocatore ha scoperto la mappa (senza nebbia, tutto).
     // [§9.111, richiesta dell'autore] e col vetro il mondo sotto si sfoca
@@ -595,10 +598,12 @@ export class Manager {
     }
     d.setAlpha(1);
     // mura e porte: linee, come nell'originale [C]
+    // ([§9.266] tagliate lungo il bordo arrotondato della minimappa, come le montagne)
     const wall = (i, col) => {
       const [x, y] = P(i);
-      if (/_vert/.test(i.object)) d.lineColour(x, y, x, y - 250 / sz, col, col);
-      else d.lineColour(x - 200 / sz, y, x + 200 / sz, y, col, col);
+      const s = /_vert/.test(i.object) ? clipWallRR(x, y - 250 / sz, x, y, ox, oy, ox + mw, oy + mh)
+        : clipWallRR(x - 200 / sz, y, x + 200 / sz, y, ox, oy, ox + mw, oy + mh);
+      if (s) d.lineColour(s[0], s[1], s[2], s[3], col, col);
     };
     // gli edifici, poi le unita'; i nemici solo se visibili (nebbia)
     const [mine, theirs] = sideColours(world); // §9.156: il blu vede blu i suoi

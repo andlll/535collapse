@@ -262,7 +262,7 @@ export function drawMountains(d, w, ox, oy, sz, szT = sz, fogOn = false) {
       seen = n ? Math.min(1, sum / n / MTN_SEEN) : 0;
       if (seen <= 0.01) continue;
     }
-    if (b[4]) { crestMark(d, b[4], ox, oy, sz, seen, px); continue; }
+    if (b[4]) { crestMark(d, b[4], ox, oy, sz, seen, px, mw, mh); continue; }
     const k = Math.min((x1 - x0) / MTN_W, (y1 - y0) / MTN_H) * MM.mountainFill;
     d.setAlpha(1);
     d.spriteExt("mm_montagna", 0, ox + (x0 + x1) / 2, oy + (y0 + y1) / 2, k, k, 0, MM.mountain, MM.mountainAlpha * seen);
@@ -277,7 +277,7 @@ export function drawMountains(d, w, ox, oy, sz, szT = sz, fogOn = false) {
 // si vede (mountainGeometry crest: la linea del cielo), spessa MM.crest px,
 // piu' sottile per le montagne piccole; del colore della pelle (roccia,
 // colline, dune); sfuma come il simbolo, con la parte scoperta
-function crestMark(d, g, ox, oy, sz, seen, k = 1) {
+function crestMark(d, g, ox, oy, sz, seen, k = 1, mw = Infinity, mh = Infinity) {
   const col = MM.skin[g.skin] || MM.mountain, style = MM.mtnStyle;
   const P = (q) => [ox + q[0] / sz, oy + q[1] / sz];
   const tri = (T, c, a) => {
@@ -289,7 +289,7 @@ function crestMark(d, g, ox, oy, sz, seen, k = 1) {
   };
   const span = (g.bbox[2] - g.bbox[0]) / sz, wid = Math.max(1, Math.min(MM.crest, span / 8));
   let line = col;
-  if (style === "pen") { penMark(d, g, ox, oy, sz, k, seen); return; }
+  if (style === "pen") { penMark(d, g, ox, oy, sz, k, seen, mw, mh); return; }
   if (style === "crest") tri(g.mmTris || (g.mmTris = triangulate(g.base)), col, MM.baseAlpha * seen);
   else {
     // il profilo: le facce del disegno (la montagna come si vede), piene;
@@ -329,9 +329,47 @@ function crestMark(d, g, ox, oy, sz, seen, k = 1) {
 // schermo, l'inchiostro o il contesto grafico. A ogni fotogramma un quad per
 // montagna, con l'alpha della parte scoperta.
 const PEN = new WeakMap(); // forma (mountainGeometry) -> { key, tex, x0, y0, w, h }
+// [§9.265] il raggio degli angoli della minimappa (il suo rettangolo
+// arrotondato e' grande quanto la mappa: manager.js drawMinimap)
+export const mmRadius = (mw, mh) => Math.min(40, mw / 2, mh / 2);
+// [§9.265, richiesta dell'autore: "riesci a tagliare le montagne in modo da
+// seguire proprio il roundrect?"] il rettangolo arrotondato della minimappa
+// come tracciato di un canvas 2D, spostato di (-dx, -dy): le linee della
+// montagna si cuociono gia' tagliate lungo il bordo, angoli compresi
+// [§9.266, richiesta dell'autore: "taglia allo stesso modo anche la linea
+// delle mura"] un segmento orizzontale o verticale (le mura e le porte nella
+// minimappa) ritagliato al rettangolo arrotondato [L, T, R, B] (raggi come
+// roundRectPath): a una x l'angolo toglie in alto e in basso quanto dice la
+// sua ellisse, a una y a sinistra e a destra. [x0, y0, x1, y1] o null
+export function clipWallRR(x0, y0, x1, y1, L, T, R, B) {
+  const rx = Math.min(40, (R - L) / 2), ry = Math.min(40, (B - T) / 2);
+  const inset = (d, r, rr) => { if (d >= r) return 0; const t = (r - d) / r; return rr * (1 - Math.sqrt(Math.max(0, 1 - t * t))); }; // d: distanza dal lato
+  if (x0 === x1) { // verticale
+    if (x0 < L || x0 > R) return null;
+    const k = inset(Math.min(x0 - L, R - x0), rx, ry), lo = T + k, hi = B - k;
+    const a = Math.max(Math.min(y0, y1), lo), b = Math.min(Math.max(y0, y1), hi);
+    return a < b ? [x0, a, x0, b] : null;
+  }
+  if (y0 < T || y0 > B) return null; // orizzontale
+  const k = inset(Math.min(y0 - T, B - y0), ry, rx), lo = L + k, hi = R - k;
+  const a = Math.max(Math.min(x0, x1), lo), b = Math.min(Math.max(x0, x1), hi);
+  return a < b ? [a, y0, b, y0] : null;
+}
+// (i raggi come draw.js roundrectColourExt con 80: 40, al piu' meta' lato,
+// in orizzontale e in verticale ciascuno)
+function roundRectPath(cx, dx, dy, w, h) {
+  const x0 = -dx, y0 = -dy, x1 = x0 + w, y1 = y0 + h, rx = Math.min(40, w / 2), ry = Math.min(40, h / 2);
+  cx.beginPath();
+  cx.moveTo(x0 + rx, y0);
+  cx.lineTo(x1 - rx, y0); cx.ellipse(x1 - rx, y0 + ry, rx, ry, 0, -Math.PI / 2, 0);
+  cx.lineTo(x1, y1 - ry); cx.ellipse(x1 - rx, y1 - ry, rx, ry, 0, 0, Math.PI / 2);
+  cx.lineTo(x0 + rx, y1); cx.ellipse(x0 + rx, y1 - ry, rx, ry, 0, Math.PI / 2, Math.PI);
+  cx.lineTo(x0, y0 + ry); cx.ellipse(x0 + rx, y0 + ry, rx, ry, 0, Math.PI, Math.PI * 1.5);
+  cx.closePath();
+}
 const cssRgb = (c) => `rgb(${c & 255},${(c >> 8) & 255},${(c >> 16) & 255})`;
-function penTexture(r, g, sz, k) {
-  const key = [sz, k, r.generation || 0, MM.pen, MM.penK, MM.penMin, MM.penMax].join(":");
+function penTexture(r, g, sz, k, mw = 0, mh = 0) {
+  const key = [sz, k, r.generation || 0, MM.pen, MM.penK, MM.penMin, MM.penMax, mw, mh].join(":");
   const old = PEN.get(g);
   if (old && old.key === key && r.textures.has(old.tex)) return old;
   if (old && r.textures.has(old.tex)) r.deleteTexture(old.tex);
@@ -341,6 +379,7 @@ function penTexture(r, g, sz, k) {
   cv.width = Math.max(1, Math.ceil(w * k)); cv.height = Math.max(1, Math.ceil(h * k));
   const cx = cv.getContext("2d");
   cx.scale(k, k);
+  if (mw > 0 && mh > 0) { roundRectPath(cx, x0, y0, mw, mh); cx.clip(); } // §9.265
   cx.lineCap = "round"; cx.lineJoin = "round"; cx.strokeStyle = cssRgb(MM.pen);
   for (const L of g.layers) {
     if (L.face) continue;
@@ -357,10 +396,25 @@ function penTexture(r, g, sz, k) {
   PEN.set(g, c);
   return c;
 }
-function penMark(d, g, ox, oy, sz, k, seen) {
-  const r = d.r, c = penTexture(r, g, sz, k), a = MM.penAlpha * (MM.penSkin[g.skin] ?? 1) * seen;
-  const x0 = ox + c.x0, y0 = oy + c.y0, x1 = x0 + c.w, y1 = y0 + c.h;
-  r.quad(c.tex, x0, y0, x1, y0, x1, y1, x0, y1, 0, 0, c.tex.width, c.tex.height, packColor(0xffffff, a));
+// [§9.264, richiesta dell'autore: "tagliamo la posizione delle montagne
+// quando sbordano, cioe' facciamo vedere solo le linee fisicamente dentro la
+// mappa"] il quad della montagna ritagliato al rettangolo della mappa (mw x mh
+// px della minimappa da ox, oy), coi suoi uv: le montagne del generatore
+// possono uscire dai bordi (la cresta fino a VIEW_MARGIN fuori) e le loro
+// linee finivano sul vetro attorno alla minimappa
+export function clipQuad(x0, y0, x1, y1, tw, th, cx0, cy0, cx1, cy1) {
+  const X0 = Math.max(x0, cx0), Y0 = Math.max(y0, cy0), X1 = Math.min(x1, cx1), Y1 = Math.min(y1, cy1);
+  if (X1 <= X0 || Y1 <= Y0) return null;
+  const u = (x) => ((x - x0) / (x1 - x0)) * tw, v = (y) => ((y - y0) / (y1 - y0)) * th;
+  return [X0, Y0, X1, Y1, u(X0), v(Y0), u(X1), v(Y1)];
+}
+function penMark(d, g, ox, oy, sz, k, seen, mw = Infinity, mh = Infinity) {
+  const r = d.r, c = penTexture(r, g, sz, k, Number.isFinite(mw) ? mw : 0, Number.isFinite(mh) ? mh : 0), a = MM.penAlpha * (MM.penSkin[g.skin] ?? 1) * seen;
+  const x0 = ox + c.x0, y0 = oy + c.y0;
+  const q = clipQuad(x0, y0, x0 + c.w, y0 + c.h, c.tex.width, c.tex.height, ox, oy, ox + mw, oy + mh);
+  if (!q) return;
+  const [X0, Y0, X1, Y1, u0, v0, u1, v1] = q;
+  r.quad(c.tex, X0, Y0, X1, Y0, X1, Y1, X0, Y1, u0, v0, u1, v1, packColor(0xffffff, a));
 }
 // un colore (0xBBGGRR) per k, canale per canale
 const shadeCol = (c, k) => {

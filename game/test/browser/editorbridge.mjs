@@ -152,7 +152,7 @@ if (BL) {
 }
 // [§9.256] i ponti seguono le linee: con la polilinea il punto in fondo
 // del sentiero trascinato di 400 px a est (il ponte di legno va sul nuovo
-// incrocio); il fiume largo 440 (ponti piu' lunghi) e poi 60 (piu' corti);
+// incrocio); il fiume largo 600 (§9.263; ponti piu' lunghi) e poi 60 (piu' corti);
 // il sentiero tolto con Canc (via il suo ponte), Ctrl+Z (tornano)
 const lb = await btn("line");
 await page.mouse.click(lb.x, lb.y); await settle();
@@ -171,15 +171,16 @@ if (await E(() => !!window.__editor.ed.lsel)) await key("Escape");
 await page.mouse.click(...(await toScreen([2400, 2250]))); await settle();
 const LL = await E(() => window.__editor.lineLayout());
 const slAt = (G, n, i) => [G.track[0] + ((G.track[1] - G.track[0]) * i) / (n - 1), G.track[2]];
+const slTo = (G, min, max, v) => [G.track[0] + ((G.track[1] - G.track[0]) * (v - min)) / (max - min), G.track[2]]; // §9.263: senza passi
 const sizes = async () => Object.fromEntries((await bridges()).filter((q) => Math.abs(q.y - 2220) < 200 && q.x < 3600).map((q) => [q.style.slice(0, 2), q.n]));
 const n0 = await sizes();
-await page.mouse.click(...slAt(LL.width, 9, 8)); await settle(300);
+await page.mouse.click(...slAt(LL.width, 9, 8)); await settle(300); // ([§9.263] in fondo: 600, il massimo dei fiumi)
 const n1 = await sizes();
-check("il fiume piu' largo: i ponti piu' lunghi", (await E(() => window.__editor.scene.map.rivers[0].width)) === 440 && n1.m1 > n0.m1 && n1.m2 > n0.m2, JSON.stringify({ n0, n1 }));
+check("il fiume piu' largo (fino a 600): i ponti piu' lunghi", (await E(() => window.__editor.scene.map.rivers[0].width)) === 600 && n1.m1 > n0.m1 && n1.m2 > n0.m2, JSON.stringify({ n0, n1 }));
 await page.screenshot({ path: join(SHOTS, "ponti_auto_4.png") });
-await page.mouse.click(...slAt(LL.width, 9, 1)); await settle(300);
+await page.mouse.click(...slTo(LL.width, 40, 600, 60)); await settle(300);
 const n2 = await sizes();
-check("piu' stretto: i ponti piu' corti", (await E(() => window.__editor.scene.map.rivers[0].width)) === 60 && n2.m1 < n1.m1 && n2.m2 < n1.m2, JSON.stringify({ n1, n2 }));
+check("piu' stretto: i ponti piu' corti", Math.abs((await E(() => window.__editor.scene.map.rivers[0].width)) - 60) <= 6 && n2.m1 < n1.m1 && n2.m2 < n1.m2, JSON.stringify({ n1, n2 }));
 await key("Escape");
 await page.mouse.click(...(await toScreen([2000, 1300]))); await settle();
 await key("Delete");

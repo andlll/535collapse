@@ -50,8 +50,8 @@ import { datan2, dcos, dhypot, dsin } from "./dmath.js"; // §9.152
 import { vrand } from "./rng.js"; // §9.152
 
 export const LEVELS = ["Shove the sun aside", "A long walk", "The monastery", "Crossing a bridge", "The siege",
-  "One hundred towers", "Fog", "Escape from the city", "Allies", "The last day"];
-const ROOMS = { 1: "lvl01", 2: "lvl02", 3: "lvl03", 4: "lvl04", 5: "lvl05", 6: "lvl06", 7: "lvl07" }; // lvl06: §9.101; lvl07: §9.178
+  "One hundred towers", "Fog", "Raiders on the Storm", "Allies", "The last day"]; // §9.262: l'8
+const ROOMS = { 1: "lvl01", 2: "lvl02", 3: "lvl03", 4: "lvl04", 5: "lvl05", 6: "lvl06", 7: "lvl07", 8: "lvl08" }; // lvl06: §9.101; lvl07: §9.178; lvl08: §9.259
 export const STORY = {
   1: "It's over. Someone betrayed our city and guided the enemy to a secret entrance. They claimed to come here to bring back the glory of the old empire, but they brought back only death and destruction. We must find our way out to survive and start a resistance.",
   2: "An army of survivors makes its way out of the city into the hills. Their priority is to free the citizens imprisoned by the invaders.",
@@ -65,6 +65,9 @@ export const STORY = {
   6: "The invaders' city has fallen, and the road home crosses the City of a Hundred Towers. We find it in ruins: its garrison is dead, its armory looted, its towers crumbling. Enemy patrols still roam the streets, and a great column is marching to cross the eastern bridge. The citizens have only their bows left: with them, and with their towers, they must hold.",
   // [§9.178] scritto per il porting dalla regia dell'autore, da rivedere con lui
   7: "The column has been stopped, but the road home is lost in a fog that should not be there in this season. Alone and cut off from the others, an archer must slip past the enemy patrols, find the siege engines the invaders have seized and open the gates of their city.",
+  // [§9.260] scritto per il porting dalla regia dell'autore, da rivedere con
+  // lui ([§9.262] la nebbia e la tempesta)
+  8: "The fog has not lifted, and now a storm rages over the valley. Blinded by the mist, our soldiers can no longer farm, cut wood or find the mines, and the last stores are running out. All around lie the invaders' fields, storehouses and mines: the only way not to starve is to raid them, all the way to their base in the south.",
 };
 // i codici del lucchetto [C, Mouse_GlobalLeftReleased]: livello -> cifre
 export const CODES = { 2: [4, 9, 2, 1, 7], 3: [5, 8, 4, 2, 1], 4: [9, 3, 0, 7, 6], 5: [1, 2, 7, 9, 4], 6: [8, 0, 6, 5, 3],
@@ -126,7 +129,7 @@ function titleButtons(W, H, page = "title") {
 const ROW_H = 50, ROW_GAP = 12, PANEL_W = 640;
 export function roomLabel(room, info = null) {
   if (room === "match") return tr("Tutorial");
-  const n = { lvl01: 1, lvl02: 2, lvl03: 3, lvl04: 4, lvl05: 5, lvl06: 6, lvl07: 7 }[room];
+  const n = { lvl01: 1, lvl02: 2, lvl03: 3, lvl04: 4, lvl05: 5, lvl06: 6, lvl07: 7, lvl08: 8 }[room];
   if (n) return n + ". " + tr(LEVELS[n - 1]);
   // [§9.190] le schermaglie col nome della mappa (prima la room, "sk_padus");
   // la mappa dell'editor col suo
@@ -502,7 +505,7 @@ export function enemyManagerMenu() {
 
 // [Richiesta dell'autore, §9.73] la versione in basso a sinistra: 0.AANN,
 // AA l'anno e NN un progressivo, che sale di 1 a ogni nuova PR (CLAUDE.md)
-export const VERSION = "0.2619";
+export const VERSION = "0.2620";
 const LOGO_MARGIN = 40; // §9.72
 function drawTitle(i, d, W, H) {
   const b = titleButtons(W, H, i.page); // §9.157: la pagina della colonna
@@ -746,7 +749,8 @@ function arrow(d, x, y, r, dir, hover) {
 // [§9.131] I disegni dell'autore: la mano con la bilancia (Equilibrato), la
 // colomba (tregua), la nuvola (visibilita'), la luna; le spade incrociate
 // nere della caserma (ico_caserma) al posto di quelle marroni (ico_battle),
-// l'unico sprite marrone fra quelli neri. [§9.133] Anche l'occhio
+// l'unico sprite marrone fra quelli neri ([§9.268] la caserma ora e' l'elmo:
+// le stesse spade, tenute come ico_spade). [§9.133] Anche l'occhio
 // (visibilita' Totale) e i lingotti (Economico): disegni dell'autore a
 // risoluzione maggiore, al posto delle icone piccole del gioco ingrandite.
 // Difficolta': spade, una in piu' a ogni livello (decisione dell'autore);
@@ -764,7 +768,7 @@ function drawOptIcon(d, key, v, x, y, i) {
   } else if (key === "style") {
     if (v === "random") { d.setFont("gui_sblocco"); d.setColour(DARK); d.setAlpha(0.85 * iconFade); d.text(x, y, "?"); }
     else if (v === "static") icon(d, "ico_idle", x, y, 0.95); // §9.190: la CPU statica (dall'editor), il letto
-    else icon(d, { balanced: "ico_sk_equilibrio", aggressive: "ico_caserma", defensive: "ico_difesa", economic: "ico_sk_oro",
+    else icon(d, { balanced: "ico_sk_equilibrio", aggressive: "ico_spade", defensive: "ico_difesa", economic: "ico_sk_oro",
                    raider: "ico_cavaliere" }[v], x, y, { balanced: 0.85, aggressive: 0.8, defensive: 0.75, economic: 0.9, raider: 0.75 }[v]);
   } else if (key === "victory") {
     icon(d, v === "conquest" ? "ico_ruin" : v === "townhall" ? "ico_centro" : "ico_campana", x, y, 0.75);
@@ -774,7 +778,7 @@ function drawOptIcon(d, key, v, x, y, i) {
   } else if (key === "pop") {
     icon(d, "ico_multi", x, y, { 50: 0.55, 75: 0.72, 99: 0.9 }[v] || 0.7);
   } else if (key === "truce") {
-    icon(d, v ? "ico_sk_colomba" : "ico_caserma", x, y, 0.8);
+    icon(d, v ? "ico_sk_colomba" : "ico_spade", x, y, 0.8); // (§9.268: le spade, non piu' la caserma)
     if (v) { d.setFont("overdue"); d.setColour(DARK); d.setAlpha(0.9); d.text(x + 40, y + 18, String(v)); }
   } else if (key === "fog") {
     if (v === "none") icon(d, "ico_sk_occhio", x, y, 0.8); // §9.133: il disegno dell'autore
@@ -879,14 +883,46 @@ const L7_ARROW = (() => {
   return [Math.round((x6 + x7) / 2), Math.round((y6 + y7) / 2), 0.75, 1.0, Math.round(dir - 180)];
 })();
 
+// [§9.261, indicazione dell'autore] il livello 8 (cap_l8): a sinistra del 7,
+// un po' piu' su (dove l'autore ha messo la croce rossa sulla sua foto del
+// menu), con la freccia dal 7
+export const L8_MARK = [-332, -95];
+const L8_LABEL = [L8_MARK[0], L8_MARK[1] - 85];
+const L8_ARROW = (() => {
+  const [x7, y7] = L7_MARK, [x8, y8] = L8_MARK, dir = (datan2(-(y8 - y7), x8 - x7) * 180) / Math.PI;
+  return [Math.round((x7 + x8) / 2), Math.round((y7 + y8) / 2), 0.75, 1.0, Math.round(dir - 180)];
+})();
+
+// [§9.261] Dove sta la mappa della campagna (MX: il suo centro) e quanto e'
+// grande (k): il segnalino dell'1 (663 px a destra del centro, largo 171)
+// dentro lo schermo, come prima (§9.27); con l'8 sbloccato anche il suo
+// (332 px a sinistra, largo 120) a destra dell'elenco dei livelli (bordo
+// destro listR): se non ci stanno tutti e due, piu' piccola
+const CAMP_RIGHT = 663 + 85, CAMP_LEFT8 = -L8_MARK[0] + 60;
+export function campaignFit(W, listR, shown) {
+  const right = W - 20 - CAMP_RIGHT;
+  if (shown < 8) return { MX: W / 2 + Math.min(0, W / 2 - 20 - CAMP_RIGHT), k: 1 };
+  const left = listR + 10 + CAMP_LEFT8;
+  if (left <= right) return { MX: Math.min(right, Math.max(left, W / 2)), k: 1 };
+  const k = (W - 20 - (listR + 10)) / (CAMP_RIGHT + CAMP_LEFT8);
+  return { MX: listR + 10 + CAMP_LEFT8 * k, k };
+}
+
 function drawCampaign(i, g, d, W, H) {
   d.setAlpha(0.9);
   // [§9.27] la mappa (1597 px, centrata) si sposta a sinistra quanto serve
   // perche' il segnalino del livello 1 (la citta', 663 px a destra del
   // centro, largo 171) resti nello schermo: sotto i 1536 px di larghezza
   // usciva a destra. A sinistra c'e' comunque l'elenco dei livelli.
-  const MX = W / 2 + Math.min(0, W / 2 - 20 - (663 + 85));
-  d.sprite("mappa_camp", 0, MX, H / 2);
+  // [§9.261] col segnalino dell'8 (a sinistra del 7) la mappa, dall'8 all'1,
+  // non sta piu' accanto all'elenco dei livelli sugli schermi stretti (a
+  // 1280 px l'8 finiva sotto l'elenco): fra l'elenco e il bordo destro,
+  // rimpicciolita (k) solo se non ci sta
+  const { MX, k } = campaignFit(W, i.listR || 290, shownCount(g));
+  const X = (x) => MX + x * k, Y = (y) => H / 2 + y * k;
+  const spr = (name, x, y) => d.spriteExt(name, 0, X(x), Y(y), k, k, 0, c.white, d.alpha);
+  const arrow = (A) => d.spriteExt("fr_corta", 0, X(A[0]), Y(A[1]), A[2] * k, A[3] * k, A[4], c.white, 1);
+  spr("mappa_camp", 0, 0);
   // [Richiesta dell'autore] i pannelli di vetro sfocano la mappa, non la
   // battaglia sotto
   d.refreshGlass();
@@ -896,41 +932,46 @@ function drawCampaign(i, g, d, W, H) {
     d.setFont("GUI_1");
     d.setHalign("center");
     if (i.lvlshown > 0) {
-      d.sprite("cap1", 0, MX + 663, H / 2 + 78);
-      d.text(MX + 663, H / 2 + 128, "1.");
+      spr("cap1", 663, 78);
+      d.text(X(663), Y(128), "1.");
     }
     if (i.lvlshown > 1) {
-      d.sprite("cap2", 0, MX + 463, H / 2 + 28);
-      d.sprite("fr_corta", 0, MX + 563, H / 2 + 53);
-      d.text(MX + 463, H / 2 + 88, "2.");
+      spr("cap2", 463, 28);
+      spr("fr_corta", 563, 53);
+      d.text(X(463), Y(88), "2.");
     }
     // [§9.13, richiesta dell'autore] il livello 3: il monastero e la
     // freccia dal 2 ([§9.51] il segnalino disegnato dall'autore, cap_l3)
     if (i.lvlshown > 2) {
-      d.sprite("cap_l3", 0, MX + L3_MARK[0], H / 2 + L3_MARK[1]);
-      d.spriteExt("fr_corta", 0, MX + L3_ARROW[0], H / 2 + L3_ARROW[1], L3_ARROW[2], L3_ARROW[3], L3_ARROW[4], c.white, 1);
-      d.text(MX + L3_LABEL[0], H / 2 + L3_LABEL[1], "3.");
+      spr("cap_l3", ...L3_MARK);
+      arrow(L3_ARROW);
+      d.text(X(L3_LABEL[0]), Y(L3_LABEL[1]), "3.");
     }
     // [§9.51] il livello 4: il ponte (cap_l4) e la freccia dal 3
     if (i.lvlshown > 3) {
-      d.sprite("cap_l4", 0, MX + L4_MARK[0], H / 2 + L4_MARK[1]);
-      d.spriteExt("fr_corta", 0, MX + L4_ARROW[0], H / 2 + L4_ARROW[1], L4_ARROW[2], L4_ARROW[3], L4_ARROW[4], c.white, 1);
-      d.text(MX + L4_LABEL[0], H / 2 + L4_LABEL[1], "4.");
+      spr("cap_l4", ...L4_MARK);
+      arrow(L4_ARROW);
+      d.text(X(L4_LABEL[0]), Y(L4_LABEL[1]), "4.");
     }
     if (i.lvlshown > 4) {
-      d.sprite("cap_l5", 0, MX + L5_MARK[0], H / 2 + L5_MARK[1]);
-      d.spriteExt("fr_corta", 0, MX + L5_ARROW[0], H / 2 + L5_ARROW[1], L5_ARROW[2], L5_ARROW[3], L5_ARROW[4], c.white, 1);
-      d.text(MX + L5_LABEL[0], H / 2 + L5_LABEL[1], "5.");
+      spr("cap_l5", ...L5_MARK);
+      arrow(L5_ARROW);
+      d.text(X(L5_LABEL[0]), Y(L5_LABEL[1]), "5.");
     }
     if (i.lvlshown > 5) {
-      d.sprite("cap_l6", 0, MX + L6_MARK[0], H / 2 + L6_MARK[1]);
-      d.spriteExt("fr_corta", 0, MX + L6_ARROW[0], H / 2 + L6_ARROW[1], L6_ARROW[2], L6_ARROW[3], L6_ARROW[4], c.white, 1);
-      d.text(MX + L6_LABEL[0], H / 2 + L6_LABEL[1], "6.");
+      spr("cap_l6", ...L6_MARK);
+      arrow(L6_ARROW);
+      d.text(X(L6_LABEL[0]), Y(L6_LABEL[1]), "6.");
     }
     if (i.lvlshown > 6) { // §9.179
-      d.sprite("cap_l7", 0, MX + L7_MARK[0], H / 2 + L7_MARK[1]);
-      d.spriteExt("fr_corta", 0, MX + L7_ARROW[0], H / 2 + L7_ARROW[1], L7_ARROW[2], L7_ARROW[3], L7_ARROW[4], c.white, 1);
-      d.text(MX + L7_LABEL[0], H / 2 + L7_LABEL[1], "7.");
+      spr("cap_l7", ...L7_MARK);
+      arrow(L7_ARROW);
+      d.text(X(L7_LABEL[0]), Y(L7_LABEL[1]), "7.");
+    }
+    if (i.lvlshown > 7) { // §9.261
+      spr("cap_l8", ...L8_MARK);
+      arrow(L8_ARROW);
+      d.text(X(L8_LABEL[0]), Y(L8_LABEL[1]), "8.");
     }
     d.setColour(c.black);
     d.setFont("overdue");

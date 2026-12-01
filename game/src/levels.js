@@ -1461,5 +1461,11 @@ export function objectiveMarks(w) {
     if ((L.gateSeen || L.freed) && !L.gateDown) at(L.gateX, L.gateY);
     if (L.gateDown) at(L.topX, L.topY);
   }
+  // [§9.260] livello 8: i castelli della base, una volta visti; i magazzini
+  // dell'oro del castello delle miniere (facoltativi), una volta visti
+  if (w.room === "lvl08" && g.l8) {
+    seen(["enemy_castello"], false, (c) => c.l8goal === 1);
+    seen(["enemy_magazzino"], true, (b) => b.l8gold === 1);
+  }
   return out;
 }

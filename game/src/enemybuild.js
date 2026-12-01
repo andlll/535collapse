@@ -167,7 +167,7 @@ export function enemyBuilding(kind, p) {
       }
       // [§9.43] frecce sull'alleato piu' vicino entro 600 px con la linea libera
       if (K.garrison) { garrisonShoot(i, w, K.arrows[0], 5); garrisonAI(i, w); } // §9.80
-      else if (K.arrows && i.arm === 1) {
+      else if (K.arrows && i.arm === 1 && !i.watch) { // ([§9.267] il centro di vedetta del livello 7 no)
         const a = towerTarget(w, i, "ally_unit", 600);
         if (a) {
           i.arm = 0;

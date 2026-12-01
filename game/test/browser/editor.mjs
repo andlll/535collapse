@@ -66,6 +66,8 @@ const click = async (x, y, button = "left") => {
 const res = {};
 // [§9.237] il punto della guida di uno slider al passo i (di n)
 const slAt = (G, n, i) => [G.track[0] + ((G.track[1] - G.track[0]) * i) / (n - 1), G.track[2]];
+// [§9.263] gli slider senza passi: il punto della guida del valore v (fra min e max)
+const slTo = (G, min, max, v) => [G.track[0] + ((G.track[1] - G.track[0]) * (v - min)) / (max - min), G.track[2]];
 // [§9.188] il pannello "Salva mappa": dove (nel browser, su file), poi Salva
 const saveIn = async ({ browser: inBrowser, file }) => {
   await page.waitForSelector('.net-panel [data-net="save"]');
@@ -406,7 +408,8 @@ check("la gomma col destro", left < forest.n && left > 0);
 await page.keyboard.down("Control"); await page.keyboard.press("KeyZ"); await page.keyboard.press("KeyZ"); await page.keyboard.up("Control"); await page.waitForTimeout(200);
 check("annullate gomma e pennellata", (await page.evaluate(() => window.__editor.scene.trees().length)) === 0);
 const BL = await page.evaluate(() => window.__editor.brushLayout());
-// [§9.237] lo slider della larghezza trascinato dal primo all'ultimo passo, e indietro di uno con un clic
+// [§9.237] lo slider della larghezza trascinato da un capo all'altro, e
+// indietro con un clic ([§9.263] senza passi: 200, 1600, poi ~1000)
 {
   const [ax, ay] = slAt(BL.width, 7, 0), [bx] = slAt(BL.width, 7, 6);
   await page.mouse.move(ax, ay); await page.waitForTimeout(100); await page.mouse.down(); await page.waitForTimeout(80);
@@ -414,10 +417,10 @@ const BL = await page.evaluate(() => window.__editor.brushLayout());
   for (let k = 1; k <= 8; k++) { await page.mouse.move(ax + ((bx + 30 - ax) * k) / 8, ay + (k % 2) * 30); await page.waitForTimeout(40); }
   await page.mouse.up(); await page.waitForTimeout(150);
   const end = await page.evaluate(() => window.__editor.ed.brush.w);
-  await click(...slAt(BL.width, 7, 5));
+  await click(...slTo(BL.width, 200, 1600, 1000));
   const back = await page.evaluate(() => [window.__editor.ed.brush.w, window.__editor.ed.slide]);
-  check("lo slider della larghezza: premuto, trascinato, cliccato", mid === 0 && end === 6 && back[0] === 5 && back[1] === null);
-  await page.evaluate(() => { window.__editor.ed.brush.w = 3; });
+  check("lo slider della larghezza: premuto, trascinato, cliccato (senza passi)", mid === 200 && end === 1600 && Math.abs(back[0] - 1000) <= 15 && back[1] === null, JSON.stringify({ mid, end, back }));
+  await page.evaluate(() => { window.__editor.ed.brush.w = 600; });
 }
 await click((BL.tabs[1].x1 + BL.tabs[1].x2) / 2, (BL.tabs[1].y1 + BL.tabs[1].y2) / 2);
 await page.mouse.move(600, 400); await page.mouse.down();
@@ -473,8 +476,9 @@ for (const [x, y] of [[500, 300], [700, 350], [900, 300]]) await click(x, y);
 await click(1000, 300, "right");
 const river = await page.evaluate(() => { const m = window.__editor.scene.map; return { n: m.rivers.length, pts: m.rivers[0] && m.rivers[0].pts.length, w: m.rivers[0] && m.rivers[0].width, geo: window.__editor.scene.world.rivers.length }; });
 check("un fiume di tre punti", river.n === 1 && river.pts === 3 && river.w === 150 && river.geo === 1);
-await click(...slAt(LL.width, 9, 5)); // (§9.237: lo slider, LINE_WIDTHS: 150 -> 200)
-check("piu' largo", (await page.evaluate(() => window.__editor.scene.map.rivers[0].width)) === 200);
+await click(...slTo(LL.width, 40, 600, 213)); // (§9.237: lo slider; §9.263: senza passi, 150 -> ~213)
+const w213 = await page.evaluate(() => window.__editor.scene.map.rivers[0].width);
+check("piu' largo (anche fra i passi di prima)", Math.abs(w213 - 213) <= 6, String(w213));
 const p1 = await page.evaluate(() => window.__editor.scene.map.rivers[0].pts[1].slice());
 await page.mouse.move(700, 350); await page.waitForTimeout(100); await page.mouse.down();
 for (let k = 1; k <= 5; k++) { await page.mouse.move(700 + 4 * k, 350 + 14 * k); await page.waitForTimeout(40); }

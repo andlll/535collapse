@@ -195,6 +195,15 @@ res.l257 = await page.evaluate(async () => {
   w.act("ordine", { ids: [a.id], x: e.x, y: e.y, over: true });
   let arrow = -1;
   for (let k = 0; k < 240 && arrow < 0; k++) { G.advance(1); if (w.number("arciere_bullet") > 0) arrow = k; }
+  // [§9.267] la ricarica: il bersaglio resiste (in allarme, tanta vita), la
+  // freccia dopo non prima di ~1 s
+  Object.assign(e, { life: 1e6, slife: 1e6, alertUntil: w._stepNo + 1e6 });
+  const seen = new Set([...w.all("arciere_bullet")].map((b) => b.id));
+  let reload = -1;
+  for (let k = 0; k < 300 && reload < 0; k++) {
+    G.advance(1);
+    for (const b of w.all("arciere_bullet")) if (!seen.has(b.id)) reload = k + 1;
+  }
   // l'edificio: l'arciere che arriva da nord verso una torre nemica nascosta
   const t = [...w.all("enemy_torre")].find((q) => q.visible === false) || [...w.all("enemy_build")].find((q) => q.visible === false);
   let drawnFirst = null, revealed = null;
@@ -207,10 +216,10 @@ res.l257 = await page.evaluate(async () => {
     G.advance(1);
     revealed = t.visible === true;
   }
-  return { card, button, regen, pick, arrow, edificio: t && t.object, drawnFirst, revealed };
+  return { card, button, regen, pick, arrow, reload, edificio: t && t.object, drawnFirst, revealed };
 });
 res.l257.ok = res.l257.card && res.l257.button && res.l257.regen >= 4 && res.l257.regen <= 6 && !res.l257.pick.maschera && res.l257.pick.corpo && res.l257.pick.testa
-  && res.l257.arrow >= 0 && res.l257.arrow <= 25 && !!res.l257.drawnFirst && res.l257.drawnFirst.pianta === false && res.l257.revealed;
+  && res.l257.arrow >= 0 && res.l257.arrow <= 25 && res.l257.reload >= 60 && res.l257.reload <= 95 && !!res.l257.drawnFirst && res.l257.drawnFirst.pianta === false && res.l257.revealed;
 if (!res.l257.ok) ok = false;
 
 if (errs.length) { ok = false; res.errori = errs.slice(0, 5); }

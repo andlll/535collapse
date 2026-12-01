@@ -515,6 +515,10 @@ export function allyArcher(p) {
     alarm2(i, w) {
       if (i.action !== 2) return;
       const P = phases(i); // §9.148
+      // [§9.267] il tiro furtivo: subito, ma dopo una freccia la ricarica
+      // (reloadUntil); anche fermandosi e ripartendo. Solo il furtivo: col
+      // rapido si tira subito
+      if (i.step === 0 && i.hunter && i.shotMode === "furtivo" && (i.reloadUntil || 0) > w._stepNo) { i.alarm.set(2, i.reloadUntil - w._stepNo); return; }
       if (i.step === 0) { i.step = 1; i.alarm.set(2, P[0]); return; }
       if (i.step === 1) { i.step = 2; i.alarm.set(2, P[1]); return; }
       if (i.step !== 2) return;
@@ -531,7 +535,7 @@ export function allyArcher(p) {
       // partita (il rumore porta li'); la furtiva vola piu' lontano
       if (i.hunter) {
         b.hunt = { mode: i.shotMode, x: i.x, y: i.y };
-        if (i.shotMode === "furtivo") b.alarm.set(0, 45);
+        if (i.shotMode === "furtivo") { b.alarm.set(0, 45); i.reloadUntil = w._stepNo + ST.stealthReload; } // §9.267
       }
     },
     // Alarm_3 (nato in un posto occupato): nessuno lo arma per l'arciere

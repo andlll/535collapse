@@ -6,8 +6,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { editorLayout, hitTest, EditorView, TOOLS, ACTIONS, EDITS, LABEL, DESC, EDITOR_TEXTS, VIEW_MIN, VIEW_MAX, VIEW_MARGIN,
-         openLayout, TEMPLATES, mapLabel, paletteLayout, confirmLayout, brushLayout, BRUSH_WIDTHS, BRUSH_SPACING, symLayout,
-         lineLayout, segDist, LINE_WIDTHS, LINE_KEY, lineKind, fogLayout, fogValue } from "../src/editor.js";
+         openLayout, TEMPLATES, mapLabel, paletteLayout, confirmLayout, brushLayout, BRUSH_W, BRUSH_SPACING, brushSpacing, symLayout,
+         lineLayout, segDist, LINE_MIN, LINE_MAX, LINE_DEFAULT, LINE_KEY, lineKind, fogLayout, fogValue, sliderValue, sliderPos, roundTo, slAt, PEAK_RANGE } from "../src/editor.js";
 import { EditScene, CATALOG, variantOf, SYSTEM, START, HOUSES, paletteItems, stylesOf, catalogObjects, allowedObjects,
          mirrorPoint, mirrorDelta, freePluses, wallStep, wallPluses, GATE_SWAP, sideLook, paletteCount } from "../src/editmap.js";
 import { newMap, MAP_FORMAT, roomToScenario, scenarioToRoom, validateMap, testRoom, TEST_ROOM, sidesOk, redStart, assignSides,
@@ -119,7 +119,10 @@ test("§9.181 scenario e room: andata e ritorno", async () => {
     assert.equal(room.instances[0].length, sc.instances[0].group ? 8 : 7);
     const back = roomToScenario(room);
     for (const k of ["name", "width", "height", "background", "colour", "view"]) assert.deepEqual(back[k], sc[k], `${f}: ${k}`);
-    const strip = (i) => { const o = { ...i }; delete o.sprite; return o; }; // (la variante non arriva alla room: tools/07)
+    // (la variante non arriva alla room: tools/07; [§9.259] nelle mappe
+    // dell'editor, versione 2, si' (con gli arcieri dentro e la nebbia), ma
+    // roomToScenario non le riporta)
+    const strip = (i) => { const o = { ...i }; delete o.sprite; delete o.garrison; delete o.fog; return o; };
     assert.deepEqual(back.instances, sc.instances.map(strip), f);
     for (const k of ["roads", "rivers", "bridges", "patches", "paths"]) assert.deepEqual(back[k], sc[k] || [], `${f}: ${k}`);
   }
@@ -384,7 +387,7 @@ test("§9.185 il riquadro del pennello", () => {
       assert.ok(q.y2 + 30 <= L.panel[3] - 14, "sopra la riga dei comandi della vista (in basso, alta ~20)");
     }
   }
-  assert.ok(BRUSH_WIDTHS.includes(600));
+  assert.ok(BRUSH_W[0] <= 600 && 600 <= BRUSH_W[1]);
 });
 
 // [§9.185] la copertina nella convalida: WebP o JPEG in base64, non troppo grande
@@ -448,7 +451,8 @@ test("§9.187 polilinea e avviso", () => {
   }
   assert.deepEqual(segDist(5, 5, [0, 0], [10, 0]), [5, 5, 0]);
   assert.deepEqual(segDist(-5, 0, [0, 0], [10, 0]), [5, 0, 0]);
-  assert.ok(LINE_WIDTHS.includes(150) && LINE_WIDTHS.includes(110)); // di partenza: fiumi 150, strade 110 (tools/tiledkit.py)
+  assert.deepEqual(LINE_DEFAULT, { river: 150, road1: 110, road2: 110 }); // di partenza: fiumi 150, strade 110 (tools/tiledkit.py)
+  assert.ok(LINE_MAX.river >= 440 * 1.3 && LINE_MAX.river <= 440 * 1.4 && LINE_MIN < 110); // [§9.263] i fiumi fino al 30-40% in piu' di prima
   assert.equal(LINE_KEY.river, "rivers");
   assert.equal(lineKind("roads", { kind: 2 }), "road2");
   assert.equal(lineKind("roads", {}), "road1");
@@ -829,7 +833,9 @@ test("§9.206 le impostazioni della nebbia", () => {
   const allowed = allowedObjects(), map = { ...newMap(), instances: [] };
   const v = validateMap({ ...map, instances: [I("nebbia_banco", 1, 1, { fog: { density: 0.25, speed: 1 } }), I("sk_nebbia", 2, 2, { fog: { count: 12, every: 20 } })] }, allowed, objects);
   assert.deepEqual(v.map.instances.map((e) => e.fog), [{ density: 0.25 }, { count: 12, every: 20 }]);
-  for (const bad of [I("nebbia_banco", 1, 1, { fog: { density: 0.3 } }), I("nebbia_banco", 1, 1, { fog: { count: 5 } }), I("albero", 1, 1, { fog: { density: 1 } })]) {
+  // ([§9.263] gli slider senza passi: dentro i limiti qualunque valore; quante nuvole, intero)
+  assert.ok(validateMap({ ...map, instances: [I("nebbia_banco", 1, 1, { fog: { density: 0.3, speed: 0.37, range: 777 } }), I("sk_nebbia", 2, 2, { fog: { count: 7, every: 33.5, speed: -0.42 } })] }, allowed, objects).map);
+  for (const bad of [I("nebbia_banco", 1, 1, { fog: { density: 0.2 } }), I("nebbia_banco", 1, 1, { fog: { density: 1.2 } }), I("sk_nebbia", 1, 1, { fog: { count: 4.5 } }), I("nebbia_banco", 1, 1, { fog: { count: 5 } }), I("albero", 1, 1, { fog: { density: 1 } })]) {
     assert.ok(validateMap({ ...map, instances: [bad] }, allowed, objects).errors, JSON.stringify(bad));
   }
   // nella room, dopo gruppo e stile; splitGroups le tiene
@@ -892,4 +898,23 @@ test("§9.233 le misure della mappa: interi da MAP_SIZE.min a MAP_SIZE.max", () 
   assert.equal(validateMap({ ...newMap(), width: 4321, height: 5003 }, allowed, objects).map.width, 4321);
   assert.ok(validateMap({ ...newMap(), width: 2500 }, allowed, objects).errors);
   assert.ok(validateMap({ ...newMap(), height: 6000.5 }, allowed, objects).errors);
+});
+
+// [§9.263, richiesta dell'autore] gli slider senza passi: il valore sotto il
+// puntatore (arrotondato), la manopola dove sta il valore, i due capi
+test("§9.263 slider fluidi", () => {
+  const G = slAt(100, 50), [x0, x1] = G.track, S = { min: 40, max: 600, round: roundTo(1) };
+  assert.equal(sliderValue(G, S, x0 - 30), 40);
+  assert.equal(sliderValue(G, S, x1 + 30), 600);
+  assert.equal(sliderValue(G, S, (x0 + x1) / 2), 320);
+  const v = sliderValue(G, S, x0 + (x1 - x0) * 0.137);
+  assert.ok(v > 40 && v < 600 && Number.isInteger(v) && ![60, 80, 110, 150].includes(v), "non piu' a passi: " + v);
+  assert.ok(Math.abs(sliderPos(G, S, v) - (x0 + (x1 - x0) * 0.137)) < 1);
+  assert.equal(roundTo(0.01)(0.12345), 0.12);
+  assert.deepEqual(PEAK_RANGE, [0.3, 2]);
+  // la densita' del bosco coi decimali: fra le distanze di BRUSH_SPACING
+  assert.equal(brushSpacing(3), 90);
+  assert.equal(brushSpacing(3.5), 82.5);
+  assert.equal(brushSpacing(0), 180);
+  assert.equal(brushSpacing(5), 60);
 });

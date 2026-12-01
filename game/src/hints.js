@@ -306,6 +306,22 @@ export const DIALOGS = {
                  text: "The gate is down! Their horsemen will come for the engines: I must slip into the city now and reach its highest point." },
   dialogo_7_6: { who: ARCHER, arm: 30, timeout: 420,
                  text: "Not even the towers can see me in this fog. I'll keep following the road." },
+  // livello 8 [§9.260]: la regia e' in lvl08.js, che li crea (testi scritti
+  // per il porting dalla regia dell'autore, da rivedere con lui)
+  dialogo_8_0: { who: SOLDIER2, arm: 30, next: "dialogo_8_1",
+                 text: "This fog will not lift, and the storm only makes it worse: we cannot gather anything, and our stores are empty. The invaders' farms and storehouses are down in the valley: raiding them is the only way not to starve." }, // §9.262: la nebbia e la tempesta
+  dialogo_8_1: { who: SOLDIER2, arm: 30,
+                 text: "Kill their workers and destroy their houses, granaries, storehouses and fields: whatever we take feeds our army, and the barracks can train new soldiers. Then, far to the south, bring down the two castles of their base." },
+  dialogo_8_2: { who: SOLDIER2, arm: 30, timeout: 420,
+                 text: "Their supplies are ours! Keep raiding, but be quick: their workers run back to the base as soon as they see us." },
+  dialogo_8_3: { who: SOLDIER2, arm: 30, timeout: 600,
+                 text: "Soldiers are coming up from the south: their base is sending reinforcements to patrol the lands we raided." },
+  dialogo_8_4: { who: SOLDIER2, arm: 30,
+                 text: "A castle by the gold mines, behind its own walls... Its storehouses must be full of gold. It is well defended, but worth the risk." },
+  dialogo_8_5: { who: SOLDIER2, arm: 30,
+                 text: "The enemy base! Two castles stand behind those walls: bring them both down and the valley is free." },
+  dialogo_8_6: { who: SOLDIER2, arm: 30, timeout: 420,
+                 text: "One castle has fallen! Only one left." },
   // statue di lvl01: niente ritratto, titolo a 20 px
   dialogo_statua: { who: ["o_statua1_real", null, "Sacred statues"], arm: 30,
                     text: "Those monuments can heal your soldiers while they're nearby" },

@@ -21,8 +21,8 @@ Metodo e convenzioni da [andlll/n_redux](https://github.com/andlll/n_redux)
 | `game/` | sì | il motore: `index.html`, `src/` (moduli JS), `package.json` (esbuild), PWA (`manifest.webmanifest`, `sw.js`, `icons/` da `tools/09_icons.py`) |
 | `game/assets/`, `game/dist/` | no | atlas, maschere, scene (tools 05–07) e bundle JS: si rigenerano |
 | `build/535-tiled-kit/` | no | il kit per disegnare le mappe in Tiled (tools 11), e il suo zip |
-| `mappe/` | sì | le mappe dei livelli nuovi disegnate in Tiled (`lvl03.tmx`, ...) |
-| `scenari/` | sì | le stesse mappe convertite per il gioco (tools 12); la CI controlla che corrispondano |
+| `mappe/` | sì | le mappe dei livelli nuovi disegnate in Tiled (`lvl03.tmx`, ...) o con l'editor del gioco (`lvl08.dvmap`, §9.259) |
+| `scenari/` | sì | le stesse mappe convertite per il gioco (tools 12, tools 24); la CI controlla che corrispondano |
 | `nuovi/` | sì | sprite e oggetti nuovi dell'autore (il monastero): `nuovi.json`, `sprites/` |
 
 ## Rigenerare
@@ -61,7 +61,7 @@ acqua, sassolini, grana di carta) si rifanno con `python3 tools/15_fiumi.py` (do
 (dopo `tools/01`); la sabbia del pennello (`nuovi/sfondi/sabbia.png`, §9.219: il prato ricolorato) con `python3 tools/22_sabbia.py` (dopo `tools/01`); la prova di stile delle montagne (fogli PNG accanto ai disegni dell'autore) con
 `node tools/21_prova_montagne.mjs`; la prova nel browser dello strumento montagna dell'editor con `node game/test/browser/mountains.mjs` (senza server: i file li serve Playwright). Le mappe della schermaglia
 (`mappe/sk_*.tmx`, simmetriche, §9.118) le scrive `python3 tools/16_schermaglia.py`
-(poi `tools/12` come per gli altri livelli; `--check` ne controlla la simmetria). I ponti dei livelli sono quelli modulari: in Tiled un punto `pontem1`, `pontem2` o `pontem3` (legno, pietra, legno a croci) in mezzo al fiume, che il gioco all'apertura fa diventare rampe e moduli (`game/src/modbridge.js` `expandModItems`, §9.253). La foto di ogni mappa nella schermata della
+(poi `tools/12` come per gli altri livelli; `--check` ne controlla la simmetria). I livelli fatti con l'editor del gioco (il livello 8, §9.259) sono in `mappe/` come file `.dvmap` (salvati dall'editor su file): `node tools/24_dvmap.mjs mappe/lvl08.dvmap` li fa diventare `scenari/lvl08.json` con le regole di "Prova mappa" (il blu diventa il nemico, le bandierine solo la vista iniziale), poi `tools/07` come per gli altri. Le montagne del generatore (§9.269) in Tiled: una polilinea della cresta nel livello `montagne` (o di classe `montagna`), con le proprieta' `altezza`, `larghezza`, `asperita`, `dettaglio`, `seme`, `pelle` (roccia, prato, sabbia) e `gemella` (`diagonal`: `tools/12` aggiunge la gemella specchiata); le usano le mappe della schermaglia Urbs e Bardonis (`tools/16`, che per le loro forme chiama `node tools/mountain_geo.mjs`). I ponti dei livelli sono quelli modulari: in Tiled un punto `pontem1`, `pontem2` o `pontem3` (legno, pietra, legno a croci) in mezzo al fiume, che il gioco all'apertura fa diventare rampe e moduli (`game/src/modbridge.js` `expandModItems`, §9.253). La foto di ogni mappa nella schermata della
 schermaglia (`nuovi/sprites/sk_*_cartolina.png`, §9.121) la fa `node tools/17_cartoline.mjs` col gioco
 in esecuzione (e poi `tools/05`). Le foto delle macchie a particelle nella scheda "Natura" dell'editor
 (`nuovi/sprites/ed_natura_*.png`, §9.203) le fa `node tools/19_natura.mjs` allo stesso modo (poi `tools/05`). Gli effetti sonori (`nuovi/audio/`: i file d'origine, i tagli
@@ -69,7 +69,7 @@ delle varianti in `audio.json`, fonti e licenze in `CREDITI.md`, §9.137) li fa
 `python3 tools/18_audio.py` (serve ffmpeg) -> `game/assets/audio/`.
 
 Poi `http://127.0.0.1:8000/` (menu) o `?room=match`, `?room=lvl01`,
-`?room=lvl02`, `?room=lvl03`, `?room=lvl04` (il fiume e il ponte, §9.40), `?room=lvl06` (la mappa del livello 6, §9.100), `?room=lvl07` (l'arciere nella nebbia, §9.178), `?room=sk_padus` (la schermaglia su Padus, coi parametri scelti nel menu, §9.118) per entrare direttamente in una room; `?room=editor` apre l'editor di mappe (§9.180-§9.184: mappe da schermaglia; modelli, "Inserisci", "Sposta", annulla e ripeti, salva e apri nel browser o su file `.dvmap`, impostazioni con la copertina, simmetria degli strumenti, pennello ovale per boschi e texture, polilinea per fiumi e strade, montagne del generatore in due passi, cresta e base (§9.213-§9.214), file collegati, "Prova mappa" nella room `custom`). Sono giocabili il menu
+`?room=lvl02`, `?room=lvl03`, `?room=lvl04` (il fiume e il ponte, §9.40), `?room=lvl06` (la mappa del livello 6, §9.100), `?room=lvl07` (l'arciere nella nebbia, §9.178), `?room=lvl08` (le razzie nella tempesta, §9.259-§9.262), `?room=sk_padus` (la schermaglia su Padus, coi parametri scelti nel menu, §9.118) per entrare direttamente in una room; `?room=editor` apre l'editor di mappe (§9.180-§9.184: mappe da schermaglia; modelli, "Inserisci", "Sposta", annulla e ripeti, salva e apri nel browser o su file `.dvmap`, impostazioni con la copertina, simmetria degli strumenti, pennello ovale per boschi e texture, polilinea per fiumi e strade, montagne del generatore in due passi, cresta e base (§9.213-§9.214), file collegati, "Prova mappa" nella room `custom`). Sono giocabili il menu
 principale con la campagna (mappa, livelli 1 e 2, lucchetto a cinque
 cifre), economia, costruzione e combattimento, con nebbia di guerra,
 notte, pioggia e fuoco, suggerimenti del tutorial, dialoghi, obiettivi,
@@ -160,10 +160,12 @@ node game/test/browser/enemydepots.mjs                 # economia nemica: magazz
 node game/test/browser/enemydefense.mjs                # economia nemica: difesa della base e ondate d'attacco
 node game/test/browser/modbridge.mjs                   # ponte modulare (tre stili, sei angoli): rampe e moduli quanti ne servono, si passa sopra (§9.245, §9.250, §9.252, §9.253)
 node game/test/browser/editorbridge.mjs                # editor: il ponte dove una strada passa un fiume (sentiero: legno, strada: pietra); lo stile del ponte scelto (§9.255)
+node game/test/browser/edbridgemove.mjs               # editor: l'anteprima del ponte inserito (ogni pezzo col suo sprite) e trascinato (intero; sul fiume rifatto di traverso) (§9.258)
 node game/test/browser/edgarrison.mjs                  # editor: arcieri di partenza in torri e fortezze (Inserisci, Sposta, partita) (§9.243)
 node game/test/browser/enemyfields.mjs                 # CPU: niente edifici sui fiumi, campi seminati da un lavoratore, campi bruciati senza crollo (§9.237)
 node game/test/browser/lvl04.mjs                       # livello 4: ponte, ondate dalla base nord, base sud, vittoria
 node game/test/browser/lvl07.mjs                       # livello 7: nebbia, pattuglie, lavoratori, macchine, notte, porta, cavalieri, vittoria e sconfitte (§9.178)
+node game/test/browser/lvl08.mjs                       # livello 8: la mappa dell'autore fatta con l'editor (§9.259) e le razzie: bottino, guardie, rinforzi, fuga dei lavoratori, base, oro, vittoria e sconfitta (§9.260)
 node game/test/browser/hunter.mjs                      # livello 7: i nemici visti con la vista allargata dell'arciere, l'arciere che insegue e tira al bersaglio scelto (§9.209)
 node game/test/browser/pvp.mjs sk_padus 5 1500         # partita a due in una pagina: le due parti, stesse impronte
 node game/test/browser/netfake.mjs sk_padus 7 2400     # partita a due in rete, canale finto con ritardo e disordine (§9.156)

@@ -53,8 +53,30 @@ export function rainStart(w) {
   // [§9.91] niente flusso automatico: le gocce le fa nascere rainStep, in
   // proporzione a ps.level (em.full: quelle a passo con la pioggia piena)
   em.type = type; em.full = Math.round(6 * (w.roomW + right) / (w.roomW + 300));
+  // [§9.262] nelle room piu' alte di RAIN_FOLLOW_H (il livello 8: 10000 px)
+  // le gocce dal bordo alto non arrivano in fondo (cadono al piu' 21 px a
+  // passo per 300 passi): nascono sopra la vista (rainFollow), tante quante
+  // ne nascerebbero su quel tratto di bordo
+  if (w.roomH > RAIN_FOLLOW_H) Object.assign(em, { follow: 1, cot: Math.abs(dcos(lo) / dsin(lo)), density: 6 / (w.roomW + 300) });
   ps.level = 0;
   return ps;
+}
+export const RAIN_FOLLOW_H = 8000;
+// [§9.262] le gocce sopra la vista: il bordo da cui nascono va dalla
+// sinistra della vista a destra quanto derivano attraversandola; se la vista
+// salta (la minimappa) un primo strato di gocce anche dentro la vista.
+// Quante nascere a passo
+function rainFollow(w, P_, ps, em) {
+  const c = w.cam;
+  if (!c) return em.full;
+  const x1 = c.x - 100, x2 = c.x + c.w + (c.h + 300) * em.cot + 100, top = c.y - 200;
+  if (em.lastY === undefined || Math.abs(c.y - em.lastY) > 400 || Math.abs(c.x - em.lastX) > 400) {
+    P_.region(em, x1, x2, top, c.y + c.h, "rectangle", "linear");
+    P_.burst(ps, em, em.type, Math.round(em.density * (x2 - x1) * (c.h + 200) / 19));
+  }
+  em.lastX = c.x; em.lastY = c.y;
+  P_.region(em, x1, x2, top, top, "line", "linear");
+  return em.density * (x2 - x1);
 }
 
 // [§9.91, richiesta dell'autore] Le gocce crescono e calano piano: con
@@ -83,7 +105,7 @@ export function rainStep(w, ps) {
     return null;
   }
   if (em && em.full && ps.level > 0 && !P_.hidden.has(ps.cat)) {
-    const r = em.full * ps.level;
+    const r = (em.follow ? rainFollow(w, P_, ps, em) : em.full) * ps.level;
     P_.burst(ps, em, em.type, Math.floor(r) + (vrand() < r % 1 ? 1 : 0));
   }
   return ps;
