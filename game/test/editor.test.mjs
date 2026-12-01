@@ -202,7 +202,7 @@ test("§9.182 modifiche, annulla e ripeti", { skip: !existsSync(new URL("../asse
   assert.deepEqual(stylesOf({ object: "ocr_12", x: 0, y: 0 }, objects).at, HOUSES.indexOf("ocr_12"));
   assert.equal(stylesOf({ object: "albero", sprite: objects.albero.choices[3], x: 0, y: 0 }, objects).at, 3);
   assert.equal(stylesOf({ object: "albero", x: 70, y: 90 }, objects).at, variantOf(70, 90, 8)); // senza sprite: quella mostrata
-  assert.equal(stylesOf({ object: "miniera_oro", x: 0, y: 0 }, objects), null);
+  assert.equal(stylesOf({ object: "castelloruin", x: 0, y: 0 }, objects), null); // (§9.270: la miniera ora ha i suoi stili)
   const assets = { sprites: {}, frame: () => null, groupsOfTier: () => [] };
   const map = newMap();
   map.instances.push({ object: "manager", x: 100, y: 100, scale_x: 1, scale_y: 1, rotation: 0 },

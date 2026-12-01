@@ -16754,3 +16754,62 @@ coprivano i lati tagliati dritti degli sprite, §9.127-§9.128).
   aperte nell'editor (16 e 4 montagne, convalidate; foto); soak.mjs e
   saves.mjs su sk_bardonis e sk_urbs (3000 passi, ripristino identico);
   test di unita'.
+
+### 9.270 Gli stili della miniera e delle rovine di pietra
+
+Richiesta dell'autore (1 dicembre 2026, PR nuova, 0.2621), con due fogli di
+sprite (1492 x 865, sfondo trasparente): "ti passo due sprite sheet per
+stili aggiuntivi di miniere e rovine per pietra. in particolare le rovine
+sono 1 stile grande + versione con poca pietra + 1 stile piccolo + versione
+con poca pietra. Implementale compreso tasto per cambiare stile
+nell'editor".
+
+- *Gli sprite.* Ritagliati dai fogli sull'alfa (quattro miniere, quattro
+  rovine), alla scala del foglio: confrontati con miniera (172 x 117),
+  pietra_grande1 e pietra_piccolo hanno gia' la misura del gioco. In
+  `nuovi/sprites/`: `miniera_b1`..`miniera_b4`, `pietra_grande_b1` (il
+  tempio grande) e `pietra_grande_b2` (lo stesso con poca pietra),
+  `pietra_piccolo_b1` (il tempietto) e `pietra_piccolo_b2`; in nuovi.json
+  con l'origine (gruppo ambiente). L'origine e' al centro della base, come
+  negli sprite dell'originale (per la miniera: a meta' larghezza e al 70%
+  dell'altezza del disegno, come miniera). Le versioni con poca pietra sono
+  allineate a quelle intere, perche' cambiando sprite la rovina non si
+  sposti: il tempietto e' lo stesso disegno 4 px piu' in alto (misurato
+  sui contorni neri del basamento); il tempio grande con poca pietra ha
+  perso la parte dietro del basamento, allineato sul bordo davanti (stessa
+  lunghezza, 233 px).
+- *Gli stili* (mapfile.js `RES_STYLES`): miniera_oro con cinque (il primo e'
+  lo sprite dell'oggetto, poi i quattro nuovi), pietra_grande e
+  pietr_piccolo con due. Nella voce lo stile e' `sprite`, come per alberi e
+  case (§9.203): la convalida dei file lo accetta, la room delle mappe
+  dell'editor lo porta (dopo il gruppo) e world.js `loadRoom` lo passa
+  all'evento `restyle` della risorsa (civilians.js), dopo il Create. Non
+  sono `choices` dell'oggetto: il gioco le tirerebbe a caso alla nascita
+  (diverse le mappe di prima e i numeri del generatore). La maschera resta
+  quella dell'oggetto: stesse celle occupate, stessa pietra, per tutti gli
+  stili.
+- *Con poca pietra* (`RES_LOW`): sotto meta' della pietra lo sprite diventa
+  quello con poca pietra dello stile, come pietra_grande -> pietra_grande2
+  dell'originale a 425 su 850 [C]; il tempietto nuovo a 225 su 450 (quello
+  dell'originale non ne ha uno: resta com'era). Finita la pietra, la
+  rovina che sbiadisce (*_morente) ha l'aspetto della risorsa (lo sprite
+  con poca pietra se c'e'); per gli sprite dell'originale e' lo stesso di
+  prima.
+- *Le scintille della miniera* (§9.94) nascevano sui punti delle venature
+  misurati su miniera: per ogni stile nuovo 14 punti sul giallo dello
+  sprite, sparsi (ognuno il piu' lontano da quelli gia' presi), in
+  ambience.js `VEINS_OF`.
+- *Nell'editor* (scheda Risorse): la miniera e le due rovine sono caselle
+  con i loro stili; S (Maiusc+S all'indietro) cambia lo stile prima
+  dell'inserimento ("S: stile 3/5"), il dado li cambia a caso, e con
+  "Sposta" S cambia lo stile di quelle gia' messe (stylesOf), con annulla.
+- *Le mappe di prima non cambiano*: le voci senza `sprite` hanno lo sprite
+  dell'oggetto; le impronte di determinism.mjs (sk_padus, 3000 passi) sono
+  le stesse di main.
+- Prove: test di unita' (resstyles.test.mjs: caselle, stili, convalida,
+  room; nella partita lo stile, lo sprite con poca pietra e quello della
+  rovina che sbiadisce); edinsert.mjs (S sceglie lo stile della miniera e
+  delle rovine, "Sposta" e S); edstyles.mjs (gli stili arrivano nella
+  partita, il tempietto con poca pietra); editor.mjs, resources.mjs,
+  ambience.mjs, skcustom.mjs, determinism.mjs; foto della partita (tutti
+  gli stili, interi e con poca pietra) e dell'editor.

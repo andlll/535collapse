@@ -366,6 +366,15 @@ function ruinNames(w) {
 // scoperta copre tutto il suo riquadro: niente scintille dal bordo del nero.
 export const VEINS = [[-26, -60], [-27, -47], [-26, -39], [-19, -38], [-7, -38], [43, -35], [44, -31],
   [-58, -18], [-41, -17], [-47, -15], [37, 1], [42, 3], [50, 3], [41, 9]];
+// [§9.270] le venature degli altri stili della miniera (sprite dell'autore):
+// 14 punti sul giallo di ognuno, sparsi (il piu' lontano dai gia' presi)
+const VEINS_OF = {
+  miniera: VEINS,
+  miniera_b1: [[-32, -28], [-6, 5], [-61, -41], [-5, -33], [-33, 0], [-43, -42], [-17, -22], [-20, 6], [-21, -34], [-46, -30], [-52, -46], [-35, -37], [-53, -36], [-8, -24]],
+  miniera_b2: [[-19, -36], [56, 4], [-66, -21], [46, -35], [-27, -62], [-44, -13], [40, 12], [-30, -47], [-57, -10], [41, -1], [-30, -36], [47, 6], [-25, -42], [-61, -16]],
+  miniera_b3: [[-26, -15], [60, -21], [18, -40], [-63, -37], [-31, 26], [8, -7], [-30, -48], [-54, -10], [-37, 4], [-42, -30], [-10, -4], [19, -22], [-48, -45], [-62, -22]],
+  miniera_b4: [[26, -15], [-37, 14], [-26, -55], [36, -62], [62, -32], [11, 20], [-2, -9], [25, -40], [47, -17], [24, 5], [45, -34], [3, -24], [37, -4], [12, -12]],
+};
 const GLINT = partType({ // la stella (forma "star", tools/05_atlas.py)
   shape: "star", size: [0.38, 0.52, -0.004, 0], orientation: [-12, 12, 0.6, 0],
   colour: { list: [0xe6fcff, 0x60d8ff] }, alpha: [0, 1, 0], life: [34, 54], additive: true,
@@ -405,7 +414,7 @@ function mineSparkles(w, cam) {
       s.em = P.emitterCreate(s.ps);
       MINES.set(i, s);
     }
-    const v = VEINS[Math.floor(vrand() * VEINS.length)];
+    const V = VEINS_OF[i.sprite_index] || VEINS, v = V[Math.floor(vrand() * V.length)];
     if (g) { P.create(s.ps, i.x + v[0], i.y + v[1], HALO, 1); P.create(s.ps, i.x + v[0], i.y + v[1], GLINT, 1); }
     if (m) puffAt(w, s.ps, s.em, MOTE, i.x + v[0], i.y + v[1] - 2, 1, 3, 2);
   }

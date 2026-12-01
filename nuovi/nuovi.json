@@ -1574,6 +1574,46 @@
       "origin": "centro",
       "gruppo": "ambiente",
       "nota": "la foto della macchia fiori_gialli_erba nella tavolozza dell'editor di mappe, scheda Natura (§9.203): generata da tools/19_natura.mjs"
+    },
+    "miniera_b1": {
+      "origin": [75, 68],
+      "gruppo": "ambiente",
+      "nota": "[§9.270] un altro stile della miniera d'oro (miniera_oro), disegnato dall'autore; origine al centro della base, come quella di miniera"
+    },
+    "miniera_b2": {
+      "origin": [74, 73],
+      "gruppo": "ambiente",
+      "nota": "[§9.270] un altro stile della miniera d'oro (miniera_oro), disegnato dall'autore; origine al centro della base, come quella di miniera"
+    },
+    "miniera_b3": {
+      "origin": [72, 86],
+      "gruppo": "ambiente",
+      "nota": "[§9.270] un altro stile della miniera d'oro (miniera_oro), disegnato dall'autore; origine al centro della base, come quella di miniera"
+    },
+    "miniera_b4": {
+      "origin": [71, 70],
+      "gruppo": "ambiente",
+      "nota": "[§9.270] un altro stile della miniera d'oro (miniera_oro), disegnato dall'autore; origine al centro della base, come quella di miniera"
+    },
+    "pietra_grande_b1": {
+      "origin": [157, 186],
+      "gruppo": "ambiente",
+      "nota": "[§9.270] il secondo stile della rovina grande di pietra (pietra_grande), disegnato dall'autore; origine al centro del basamento"
+    },
+    "pietra_grande_b2": {
+      "origin": [157, 109],
+      "gruppo": "ambiente",
+      "nota": "[§9.270] la stessa rovina con poca pietra (sotto meta', come pietra_grande2); origine allineata a pietra_grande_b1 sul bordo davanti del basamento"
+    },
+    "pietra_piccolo_b1": {
+      "origin": [113, 128],
+      "gruppo": "ambiente",
+      "nota": "[§9.270] il secondo stile della rovina piccola di pietra (pietr_piccolo), disegnato dall'autore; origine al centro del basamento"
+    },
+    "pietra_piccolo_b2": {
+      "origin": [113, 124],
+      "gruppo": "ambiente",
+      "nota": "[§9.270] la stessa rovina con poca pietra (sotto meta'); origine allineata a pietra_piccolo_b1 (stesso disegno, 4 px piu' in alto)"
     }
   },
   "objects": {

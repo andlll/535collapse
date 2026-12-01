@@ -81,6 +81,20 @@ export const HALL = "hall";
 // [§9.203, richiesta dell'autore] gli stili della casa (come nel gioco: c1s..c6s,
 // quelli del blu c1b..c6b), scritti nella voce come `sprite` (il rosso)
 export const HOME_STYLES = ["c1s", "c2s", "c3s", "c4s", "c5s", "c6s"];
+// [§9.270, richiesta dell'autore] gli stili delle risorse disegnati
+// dall'autore: la miniera d'oro (quattro in piu'), la rovina grande e la
+// piccola di pietra (uno in piu' ciascuna); il primo e' lo sprite
+// dell'oggetto. Nella voce come `sprite` (l'editor: S lo cambia); la
+// maschera resta quella dell'oggetto (stesse celle per tutti gli stili).
+// RES_LOW: lo sprite con poca pietra (sotto meta', civilians.js resource),
+// come pietra_grande2 dell'originale; la rovina piccola dell'originale non
+// ne ha uno, la nuova si'.
+export const RES_STYLES = {
+  miniera_oro: ["miniera", "miniera_b1", "miniera_b2", "miniera_b3", "miniera_b4"],
+  pietra_grande: ["pietra_grande1", "pietra_grande_b1"],
+  pietr_piccolo: ["pietra_piccolo", "pietra_piccolo_b1"],
+};
+export const RES_LOW = { pietra_grande1: "pietra_grande2", pietra_grande_b1: "pietra_grande_b2", pietra_piccolo_b1: "pietra_piccolo_b2" };
 // [§9.206, richiesta dell'autore] Le impostazioni della nebbia (la voce:
 // `fog`, solo quelle diverse da FOG_DEFAULTS): per ognuna i valori possibili.
 // Il banco (nebbia_banco, stealth.js): densita' (anche quanto vedono i
@@ -210,7 +224,7 @@ export function validateMap(data, allowed, objects) {
     if (e.sprite !== undefined) {
       // le varianti del gioco, o lo sprite dell'oggetto (quello della tile di
       // Tiled: tools/12 lo scrive per gli alberi finti, alb1_F)
-      const ch = [...(objects[e.object].choices || []), objects[e.object].sprite];
+      const ch = [...(objects[e.object].choices || []), objects[e.object].sprite, ...(RES_STYLES[e.object] || [])]; // §9.270: le risorse
       if (!ch.includes(e.sprite)) { bad("variante " + e.sprite); continue; }
       i.sprite = e.sprite;
     }
