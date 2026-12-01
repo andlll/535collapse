@@ -16883,4 +16883,5 @@ costruzione,...)".
   strani rifiutati); nell'editor i livelli 3, 4 e 7 aperti interi (gruppi,
   24 percorsi; foto) e la scheda Speciali; le prove dell'editor nel
   browser (editor, edinsert, edstyles, skcustom, editorbridge,
-  edbridgemove, edgarrison, mountains, meadows) passano.
+  edbridgemove, edgarrison, mountains, meadows, modbridge) passano, e
+  lvl04.mjs e monastery.mjs (livelli 4 e 3) nel gioco.
