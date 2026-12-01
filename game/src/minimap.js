@@ -262,7 +262,7 @@ export function drawMountains(d, w, ox, oy, sz, szT = sz, fogOn = false) {
       seen = n ? Math.min(1, sum / n / MTN_SEEN) : 0;
       if (seen <= 0.01) continue;
     }
-    if (b[4]) { crestMark(d, b[4], ox, oy, sz, seen, px); continue; }
+    if (b[4]) { crestMark(d, b[4], ox, oy, sz, seen, px, mw, mh); continue; }
     const k = Math.min((x1 - x0) / MTN_W, (y1 - y0) / MTN_H) * MM.mountainFill;
     d.setAlpha(1);
     d.spriteExt("mm_montagna", 0, ox + (x0 + x1) / 2, oy + (y0 + y1) / 2, k, k, 0, MM.mountain, MM.mountainAlpha * seen);
@@ -277,7 +277,7 @@ export function drawMountains(d, w, ox, oy, sz, szT = sz, fogOn = false) {
 // si vede (mountainGeometry crest: la linea del cielo), spessa MM.crest px,
 // piu' sottile per le montagne piccole; del colore della pelle (roccia,
 // colline, dune); sfuma come il simbolo, con la parte scoperta
-function crestMark(d, g, ox, oy, sz, seen, k = 1) {
+function crestMark(d, g, ox, oy, sz, seen, k = 1, mw = Infinity, mh = Infinity) {
   const col = MM.skin[g.skin] || MM.mountain, style = MM.mtnStyle;
   const P = (q) => [ox + q[0] / sz, oy + q[1] / sz];
   const tri = (T, c, a) => {
@@ -289,7 +289,7 @@ function crestMark(d, g, ox, oy, sz, seen, k = 1) {
   };
   const span = (g.bbox[2] - g.bbox[0]) / sz, wid = Math.max(1, Math.min(MM.crest, span / 8));
   let line = col;
-  if (style === "pen") { penMark(d, g, ox, oy, sz, k, seen); return; }
+  if (style === "pen") { penMark(d, g, ox, oy, sz, k, seen, mw, mh); return; }
   if (style === "crest") tri(g.mmTris || (g.mmTris = triangulate(g.base)), col, MM.baseAlpha * seen);
   else {
     // il profilo: le facce del disegno (la montagna come si vede), piene;
@@ -357,10 +357,25 @@ function penTexture(r, g, sz, k) {
   PEN.set(g, c);
   return c;
 }
-function penMark(d, g, ox, oy, sz, k, seen) {
+// [§9.264, richiesta dell'autore: "tagliamo la posizione delle montagne
+// quando sbordano, cioe' facciamo vedere solo le linee fisicamente dentro la
+// mappa"] il quad della montagna ritagliato al rettangolo della mappa (mw x mh
+// px della minimappa da ox, oy), coi suoi uv: le montagne del generatore
+// possono uscire dai bordi (la cresta fino a VIEW_MARGIN fuori) e le loro
+// linee finivano sul vetro attorno alla minimappa
+export function clipQuad(x0, y0, x1, y1, tw, th, cx0, cy0, cx1, cy1) {
+  const X0 = Math.max(x0, cx0), Y0 = Math.max(y0, cy0), X1 = Math.min(x1, cx1), Y1 = Math.min(y1, cy1);
+  if (X1 <= X0 || Y1 <= Y0) return null;
+  const u = (x) => ((x - x0) / (x1 - x0)) * tw, v = (y) => ((y - y0) / (y1 - y0)) * th;
+  return [X0, Y0, X1, Y1, u(X0), v(Y0), u(X1), v(Y1)];
+}
+function penMark(d, g, ox, oy, sz, k, seen, mw = Infinity, mh = Infinity) {
   const r = d.r, c = penTexture(r, g, sz, k), a = MM.penAlpha * (MM.penSkin[g.skin] ?? 1) * seen;
-  const x0 = ox + c.x0, y0 = oy + c.y0, x1 = x0 + c.w, y1 = y0 + c.h;
-  r.quad(c.tex, x0, y0, x1, y0, x1, y1, x0, y1, 0, 0, c.tex.width, c.tex.height, packColor(0xffffff, a));
+  const x0 = ox + c.x0, y0 = oy + c.y0;
+  const q = clipQuad(x0, y0, x0 + c.w, y0 + c.h, c.tex.width, c.tex.height, ox, oy, ox + mw, oy + mh);
+  if (!q) return;
+  const [X0, Y0, X1, Y1, u0, v0, u1, v1] = q;
+  r.quad(c.tex, X0, Y0, X1, Y0, X1, Y1, X0, Y1, u0, v0, u1, v1, packColor(0xffffff, a));
 }
 // un colore (0xBBGGRR) per k, canale per canale
 const shadeCol = (c, k) => {

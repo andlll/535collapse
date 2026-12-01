@@ -40,3 +40,15 @@ test("§9.156 minimappa: i colori dalla parte di chi guarda", async () => {
   assert.deepEqual(sideColours({ mp: { local: 1 } }), [MM.ally, MM.enemy]);
   assert.deepEqual(sideColours({ mp: { local: 2 } }), [MM.enemy, MM.ally]);
 });
+
+// [§9.264] la montagna che sborda: il quad ritagliato al rettangolo della
+// mappa, con gli uv della parte che resta
+test("§9.264 le montagne ritagliate ai bordi della minimappa", async () => {
+  const { clipQuad } = await import("../src/minimap.js");
+  // dentro: com'e'
+  assert.deepEqual(clipQuad(10, 10, 30, 20, 40, 20, 0, 0, 100, 100), [10, 10, 30, 20, 0, 0, 40, 20]);
+  // fuori a sinistra e in alto per meta': resta la meta' in basso a destra
+  assert.deepEqual(clipQuad(-10, -5, 10, 5, 40, 20, 0, 0, 100, 100), [0, 0, 10, 5, 20, 10, 40, 20]);
+  // tutta fuori: niente
+  assert.equal(clipQuad(-30, 10, -5, 20, 40, 20, 0, 0, 100, 100), null);
+});

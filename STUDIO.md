@@ -16575,3 +16575,23 @@ scatto fisso"? Sul fiume: aumentiamo la larghezza massima possibile del
   piu' lunghi; poi ~60), mountains.mjs (la cima riportata al 100% dallo
   slider), edgarrison, edbridgemove, edinsert, meadows, skcustom, edstyles:
   passano. Foto del riquadro della polilinea col fiume a 600 px.
+
+### 9.264 Minimappa: le montagne tagliate ai bordi della mappa
+
+Richiesta dell'autore (1 dicembre 2026, stessa PR di §9.258, 0.2620), con
+una foto della minimappa del livello 8 e croci rosse sulle linee in alto a
+sinistra e a destra: "tagliamo la posizione delle montagne quando
+sbordano, cioe' facciamo vedere solo le linee fisicamente dentro la mappa".
+
+- Le montagne del generatore possono uscire dalla mappa (la cresta fino a
+  VIEW_MARGIN fuori, §9.214); nella minimappa (stile "pen", §9.240-§9.241)
+  ognuna e' un quad con la sua texture d'inchiostro grande quanto la sua
+  bbox, e le linee fuori dalla mappa finivano sul vetro attorno. Ora il quad
+  e' ritagliato al rettangolo della mappa, con gli uv della parte che resta
+  (minimap.js clipQuad): si vedono solo le linee dentro. Le montagne dipinte
+  (il simbolo mm_montagna) erano gia' ristrette alla mappa.
+- Restano fuori di poco le icone degli edifici sul bordo (la foto: le mura
+  rosse in alto a destra del livello 8), non toccate.
+- Prove: test di unita' (dentro com'e'; per meta' fuori: la meta' dentro
+  coi suoi uv; tutta fuori: niente); foto della minimappa del livello 8;
+  minimap.mjs passa.
