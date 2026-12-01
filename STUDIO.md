@@ -16885,3 +16885,38 @@ costruzione,...)".
   browser (editor, edinsert, edstyles, skcustom, editorbridge,
   edbridgemove, edgarrison, mountains, meadows, modbridge) passano, e
   lvl04.mjs e monastery.mjs (livelli 4 e 3) nel gioco.
+
+### 9.272 Il tutorial e il livello 1 in .dvmap
+
+Richiesta dell'autore (1 dicembre 2026, stessa PR di §9.270, 0.2621):
+"potresti convertirmi i livelli di game maker (1 e tutorial) in dvmap?"
+
+- Il tutorial (room `match`) e il livello 1 (`lvl01`) erano le room di
+  GameMaker (data/rooms, tools/07). Ora sono `mappe/match.dvmap` e
+  `mappe/lvl01.dvmap`, convertite come gli altri livelli (§9.271: il centro
+  del tutorial e' un municipio rosso, il nemico del blu); tools/24 ne fa
+  scenari/match.json e lvl01.json, che in tools/07 prendono il posto della
+  room di GameMaker (come gia' per il livello 2). Il menu resta la room di
+  GameMaker (non e' una mappa).
+- *I margini dello scorrimento.* La vista del tutorial ha hborder 80 e
+  vborder 40 (quanto vicino al bordo il puntatore fa scorrere lo schermo,
+  camera.js followPoint); gli scenari li avevano fissi a 32. Ora la vista
+  della mappa li puo' dire (`view.hborder`, `view.vborder`, da 0 a 1000:
+  la convalida li tiene, roomToScenario e scenarioToRoom li portano,
+  tools/07 li mette nella room; senza, 32 come prima).
+- *Gli oggetti nuovi per l'editor.* Nella scheda "Speciali": il primo
+  suggerimento del tutorial (hint_iniziale), il controllo della nebbia del
+  tutorial (fog_controller), la bandierina rossa (flag_r), il primo
+  dialogo del livello 1 (dialogo_1_0). Restano nelle mappe ma non si
+  inseriscono: i fiumi dipinti del tutorial (fiume_1, fiume_2, fiume_21),
+  l'animazione del fiume dell'originale (il gioco la toglie, §9.36),
+  l'albero invisibile delle prove dell'autore (albero_debug) e la striscia
+  d'erba del livello 1 (lvl1_surface_generato: il porting non la disegna).
+- *Il gioco non cambia:* le room di prima (GameMaker) e di dopo (dalle
+  .dvmap) sono uguali come le legge il gioco; diversi solo wport e hport
+  della vista del tutorial (3200 x 1700 contro 1024 x 768), che il gioco
+  non usa.
+- Prove: test di unita' (dvmap.test.mjs: le 14 mappe, i margini del
+  tutorial anche riconvalidati); soak.mjs su match e lvl01, melee.mjs e
+  orders.mjs sul tutorial, hintgap.mjs; le due mappe aperte nell'editor
+  intere (460 e 564 voci).

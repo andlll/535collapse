@@ -46,12 +46,20 @@ export const FOG_OBJECTS = ["sk_nebbia", "nebbia_banco"];
 // [§9.271] gli oggetti speciali dei livelli (la scheda "Speciali")
 export const SPECIAL_OBJECTS = ["monastero_corpo", "monastero_muro", "monastero_casetta", "monastero_piazza", "fiume_grande",
                                 "ccruin", "casruin", "casaruin", "magruin", "barnruin", "o_box1", "o_box2", "o_statua1_real",
-                                "palo_1", "aquila_01", "campo_fond", "aggr_assign", "def_assign", "hint_legna"];
+                                "palo_1", "aquila_01", "campo_fond", "aggr_assign", "def_assign", "hint_legna",
+                                // ([§9.272] dal tutorial e dal livello 1: il primo suggerimento, il
+                                // controllo della nebbia, la bandierina rossa, il primo dialogo)
+                                "hint_iniziale", "fog_controller", "flag_r", "dialogo_1_0"];
 // [§9.271] le strade, i sentieri e i fiumi dipinti dei livelli 2-7 (gli
 // sprite dell'originale): come le montagne dipinte (§9.222) restano nelle
 // mappe che li hanno, ma le strade e i fiumi nuovi li fa la polilinea
 export const PAINTED_LINES = ["strada_2", "strada_5", "strada_6", "strada_7", "strada_8", "traccia01", "traccia02", "traccia03", "traccia04",
-                              "fiume_3", "fiume_4", "fiume_22", "fiume_23"];
+                              "fiume_1", "fiume_2", "fiume_21", "fiume_3", "fiume_4", "fiume_22", "fiume_23", // §9.272: anche quelli del tutorial
+                              // ([§9.272] e, del tutorial e del livello 1: l'animazione del fiume
+                              // dell'originale, che il gioco non usa piu' (§9.36), l'albero
+                              // invisibile delle prove dell'autore e la striscia d'erba del
+                              // livello 1, che il porting non disegna)
+                              "fiume_animazione", "albero_debug", "lvl1_surface_generato"];
 export const CATALOG = [
   // [§9.196, richiesta dell'autore] la scheda "Regia": per ora le partenze
   // (le bandierine), piu' avanti cio' che servira' agli scenari

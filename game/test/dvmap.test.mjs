@@ -17,7 +17,7 @@ const load = (f) => JSON.parse(gunzipSync(readFileSync(new URL(f, DIR))).toStrin
 
 test("§9.271 le mappe del gioco: tutte .dvmap, niente Tiled", () => {
   assert.deepEqual(files.map((f) => f.replace(".dvmap", "")),
-                   ["lvl02", "lvl03", "lvl04", "lvl05", "lvl06", "lvl07", "lvl08", "sk_bardonis", "sk_padus", "sk_rivo", "sk_silva", "sk_urbs"]);
+                   ["lvl01", "lvl02", "lvl03", "lvl04", "lvl05", "lvl06", "lvl07", "lvl08", "match", "sk_bardonis", "sk_padus", "sk_rivo", "sk_silva", "sk_urbs"]);
   assert.deepEqual(readdirSync(DIR).filter((f) => f.endsWith(".tmx")), []);
 });
 
@@ -30,6 +30,17 @@ test("§9.271 ogni mappa si apre nell'editor intera, e risalvata resta uguale", 
     for (const k of MAP_FEATURES) assert.equal((v.map[k] || []).length, (m[k] || []).length, f + " " + k);
     assert.deepEqual(validateMap(v.map, allowed, objects).map, v.map, f);
   }
+});
+
+// [§9.272] il tutorial e il livello 1 (le room di GameMaker): il tutorial coi
+// suoi margini dello scorrimento ai bordi (80 e 40), anche riconvalidato
+test("§9.272 il tutorial e il livello 1", () => {
+  const m = load("match.dvmap"), allowed = allowedObjects();
+  assert.deepEqual(m.view, { x: 0, y: 0, w: 3000, h: 2000, hborder: 80, vborder: 40 });
+  assert.deepEqual(validateMap(m, allowed, objects).map.view, m.view);
+  assert.equal(load("lvl01.dvmap").view.hborder, undefined);
+  for (const o of ["hint_iniziale", "fog_controller", "flag_r", "dialogo_1_0"]) assert.ok(SPECIAL_OBJECTS.includes(o), o);
+  assert.ok(validateMap({ ...m, view: { ...m.view, hborder: -5 } }, allowed, objects).map.view.hborder === undefined);
 });
 
 test("§9.271 le schermaglie: una partenza per parte, col suo centro nello stesso punto", () => {
