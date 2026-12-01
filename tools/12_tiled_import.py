@@ -213,6 +213,7 @@ def load_map(path, kit=None):
     entries, view = [], None  # (id, [istanze])
     rivers, roads, bridges, patches = [], [], [], []  # [§9.97, §9.99] (id, fiume / strada / ponte / macchia)
     paths = []  # [§9.101] (id, percorso della regia)
+    mountains = []  # [§9.269] (id, montagna del generatore)
     for g in root.iter("objectgroup"):
         layer = g.get("name", "")
         if layer == "anteprima":  # [§9.98] le sagome dell'estensione di Tiled
@@ -311,6 +312,35 @@ def load_map(path, kit=None):
                     path["props"] = pp
                 paths.append((oid, path))
                 continue
+            # [§9.269] le montagne del generatore: la cresta (polilinea) e le
+            # proprieta'; con gemella, anche la gemella specchiata
+            if layer == tk.MOUNTAIN_LAYER or cls == tk.MOUNTAIN_TYPE:
+                pts = polyline_of(o)
+                if not pts:
+                    warn.append("%s: una montagna e' una polilinea (la cresta)" % where)
+                    continue
+                p = props(o)
+                m = {"crest": [[round(x), round(y)] for x, y in pts]}
+                for k, key in tk.MOUNTAIN_PROPS.items():
+                    if k in p:
+                        m[key] = float(p[k])
+                if "seme" in p:
+                    m["seed"] = int(float(p["seme"]))
+                skin = tk.MOUNTAIN_SKINS.get(str(p.get("pelle", "rock")).strip().lower())
+                if skin is None:
+                    warn.append("%s: pelle %r sconosciuta (roccia, prato, sabbia), uso roccia" % (where, p.get("pelle")))
+                elif skin != "rock":
+                    m["skin"] = skin
+                sym = str(p.get("gemella", "")).strip().lower()
+                if sym and sym not in tk.MOUNTAIN_SYMS:
+                    warn.append("%s: gemella %r sconosciuta (diagonal, horizontal, vertical), senza gemella" % (where, sym))
+                    sym = ""
+                if sym:
+                    m["sym"] = sym
+                mountains.append((oid, m))
+                if sym:
+                    mountains.append((oid + 0.5, {**m, "mirrored": True}))
+                continue
             # [§9.99] macchie: aree (rettangoli, ellissi, poligoni) nel livello macchie
             if layer == tk.PATCH_LAYER or cls == tk.PATCH_TYPE:
                 poly = shape_of(o)
@@ -402,7 +432,8 @@ def load_map(path, kit=None):
     scen = {"format": FORMAT, "version": VERSION, "name": name, "width": width, "height": height,
             "background": background, "colour": gm_colour, "view": view, "instances": instances}
     # [§9.97] solo se ce ne sono: gli scenari di prima restano uguali
-    for key, lst in (("patches", patches), ("roads", roads), ("rivers", rivers), ("bridges", bridges), ("paths", paths)):
+    for key, lst in (("patches", patches), ("roads", roads), ("rivers", rivers), ("bridges", bridges), ("paths", paths),
+                     ("mountains", mountains)):  # [§9.269]
         if lst:
             scen[key] = [v for _, v in sorted(lst, key=lambda e: e[0])]
     # [§9.150] le macchie a particelle (erba, grano, fiori) che arrivano

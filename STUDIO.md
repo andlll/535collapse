@@ -16694,3 +16694,63 @@ icona della caserma".
 - Prove: le icone ritagliate dall'atlante, accanto a stalla, castello e
   spade, e le sagome della minimappa (foto); minimap.mjs, skcustom.mjs e i
   test di unita' passano.
+
+### 9.269 Le schermaglie: le montagne del generatore al posto di quelle dipinte
+
+Richiesta dell'autore (1 dicembre 2026, stessa PR di §9.258, 0.2620): "a
+tua discrezione, sostituisci solo nelle mappe della schermaglia le montagne
+legacy con le nuove procedurali, se vuoi modifica anche le mappe (fiumi
+ponti particelle ecc) se ritieni che i nuovi strumenti possano migliorarle
+sensibilmente". (I livelli li fara' lui, piu' avanti.)
+
+Le montagne dipinte (gli sprite montagna_N) erano in due mappe: Urbs (due
+colli per parte) e Mons Bardonis (la cresta coi tre valichi, montagne agli
+angoli e ai bordi, piu' le montagne piccole e gli alberi non tagliabili che
+coprivano i lati tagliati dritti degli sprite, §9.127-§9.128).
+
+- *Tiled.* Le mappe della schermaglia vengono da tools/16 (.tmx) e tools/12
+  (scenario). Ora un .tmx sa dire le montagne del generatore: una polilinea
+  della cresta nel livello `montagne` (o di classe `montagna`) con
+  altezza, larghezza, asperita, dettaglio, seme, pelle e gemella
+  (tiledkit.py MOUNTAIN_*); tools/12 le mette nello scenario (`mountains`)
+  e con `gemella` aggiunge la gemella specchiata (la stessa voce con
+  `mirrored`, come la simmetria dell'editor, §9.214: il gioco la specchia
+  rispetto al centro, base compresa). Il livello non e' fra quelli fissi del
+  kit (rinumerava tutti i .tmx): lo crea tools/16 dove serve.
+- *Le forme.* Per tenere fuori dalla roccia oggetti, strade e fiumi tools/16
+  deve sapere dove sono: le calcola il codice del gioco
+  (`tools/mountain_geo.mjs`, node: mountainGeometry, base e facce) e
+  tools/16 le rasterizza (celle da 10 px). La roccia di prima (l'alfa
+  degli sprite) resta per chi la usa; quella del generatore conta anche il
+  punto gemello (il disegno sale verso nord: la gemella di un oggetto
+  davanti a una montagna starebbe dietro la gemella della montagna, e un
+  albero cosi' era finito sul disegno).
+- *Urbs:* i due colli diventano colline del generatore a prato (pelle
+  `grass`), sullo stesso ingombro degli sprite (misurato).
+- *Mons Bardonis:* la cresta in due tratti per meta' (dal bordo al valico
+  di sinistra, da li' al centrale), alta al massimo (480) e larga 640, coi
+  valichi larghi ~500 px fra una base e l'altra (la base va ~420 px oltre
+  i capi della cresta: misurato); un contrafforte davanti e uno piu' basso
+  dietro; in alto un tratto lungo il bordo, l'angolo in alto a destra, una
+  piccola, l'angolo in alto a sinistra (e le gemelle). Via le montagne
+  piccole e gli alberi finti dei lati tagliati (le montagne del generatore
+  non ne hanno). La miniera vicino alla montagna in alto un po' piu' giu'
+  (la gemella stava dietro la montagna in basso), il ruscello di sinistra
+  piu' corto (finiva dentro il contrafforte). Strade, boschi e il resto li
+  rifa' tools/16 come prima, attorno alle montagne nuove.
+- *Il controllo* (tools/16 --check, nella CI): ogni montagna ha la gemella;
+  sulla roccia (base e disegno) nessun oggetto (il centro della maschera;
+  non erba e fiori), sulla base nessuna strada o fiume. Le altre tre mappe
+  restano identiche. Nella CI `setup-node` ora viene prima del collaudo delle
+  mappe (tools/24 e tools/16 usano node).
+- *La cartolina* di Bardonis rifatta (tools/17: il valico centrale fra le
+  montagne nuove); quella di Urbs inquadra il Colosseo, uguale: tenuta.
+- *Il resto, valutato:* fiumi e strade sono gia' linee (gli strumenti di
+  oggi), i ponti di Padus e Rivoaltus gia' modulari; le macchie a
+  particelle (erba, fiori) potrebbero diventare chiazze d'erba del
+  pennello (§9.216), ma il guadagno non mi pare sensibile: lasciate.
+- Prove: tools/16 --check (le cinque simmetriche), tutti gli scenari rifatti
+  dai .tmx (cambiano solo Urbs e Bardonis), tools/12 --check; le due mappe
+  aperte nell'editor (16 e 4 montagne, convalidate; foto); soak.mjs e
+  saves.mjs su sk_bardonis e sk_urbs (3000 passi, ripristino identico);
+  test di unita'.

@@ -85,6 +85,18 @@ def patch_wet(x, y, rx, ry, rivers, margin=0):
                     return True
     return False
 BRIDGE_TYPE = "ponte"
+# [§9.269] le montagne del generatore (game/src/mountains.js): polilinee
+# della cresta (dove si vede la linea del cielo, una cima per punto) nel
+# livello montagne o di classe montagna, con le proprieta' altezza,
+# larghezza, asperita, dettaglio (0..1), seme (intero), pelle (roccia,
+# prato, sabbia: rock, grass, sand) e gemella (la simmetria della mappa:
+# diagonal, horizontal, vertical: tools/12 aggiunge la gemella specchiata,
+# come la simmetria dell'editor). Il livello non e' fra LAYERS (le mappe
+# di prima restano uguali): lo crea chi ne ha bisogno (tools/16)
+MOUNTAIN_LAYER, MOUNTAIN_TYPE = "montagne", "montagna"
+MOUNTAIN_PROPS = {"altezza": "height", "larghezza": "width", "asperita": "rough", "dettaglio": "detail"}
+MOUNTAIN_SKINS = {"roccia": "rock", "prato": "grass", "sabbia": "sand", "rock": "rock", "grass": "grass", "sand": "sand"}
+MOUNTAIN_SYMS = ("diagonal", "horizontal", "vertical")
 # [§9.99] macchie di un altro sfondo (aree di classe macchia nel livello
 # macchie): sfondo, sfumatura (px), opacita'
 PATCH_LAYER, PATCH_TYPE = "macchie", "macchia"

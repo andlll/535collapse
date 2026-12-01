@@ -14,6 +14,11 @@ script aggiunge i gemelli:
 - oggetti (edifici, risorse, alberi): il gemello nella posizione ruotata;
 - fiumi: la meta' dal bordo al centro della mappa, poi la stessa ruotata;
 - ponti e strade: il gemello ruotato (un ponte al centro e' gia' simmetrico);
+- [§9.269] le montagne del generatore (game/src/mountains.js): la cresta e
+  i parametri nel livello montagne del .tmx (gen_mountain), la gemella e'
+  la stessa voce specchiata dal gioco (tools/12 la aggiunge); le loro forme
+  (base e disegno) le calcola il codice del gioco (tools/mountain_geo.mjs,
+  serve node) per tenere fuori dalla roccia oggetti, strade e fiumi;
 - [§9.127, §9.128] le montagne piccole e gli alberi non tagliabili che
   coprono i lati tagliati dritti degli sprite delle montagne
   (cover_mountains, cover_cuts) non hanno gemello: lo sprite non si ruota,
@@ -29,8 +34,10 @@ lo scenario si fa poi come per gli altri livelli:
 Controllo (anche nella CI): python3 tools/16_schermaglia.py --check
   ogni istanza dello scenario (scenari/sk_*.json, tranne la regia) ha il
   gemello ruotato (centro della maschera entro 1 px, stesso oggetto), e
-  fiumi, ponti e strade sono simmetrici; e il .tmx e' quello che lo script
-  scriverebbe adesso.
+  fiumi, ponti e strade sono simmetrici; [§9.269] ogni montagna del
+  generatore ha la gemella, e sulla loro roccia non ci sono oggetti, ne'
+  strade o fiumi sulla base; e il .tmx e' quello che lo script scriverebbe
+  adesso.
 """
 import importlib.util
 import json
@@ -119,6 +126,8 @@ class HalfMap:
         self.edge_rivers = []  # [§9.124] fiumi sul bordo (interi, col gemello)
         self.center = []   # [§9.123] oggetti col centro della maschera al centro della mappa (gemelli di se stessi)
         self.patches = []  # [§9.123] macchie d'altro sfondo (lastricato): (punti, sfondo, sfumatura), gia' intere
+        self.gmts = []     # [§9.269] montagne del generatore (mezza mappa: la gemella e' specchiata dal gioco)
+        self._grock = None
         self.off = mask_offsets()
 
     def rot(self, x, y):
@@ -144,6 +153,67 @@ class HalfMap:
         w, h, _ = self.alpha("montagna_%d" % n)
         self.obj("montagna_%d" % n, round(cx - w / 2), round(cy - h / 2))
 
+    # ------------------------------ [§9.269] montagne del generatore
+    def gen_mountain(self, crest, seed, height=260, width=520, rough=0.5, detail=0.5, skin=None):
+        """[§9.269, richiesta dell'autore: sostituire nelle schermaglie le
+        montagne dipinte con quelle del generatore] Una montagna del
+        generatore (game/src/mountains.js): la cresta (una cima per punto) e
+        i parametri; la gemella e' la stessa voce con `mirrored` (la
+        simmetria dell'editor: il gioco la specchia rispetto al centro)."""
+        m = {"crest": [[round(x), round(y)] for x, y in crest], "height": height, "width": width,
+             "rough": rough, "detail": detail, "seed": seed}
+        if skin and skin != "rock":
+            m["skin"] = skin
+        m["sym"] = "diagonal"
+        self.gmts.append(m)
+        self._grock = None
+
+    def gen_full(self):
+        """Le montagne del generatore della mappa intera (con le gemelle)."""
+        return [x for m in self.gmts for x in (m, {**m, "mirrored": True})]
+
+    GROCK = 10  # la griglia della roccia (px)
+
+    @staticmethod
+    def gen_shapes(w, h, mountains):
+        """Le forme (base e facce) dal codice del gioco (tools/mountain_geo.mjs)."""
+        import subprocess
+        res = subprocess.run(["node", os.path.join(os.path.dirname(os.path.abspath(__file__)), "mountain_geo.mjs")],
+                             input=json.dumps({"room": [w, h], "mountains": mountains}), capture_output=True, text=True, check=True)
+        return json.loads(res.stdout)
+
+    @classmethod
+    def rock_raster(cls, w, h, shapes):
+        """La roccia (base e disegno di ogni montagna) su una griglia di
+        GROCK px: (colonne, righe, byte)."""
+        G = cls.GROCK
+        nx, ny = math.ceil(w / G), math.ceil(h / G)
+        occ = bytearray(nx * ny)
+        for s in shapes:
+            for poly in [s["base"]] + s["faces"]:
+                ys = [p[1] for p in poly]
+                for gy in range(max(0, int(min(ys) // G)), min(ny, int(max(ys) // G) + 1)):
+                    yc = gy * G + G / 2
+                    xs = []
+                    for (x0, y0), (x1, y1) in zip(poly, poly[1:] + poly[:1]):
+                        if (y0 <= yc < y1) or (y1 <= yc < y0):
+                            xs.append(x0 + (yc - y0) * (x1 - x0) / (y1 - y0))
+                    xs.sort()
+                    for a, b in zip(xs[::2], xs[1::2]):
+                        for gx in range(max(0, math.ceil((a - G / 2) / G)), min(nx, int((b - G / 2) // G) + 1)):
+                            occ[gy * nx + gx] = 1
+        return nx, ny, occ
+
+    def gen_rock(self, x, y):
+        """(x, y) sulla roccia di una montagna del generatore (base o disegno)?"""
+        if not self.gmts:
+            return False
+        if self._grock is None:
+            self._grock = self.rock_raster(self.w, self.h, self.gen_shapes(self.w, self.h, self.gen_full()))
+        nx, ny, occ = self._grock
+        gx, gy = int(x // self.GROCK), int(y // self.GROCK)
+        return 0 <= gx < nx and 0 <= gy < ny and occ[gy * nx + gx] == 1
+
     def mountains(self):
         """Le montagne della mappa intera: (nome, x, y) in alto a sinistra
         (con quelle piccole che coprono i tagli, §9.128)."""
@@ -160,7 +230,10 @@ class HalfMap:
             px, py = int(x - mx), int(y - my)
             if 0 <= px < w and 0 <= py < h and A[py * w + px] > 40:
                 return True
-        return False
+        # [§9.269] il generatore: anche il punto gemello (il disegno sale
+        # verso nord, non e' simmetrico come la base: la gemella di un
+        # oggetto davanti a una montagna starebbe dietro la gemella)
+        return front_of is None and (self.gen_rock(x, y) or self.gen_rock(*self.rot(x, y)))
 
     def on_rock(self, x, y, pad=0, mts=None):
         """Roccia in (x, y) o entro pad px (otto punti a pad e a pad/2)?"""
@@ -226,6 +299,11 @@ class HalfMap:
                 for gx in range(max(0, int(mx // G)), min(nx, int((mx + w) // G) + 1)):
                     px = int(gx * G + G / 2 - mx)
                     if 0 <= px < w and A[py * w + px] > 40:
+                        occ[gy * nx + gx] = 1
+        if self.gmts:  # [§9.269] le montagne del generatore
+            for gy in range(ny):
+                for gx in range(nx):
+                    if not occ[gy * nx + gx] and self.gen_rock(gx * G + G / 2, gy * G + G / 2):
                         occ[gy * nx + gx] = 1
         return nx, ny, occ
 
@@ -632,7 +710,7 @@ class HalfMap:
                 return False
         # [§9.127] niente sulla roccia delle montagne (self.rock: le montagne
         # della mappa intera, se la mappa le vuole controllate)
-        if getattr(self, "rock", None) and self.on_rock(x, y, rock_pad or max(40, r * 0.6), self.rock):
+        if (getattr(self, "rock", None) or self.gmts) and self.on_rock(x, y, rock_pad or max(40, r * 0.6), getattr(self, "rock", None) or []):
             return False
         return not self.near_lines(x, y, lines)
 
@@ -788,6 +866,27 @@ class HalfMap:
             o = ET.SubElement(layer[tk.RIVER_LAYER], "object", {"id": str(nid), "name": name, "x": tk.num(x), "y": tk.num(y)})
             ET.SubElement(o, "point")
             nid += 1
+        # [§9.269] le montagne del generatore: la cresta nel livello montagne
+        # (creato qui: le mappe senza restano com'erano), la gemella la fa
+        # tools/12 (proprieta' gemella)
+        if self.gmts:
+            ids = [int(g.get("id")) for g in root.findall("objectgroup")]
+            g = ET.Element("objectgroup", {"id": str(max(ids) + 1), "name": tk.MOUNTAIN_LAYER, "color": "#7a6a58"})
+            root.insert(list(root).index(layer["terreno"]) + 1, g)
+            root.set("nextlayerid", str(max(ids) + 2))
+            names = {v: k for k, v in tk.MOUNTAIN_PROPS.items()}
+            for m in self.gmts:
+                x0, y0 = m["crest"][0]
+                o = ET.SubElement(g, "object", {"id": str(nid), "type": tk.MOUNTAIN_TYPE, "x": tk.num(x0), "y": tk.num(y0)})
+                nid += 1
+                pe = ET.SubElement(o, "properties")
+                for key in ("height", "width", "rough", "detail"):
+                    ET.SubElement(pe, "property", {"name": names[key], "type": "float", "value": tk.num(m[key])})
+                ET.SubElement(pe, "property", {"name": "seme", "type": "int", "value": str(m["seed"])})
+                if m.get("skin"):
+                    ET.SubElement(pe, "property", {"name": "pelle", "value": m["skin"]})
+                ET.SubElement(pe, "property", {"name": "gemella", "value": m["sym"]})
+                ET.SubElement(o, "polyline", {"points": " ".join("%s,%s" % (tk.num(x - x0), tk.num(y - y0)) for x, y in m["crest"])})
         for x, y, a, L, W in bridges:
             t = math.radians(a)
             ux, uy, vx, vy = math.cos(t), math.sin(t), -math.sin(t), math.cos(t)
@@ -1069,9 +1168,11 @@ def urbs():
     M.obj("centro", 1150, 1200)
     M.obj("miniera_oro", 1850, 800)
     M.obj("miniera_oro", 900, 3300)        # sul fianco, verso il colle
-    # i colli: lasciano una strada diretta e due di lato
-    M.obj("montagna_8", 650, 4300)
-    M.obj("montagna_7", 3300, 650)
+    # i colli: lasciano una strada diretta e due di lato ([§9.269] le
+    # colline del generatore, a prato, al posto degli sprite montagna_8 e
+    # montagna_7, sullo stesso ingombro)
+    M.gen_mountain([(930, 4330), (1130, 4290), (1320, 4340)], 2311, height=170, width=420, skin="grass")
+    M.gen_mountain([(3500, 700), (3620, 672), (3730, 706)], 2312, height=140, width=300, skin="grass")
     # strade: dalla base a una porta della citta' (la marcata) e di lato
     M.road([(1350, 1400), (1800, 1900), (2050, 2250)], "strada1")
     M.road([(1050, 1450), (1000, 2300), (1500, 3050), (1930, 3350)], "strada2", 80)
@@ -1113,31 +1214,32 @@ def bardonis():
     (la strada marcata) e due di lato; ogni base ha la sua valle (la base A
     quella in alto). Montagne anche negli angoli e ai bordi; per ciascuno:
     oro, pietra e boschi nella valle, una torre in rovina (pietra) davanti al
-    valico lontano. La cresta e' orizzontale: gli sprite delle montagne sono
-    larghi, in diagonale lasciavano buchi a scalini. Gli sprite hanno qualche
-    lato tagliato dritto: dove resta in vista ci va sopra una montagna
-    piccola (cover_mountains, §9.128), e per quel che avanza un albero non
-    tagliabile (cover_cuts). Le strade le traccia road_auto attorno alle
-    montagne (§9.128). Ruscelli stretti ai margini, solo per decorazione."""
+    valico lontano. [§9.269] Le montagne sono quelle del generatore (prima
+    gli sprite montagna_N, coi lati tagliati coperti da montagne piccole e
+    alberi non tagliabili: non servono piu'); le loro forme le da' il gioco
+    (gen_rock). Le strade le traccia road_auto attorno alle montagne
+    (§9.128). Ruscelli stretti ai margini, solo per decorazione."""
     M = HalfMap("sk_bardonis", 7000, 7000, "green1", seed=53)
     C = (M.cx, M.cy)
-    # la cresta, meta' sinistra (il gemello fa la destra): la 9 (maschera
-    # precisa) fa il muro, la 3 e la 6 (piccole, maschera a ellisse) sono i
-    # contrafforti
-    # [§9.128] la cresta tutta con la 9, che non ha lati tagliati: quelli
-    # della 5 davano sul valico centrale (dove non ci sta una montagna
-    # piccola sopra), quello della 1 e' in alto (nessuna montagna davanti lo
-    # copre: sta piu' in basso)
-    for n, x, y in ((9, 100, 3450), (9, 2400, 3500), (6, 650, 2900), (3, 300, 4100)):
-        M.mountain(n, x, y)
-    # negli angoli e ai bordi della valle A (i gemelli in quella B)
-    M.mountain(4, 2650, 230)        # in alto (i lati tagliati: una montagna piccola davanti)
-    M.mountain(9, 6450, 380)        # l'angolo in alto a destra
-    M.mountain(7, 4400, 300)
-    M.mountain(6, 200, 600)
+    # [§9.269] la cresta del generatore, meta' sinistra (la gemella fa la
+    # destra): due tratti, dal bordo al valico di sinistra e da li' al
+    # valico centrale; davanti un contrafforte, dietro (verso la valle B)
+    # uno piu' basso. Prima gli sprite montagna_9 (il muro), 6 e 3
+    # (la base va ~420 px oltre i capi della cresta: i valichi restano
+    # larghi ~500 px fra una base e l'altra; l'altezza al massimo)
+    ML = dict(rough=0.55, detail=0.6)
+    M.gen_mountain([(-300, 3200), (50, 3130), (330, 3190), (560, 3150)], 5301, height=480, width=640, **ML)
+    M.gen_mountain([(1880, 3170), (2160, 3100), (2440, 3170), (2660, 3110), (2830, 3150)], 5302, height=480, width=640, **ML)
+    M.gen_mountain([(350, 2700), (620, 2650), (860, 2710)], 5303, height=230, width=380, **ML)
+    M.gen_mountain([(80, 3900), (360, 3870)], 5304, height=200, width=340, **ML)
+    # negli angoli e ai bordi della valle A (le gemelle in quella B)
+    M.gen_mountain([(1900, 130), (2300, 60), (2750, 110), (3150, 70)], 5305, height=330, width=560, **ML)   # in alto
+    M.gen_mountain([(5650, 200), (6100, 120), (6550, 230), (6950, 330)], 5306, height=420, width=700, **ML)  # l'angolo in alto a destra
+    M.gen_mountain([(4300, 200), (4560, 180)], 5307, height=170, width=330, **ML)
+    M.gen_mountain([(-100, 430), (250, 380)], 5308, height=230, width=420, **ML)
     # la base A e le risorse
     M.obj("centro", 1200, 1200)
-    M.obj("miniera_oro", 1900, 850)
+    M.obj("miniera_oro", 1950, 1000)       # ([§9.269] piu' giu': la gemella stava dietro la montagna in basso)
     M.obj("pietr_piccolo", 650, 1800)
     M.obj("miniera_oro", 4300, 1150)       # in fondo alla valle
     M.obj("pietra_grande", 2400, 2450)     # ai piedi della cresta, verso il valico
@@ -1147,16 +1249,12 @@ def bardonis():
     # montagna piccola (non piu' le file di alberi); niente roccia nei valichi
     # ne' sulle risorse
     PASSES = [C, (1220, 3450), (5780, 3550)]
-    avoid = [(x, y, 240) for x, y in PASSES]
-    for name, x, y, _ in M.full()[0]:
-        if not name.startswith("montagna_"):
-            dx, dy = M.off.get(name, (0, 0))
-            avoid.append((x + dx, y + dy, SOLID_R.get(name, 60) + 80))
-    M.cover_mountains(avoid=avoid)
-    M.rock = M.mountains()
+    # ([§9.269] le montagne del generatore non hanno lati tagliati: niente
+    # montagne piccole ne' alberi finti a coprirli; la roccia la conosce
+    # gen_rock)
     # i ruscelli ai margini, dalla montagna al bordo (si stringono alla sorgente)
     M.edge_river(M.meander([(7060, 2500), (6850, 2000), (6700, 1500), (6520, 950)], amp=45, wl=650, jag=8), 70, 30)
-    M.edge_river(M.meander([(-60, 2300), (120, 2650), (330, 2900)], amp=35, wl=550, jag=8), 60, 28)
+    M.edge_river(M.meander([(-60, 2300), (100, 2500), (220, 2660)], amp=35, wl=550, jag=8), 60, 28)  # (§9.269: fino al contrafforte, non sopra)
     # [§9.128, richiesta dell'autore] le strade girano attorno alle montagne
     # (road_auto) e sono di piu'; dove una corre su un'altra parte l'incrocio
     M.road_auto((1500, 1550), C, "strada1", None)               # la via Francigena (il gemello va all'altra base)
@@ -1169,7 +1267,7 @@ def bardonis():
     M.road_auto((4150, 1350), (6200, 1700), width=70)           # verso il ruscello
     M.road_auto((3500, 10), (3300, 1300), width=70)             # dal bordo in alto
     keep = lambda x, y: not M.near_lines(x, y, 120) and math.hypot(x - 1200, y - 1200) > 560 \
-        and not M.on_rock(x, y, 60, M.rock)  # noqa: E731
+        and not M.on_rock(x, y, 60, [])  # noqa: E731
     M.forest(400, 450, 300, 260, keep=keep)
     M.forest(2700, 1150, 420, 220, keep=keep)
     M.forest(3900, 2600, 380, 260, keep=keep)
@@ -1180,7 +1278,6 @@ def bardonis():
                               ("fiori_prato", 3, 120, 100), ("fiori_papaveri", 2, 120, 100), ("fiori_gialli_erba", 3, 120, 100),
                               ("erba_1", 16, 60, 80), ("fiorame1", 10, 60, 80)):
         M.scatter(name, n, (150, 150, 6850, 6850), r, lines=lines)
-    M.cover_cuts()
     return M
 
 
@@ -1260,6 +1357,37 @@ def check(name):
         if not any(abs(sum(p[0] for p in o["pts"]) / 4 - (W - c[0])) <= 1 and abs(sum(p[1] for p in o["pts"]) / 4 - (H - c[1])) <= 1
                    for o in sc.get("bridges", [])):
             errs.append("ponte in (%g, %g) senza gemello" % c)
+    # [§9.269] le montagne del generatore: ognuna con la sua gemella (la
+    # stessa voce con mirrored) e, sulla loro roccia (base e disegno, dal
+    # codice del gioco), niente oggetti (il centro della maschera; non i
+    # fiori e l'erba) e niente strade o fiumi (la base: come l'editor, che
+    # li fa girare attorno)
+    mts = sc.get("mountains", [])
+    if mts:
+        key = lambda m: json.dumps({k: v for k, v in m.items() if k != "mirrored"}, sort_keys=True)  # noqa: E731
+        a = sorted(key(m) for m in mts if not m.get("mirrored"))
+        b = sorted(key(m) for m in mts if m.get("mirrored"))
+        if a != b or any(m.get("sym") != "diagonal" for m in mts):
+            errs.append("montagne: non tutte con la gemella diagonale")
+        shapes = HalfMap.gen_shapes(W, H, mts)
+        nx, ny, occ = HalfMap.rock_raster(W, H, shapes)
+        G = HalfMap.GROCK
+        on = lambda x, y: 0 <= int(x // G) < nx and 0 <= int(y // G) < ny and occ[int(y // G) * nx + int(x // G)] == 1  # noqa: E731
+        for o, x, y in pts:
+            if o not in DECOR_OBJ and on(x, y):
+                errs.append("%s (%g, %g) sulla roccia di una montagna" % (o, x, y))
+        bx, by, bocc = HalfMap.rock_raster(W, H, [{"base": s["base"], "faces": []} for s in shapes])
+        for kind in ("rivers", "roads"):
+            for r in sc.get(kind, []):
+                P = r["pts"]
+                for (x0, y0), (x1, y1) in zip(P, P[1:]):
+                    n = max(1, int(math.hypot(x1 - x0, y1 - y0) // 20))
+                    hit = next(((x0 + (x1 - x0) * t / n, y0 + (y1 - y0) * t / n) for t in range(n + 1)
+                                if 0 <= int((x0 + (x1 - x0) * t / n) // G) < bx and 0 <= int((y0 + (y1 - y0) * t / n) // G) < by
+                                and bocc[int((y0 + (y1 - y0) * t / n) // G) * bx + int((x0 + (x1 - x0) * t / n) // G)]), None)
+                    if hit:
+                        errs.append("%s: passa sulla base di una montagna in (%d, %d)" % (kind, hit[0], hit[1]))
+                        break
     return errs
 
 
