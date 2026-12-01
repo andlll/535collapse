@@ -16531,3 +16531,47 @@ Valuta come tradurre il titolo nelle altre lingue".
   y 6500 (piove anche li'); saves.mjs (ripristino identico); soak.mjs:
   3000 passi in 14,5 s (prima 9,1: le 104 nuvole ~0,65 ms a passo, la
   pioggia quasi niente); soak su lvl06 invariato; test di unita'.
+
+### 9.263 Editor: gli slider senza passi; i fiumi piu' larghi
+
+Richiesta dell'autore (1 dicembre 2026, stessa PR di §9.258, 0.2620):
+"riusciamo a rendere i valori vettoriali (larghezze pennelli e strumenti
+vari, altezze...) a slider regolabile completamente fluido invece che "a
+scatto fisso"? Sul fiume: aumentiamo la larghezza massima possibile del
+30-40%".
+
+- *Gli slider* (§9.237) andavano a passi: ogni valore era l'indice di una
+  tabella (BRUSH_WIDTHS, LINE_WIDTHS, MOUNTAIN_STEPS, PEAK_STEPS, i valori di
+  FOG_SETTINGS) e la guida aveva un pallino per passo. Ora ogni slider ha un
+  minimo, un massimo e un arrotondamento (editor.js sliderValue, sliderPos,
+  roundTo), e lo stato tiene i valori veri (px, percentuali), non gli
+  indici; la guida e' continua (via i pallini). I limiti sono quelli di
+  prima (il primo e l'ultimo passo):
+  - pennello e gomma: larghezza da 200 a 1600 px, al px (Maiusc+rotella: il
+    15% a scatto); densita' del bosco da 1 a 6 coi decimali (la distanza fra
+    gli alberi fra quelle di BRUSH_SPACING, brushSpacing);
+  - polilinea: larghezza e larghezza finale al px, da 40 al massimo del
+    tipo; la larghezza finale a meno di 8 px dalla larghezza si aggancia a
+    "Uguale" (senza passi era quasi impossibile centrarla);
+  - montagna: altezza (80-480 px) e larghezza (160-1000) al px, asperita' e
+    dettaglio al centesimo; la cima sola da 0,3 a 2 al centesimo, con
+    l'aggancio al 100% a meno di 0,03 (com'era); "+"/"-" da tastiera sulla
+    cima: 0,1;
+  - nebbia: densita' e velocita' al centesimo, ampiezza, durata e "ogni
+    quanto" all'unita', quante nuvole intero; gli arcieri dentro restano
+    interi (sono posti). La convalida delle mappe (mapfile.js fogOk) accetta
+    qualunque valore dentro i limiti (prima solo quelli della lista: una
+    mappa con valori nuovi sarebbe stata rifiutata); larghezze e parametri
+    delle montagne accettavano gia' qualunque valore nei limiti.
+- *I fiumi* fino a 600 px (LINE_MAX.river; prima 440: +36%); strade e
+  sentieri restano fino a 440. Il fiume largo 600 si disegna come gli
+  altri; i ponti modulari ci mettono i moduli che servono (editorbridge.mjs).
+- Prove: test di unita' (§9.263: il valore sotto il puntatore e la
+  manopola, i capi, un valore fra i passi di prima, la densita' coi
+  decimali; la nebbia con valori fra quelli della lista accettata, fuori dai
+  limiti o con le nuvole non intere rifiutata); editor.mjs (il pennello
+  trascinato da 200 a 1600 e un clic a ~1000; il fiume a ~213, fra i passi
+  di prima), editorbridge.mjs (il fiume in fondo alla guida: 600, i ponti
+  piu' lunghi; poi ~60), mountains.mjs (la cima riportata al 100% dallo
+  slider), edgarrison, edbridgemove, edinsert, meadows, skcustom, edstyles:
+  passano. Foto del riquadro della polilinea col fiume a 600 px.

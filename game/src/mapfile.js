@@ -98,6 +98,11 @@ export const FOG_DEFAULTS = {
   sk_nebbia: { density: 0.5, speed: 0.5, life: 100, count: 5, every: 40 },
 };
 // le impostazioni di una voce di nebbia, con quelle di partenza
+// [§9.263] un valore di un'impostazione della nebbia: dentro i limiti dei
+// valori di FOG_SETTINGS (gli slider dell'editor non hanno piu' passi);
+// quante nuvole, un numero intero
+export const fogOk = (S, k, v) => !!S[k] && typeof v === "number" && Number.isFinite(v) && v >= Math.min(...S[k]) && v <= Math.max(...S[k])
+  && (k !== "count" || Number.isInteger(v));
 export const fogOf = (e) => ({ ...FOG_DEFAULTS[e.object], ...(e.fog || {}) });
 // solo quelle diverse da quelle di partenza (null: nessuna)
 export function fogDiff(object, f) {
@@ -189,7 +194,7 @@ export function validateMap(data, allowed, objects) {
     }
     if (e.fog !== undefined) { // §9.206: le impostazioni della nebbia
       const S = FOG_SETTINGS[e.object];
-      if (!S || !e.fog || typeof e.fog !== "object" || !Object.entries(e.fog).every(([k, v]) => S[k] && S[k].includes(v))) { bad("nebbia " + e.object); continue; }
+      if (!S || !e.fog || typeof e.fog !== "object" || !Object.entries(e.fog).every(([k, v]) => fogOk(S, k, v))) { bad("nebbia " + e.object); continue; }
       const f = fogDiff(e.object, e.fog);
       if (f) i.fog = f;
     }

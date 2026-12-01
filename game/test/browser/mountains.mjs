@@ -161,7 +161,8 @@ check("+: la cima piu' alta", pk1.peaks && pk1.peaks[1] > 1 && pk1.peaks[0] === 
 const footOf = (g, top) => g.feet.reduce((b, f) => (Math.abs(f[0] - top.x) < Math.abs(b[0] - top.x) ? f : b));
 check("il piede della cima non si muove", Math.abs(footOf(pk1, pk1.top)[1] - (pk0.top.y + pk0.top.h)) < 2, JSON.stringify([footOf(pk1, pk1.top), pk0.top]));
 const ML2 = await E(() => window.__editor.mountainLayout());
-await page.mouse.click(...slAt(ML2.height, 13, 7)); await settle(300); // (PEAK_STEPS: 1,15 -> 1)
+// ([§9.263] senza passi: il punto del 100% della guida (da 0,3 a 2), dove lo slider si aggancia)
+await page.mouse.click(ML2.height.track[0] + ((ML2.height.track[1] - ML2.height.track[0]) * (1 - 0.3)) / 1.7, ML2.height.track[2]); await settle(300);
 check("- di \"Altezza cima\": torna com'era", (await E(() => window.__editor.scene.map.mountains[0].peaks)) === undefined);
 await page.keyboard.press("Escape"); await settle();
 check("Esc: di nuovo tutta la montagna", (await E(() => { const m = window.__editor.ed.msel; return !!m && (m.peak === undefined || m.peak === null); })));
