@@ -1666,6 +1666,7 @@ export const TEXTS = {
   "Copy (Ctrl+C)": { it: "Copia (Ctrl+C)", es: "Copiar (Ctrl+C)", pt: "Copiar (Ctrl+C)", de: "Kopieren (Strg+C)", fr: "Copier (Ctrl+C)" },
   "Paste (Ctrl+V)": { it: "Incolla (Ctrl+V)", es: "Pegar (Ctrl+V)", pt: "Colar (Ctrl+V)", de: "Einfügen (Strg+V)", fr: "Coller (Ctrl+V)" },
   "Bridges": { it: "Ponti", es: "Puentes", pt: "Pontes", de: "Brücken", fr: "Ponts" }, // §9.198
+  "Special": { it: "Speciali", es: "Especiales", pt: "Especiais", de: "Spezial", fr: "Spéciaux" }, // §9.271
   // [§9.198] la password della mappa
   "Password": { it: "Password", es: "Contraseña", pt: "Senha", de: "Passwort", fr: "Mot de passe" },
   "Set (leave empty to keep it)": { it: "Impostata (vuota: resta quella)", es: "Puesta (vacía: se mantiene)", pt: "Definida (vazia: fica a mesma)", de: "Gesetzt (leer: bleibt)", fr: "Définie (vide : on la garde)" },

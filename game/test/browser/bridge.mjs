@@ -1,5 +1,5 @@
 // Prova nel browser del fiume e del ponte del livello 4 (§9.40), nella
-// mappa mappe/lvl04.tmx, con quattro civili e tre guerrieri messi dalla prova
+// mappa mappe/lvl04.dvmap, con quattro civili e tre guerrieri messi dalla prova
 // sulla riva sud (§9.52):
 //   chiuso   = col ponte rotto un guerriero mandato sulla riva nord non ci
 //              arriva (il varco e' chiuso, il fiume e' solido)

@@ -20,9 +20,8 @@ Metodo e convenzioni da [andlll/n_redux](https://github.com/andlll/n_redux)
 | `tools/` | sì | la pipeline (Python 3 + Pillow) |
 | `game/` | sì | il motore: `index.html`, `src/` (moduli JS), `package.json` (esbuild), PWA (`manifest.webmanifest`, `sw.js`, `icons/` da `tools/09_icons.py`) |
 | `game/assets/`, `game/dist/` | no | atlas, maschere, scene (tools 05–07) e bundle JS: si rigenerano |
-| `build/535-tiled-kit/` | no | il kit per disegnare le mappe in Tiled (tools 11), e il suo zip |
-| `mappe/` | sì | le mappe dei livelli nuovi disegnate in Tiled (`lvl03.tmx`, ...) o con l'editor del gioco (`lvl08.dvmap`, §9.259) |
-| `scenari/` | sì | le stesse mappe convertite per il gioco (tools 12, tools 24); la CI controlla che corrispondano |
+| `mappe/` | sì | le mappe del gioco, tutte fatte o aperte con l'editor del gioco (file `.dvmap`, §9.259, §9.271): i livelli 2-8 e le cinque schermaglie (`sk_*`) |
+| `scenari/` | sì | le stesse mappe convertite per il gioco (tools 24); la CI controlla che corrispondano |
 | `nuovi/` | sì | sprite e oggetti nuovi dell'autore (il monastero): `nuovi.json`, `sprites/` |
 
 ## Rigenerare
@@ -54,14 +53,12 @@ solo se cambiano testo, font o misura. Le origini degli sprite del
 lavoratore nemico (`nuovi/sprites/omino_blu/`, §9.49) e scala e posizione
 degli sprite danneggiati dell'autore (§9.85) si ricalcolano con
 `python3 tools/14_allinea.py` (richiede numpy) se cambiano le immagini. Le texture dei
-fiumi, delle strade e dei ponti disegnati come linee in Tiled (`nuovi/fiumi/`, §9.97:
+fiumi, delle strade e dei ponti disegnati come linee (`nuovi/fiumi/`, §9.97:
 acqua, sassolini, grana di carta) si rifanno con `python3 tools/15_fiumi.py` (dopo
 `tools/01`) solo se cambiano i dipinti da cui vengono. La texture delle montagne del generatore
 (`nuovi/montagne/roccia.png`, §9.213, dalla pietra di montagna9) si rifa' con `python3 tools/20_montagne.py`
 (dopo `tools/01`); la sabbia del pennello (`nuovi/sfondi/sabbia.png`, §9.219: il prato ricolorato) con `python3 tools/22_sabbia.py` (dopo `tools/01`); la prova di stile delle montagne (fogli PNG accanto ai disegni dell'autore) con
-`node tools/21_prova_montagne.mjs`; la prova nel browser dello strumento montagna dell'editor con `node game/test/browser/mountains.mjs` (senza server: i file li serve Playwright). Le mappe della schermaglia
-(`mappe/sk_*.tmx`, simmetriche, §9.118) le scrive `python3 tools/16_schermaglia.py`
-(poi `tools/12` come per gli altri livelli; `--check` ne controlla la simmetria). I livelli fatti con l'editor del gioco (il livello 8, §9.259) sono in `mappe/` come file `.dvmap` (salvati dall'editor su file): `node tools/24_dvmap.mjs mappe/lvl08.dvmap` li fa diventare `scenari/lvl08.json` con le regole di "Prova mappa" (il blu diventa il nemico, le bandierine solo la vista iniziale), poi `tools/07` come per gli altri. Le montagne del generatore (§9.269) in Tiled: una polilinea della cresta nel livello `montagne` (o di classe `montagna`), con le proprieta' `altezza`, `larghezza`, `asperita`, `dettaglio`, `seme`, `pelle` (roccia, prato, sabbia) e `gemella` (`diagonal`: `tools/12` aggiunge la gemella specchiata); le usano le mappe della schermaglia Urbs e Bardonis (`tools/16`, che per le loro forme chiama `node tools/mountain_geo.mjs`). I ponti dei livelli sono quelli modulari: in Tiled un punto `pontem1`, `pontem2` o `pontem3` (legno, pietra, legno a croci) in mezzo al fiume, che il gioco all'apertura fa diventare rampe e moduli (`game/src/modbridge.js` `expandModItems`, §9.253). La foto di ogni mappa nella schermata della
+`node tools/21_prova_montagne.mjs`; la prova nel browser dello strumento montagna dell'editor con `node game/test/browser/mountains.mjs` (senza server: i file li serve Playwright). Le mappe del gioco (§9.271: niente piu' Tiled) sono in `mappe/` come file `.dvmap`, quelli che l'editor salva su file: si aprono nell'editor ("Apri", "Apri un file"), si modificano e si risalvano sopra; `node tools/24_dvmap.mjs --all` le fa diventare `scenari/<room>.json` (il nome del file e' la room: `lvl02`..`lvl08`, `sk_padus`...) con le regole di "Prova mappa" (il blu diventa il nemico, le bandierine solo la vista iniziale; nelle schermaglie la bandierina e' anche il centro della sua parte, nei livelli i municipi sono centri), poi `tools/07`. Gli oggetti dei livelli (monastero, il fiume grande col ponte da riparare, rovine, casse...) sono nella scheda "Speciali" dell'editor; i gruppi della regia (`group`) e i percorsi (`paths`) restano nella mappa. I ponti dei livelli sono quelli modulari (rampe e moduli, §9.253). La foto di ogni mappa nella schermata della
 schermaglia (`nuovi/sprites/sk_*_cartolina.png`, §9.121) la fa `node tools/17_cartoline.mjs` col gioco
 in esecuzione (e poi `tools/05`). Le foto delle macchie a particelle nella scheda "Natura" dell'editor
 (`nuovi/sprites/ed_natura_*.png`, §9.203) le fa `node tools/19_natura.mjs` allo stesso modo (poi `tools/05`). Gli effetti sonori (`nuovi/audio/`: i file d'origine, i tagli
@@ -106,21 +103,6 @@ senza un server TURN alcune reti non si collegano); i due giochi si
 scambiano solo i comandi (lockstep) e confrontano ogni 5 secondi
 un'impronta della partita. In partita Invio apre la chat con l'altro
 giocatore.
-
-## Mappe in Tiled
-
-I livelli nuovi si disegnano in [Tiled](https://www.mapeditor.org) con gli
-sprite del gioco (STUDIO.md §9). Il kit (tileset per categoria, mappa
-vuota, le room `match`, `lvl01` e `lvl02` gia' convertite, istruzioni in
-`LEGGIMI.md`) si genera dagli zip, dopo `tools/01`, `02` e `07`, o si
-scarica dalla CI (artefatto `535-tiled-kit` di ogni run):
-
-```bash
-python3 tools/11_tiled_kit.py                    # -> build/535-tiled-kit/ e build/535-tiled-kit.zip
-python3 tools/11_tiled_kit.py --nuova lvl03 4000x6000   # in piu' una mappa vuota di quella misura
-python3 tools/12_tiled_import.py mappa.tmx --anteprima  # -> scenari/mappa.json, build/anteprime/mappa.png
-python3 tools/12_tiled_import.py --check         # collaudo: room -> Tiled -> stesse istanze
-```
 
 ## Provare
 

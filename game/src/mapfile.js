@@ -1,5 +1,5 @@
 // Le mappe come dati (STUDIO.md §9.180, §9.181): lo scenario "535-scenario"
-// (§9.3, quello che scrive tools/12_tiled_import.py e che sta in scenari/)
+// (§9.3, quello che sta in scenari/: [§9.271] da mappe/*.dvmap con tools/24)
 // e la room del motore (game/assets/rooms/<room>.json, tools/07_scene.py).
 //
 // L'editor di mappe lavora sugli scenari: apre le mappe del gioco (room) e le
@@ -185,6 +185,8 @@ export function newMap({ name = "", width = 6000, height = 6000, background = MA
 // copia pulita, con le informazioni che mancano ai valori di partenza) o
 // { errors }.
 const LIMITS = { instances: 20000, features: 300, points: 4000, margin: 4000 };
+// [§9.271] i nomi dei gruppi e dei percorsi della regia (e delle loro impostazioni)
+const GROUP_RE = /^[a-z][a-z0-9_]{0,23}$/;
 export function validateMap(data, allowed, objects) {
   const errors = [], bad = (m) => { if (errors.length < 20) errors.push(m); };
   const num = (v) => typeof v === "number" && Number.isFinite(v);
@@ -220,6 +222,10 @@ export function validateMap(data, allowed, objects) {
     if (e.hall !== undefined) { // §9.203: un municipio, non una partenza
       if (e.object !== START || e.hall !== true) { bad("municipio " + e.object); continue; }
       i.hall = true;
+    }
+    if (e.group !== undefined) { // §9.271: il gruppo della regia dei livelli (monastero, citta', macchine)
+      if (typeof e.group !== "string" || !GROUP_RE.test(e.group)) { bad("gruppo di " + e.object); continue; }
+      i.group = e.group;
     }
     if (e.sprite !== undefined) {
       // le varianti del gioco, o lo sprite dell'oggetto (quello della tile di
@@ -264,6 +270,13 @@ export function validateMap(data, allowed, objects) {
                 (f) => pts(f.pts) && width(f, "width") && width(f, "widthEnd") && [1, 2].includes(f.kind ?? 1) && unit(f, "density", 5)),
     rivers: list("rivers", ["width", "widthEnd"], (f) => pts(f.pts) && width(f, "width") && width(f, "widthEnd")),
     bridges: list("bridges", [], (f) => pts(f.pts)),
+    // [§9.271] i percorsi della regia dei livelli (§9.101: la colonna del
+    // livello 6, pattuglie e banchi di nebbia del livello 7): nome, giro
+    // chiuso, numeri della regia
+    paths: list("paths", ["name", "loop", "props"], (f) => pts(f.pts) && typeof f.name === "string" && GROUP_RE.test(f.name)
+                && (f.loop === undefined || typeof f.loop === "boolean")
+                && (f.props === undefined || (f.props && typeof f.props === "object" && !Array.isArray(f.props) && Object.keys(f.props).length <= 8
+                    && Object.entries(f.props).every(([k, v]) => GROUP_RE.test(k) && num(v))))),
     patches: list("patches", ["bg", "feather", "alpha"], (f) => pts(f.pts) && (f.bg === undefined || PATCH_BACKGROUNDS.includes(f.bg))
                   && unit(f, "feather", 400) && unit(f, "alpha", 1)),
     // [§9.214] le montagne del generatore: ogni voce controllata
@@ -362,16 +375,18 @@ export function playInstances(map) {
   // nella room: room.starts, la vista iniziale di ogni parte
   const starts = {};
   for (const e of map.instances) if (isStart(e) && e.side && !starts[e.side]) starts[e.side] = [e.x, e.y];
-  const own = map.instances.filter((e) => !isStart(e)).map((e) => {
-    const out = e.side === "blue" && !isStart(e) && BLUE_OF[e.object] ? { ...e, object: BLUE_OF[e.object] } : { ...e };
-    if (e.hall) out.group = HALL;
-    if (e.side === "blue" && blueHome(e.sprite)) out.sprite = blueHome(e.sprite);
-    return out;
-  });
-  const instances = own.some((e) => e.object === "manager") ? own
-    : [{ object: "manager", x: 100, y: 100, scale_x: 1, scale_y: 1, rotation: 0 }, ...own];
+  const own = map.instances.filter((e) => !isStart(e)).map(playEntry);
+  const instances = own.some((e) => e.object === "manager") ? own : [MANAGER_AT, ...own];
   return { instances, starts };
 }
+// una voce della mappa nella partita (non una partenza)
+export function playEntry(e) {
+  const out = e.side === "blue" && !isStart(e) && BLUE_OF[e.object] ? { ...e, object: BLUE_OF[e.object] } : { ...e };
+  if (e.hall) out.group = HALL;
+  if (e.side === "blue" && blueHome(e.sprite)) out.sprite = blueHome(e.sprite);
+  return out;
+}
+export const MANAGER_AT = Object.freeze({ object: "manager", x: 100, y: 100, scale_x: 1, scale_y: 1, rotation: 0 });
 export function testRoom(map) {
   const { instances, starts } = playInstances(map);
   const room = scenarioToRoom({ ...map, instances });

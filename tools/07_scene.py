@@ -143,8 +143,9 @@ def main():
                     and (info[i["object"]]["sprite"] or info[i["object"]].get("choices")))
         print("%-6s %4d istanze, %4d disegnate dallo sprite, %3d oggetti diversi"
               % (room, len(r["instances"]), drawn, len(used)))
-    # [§9.10] gli scenari disegnati in Tiled (scenari/<nome>.json, da
-    # tools/12_tiled_import.py) nello stesso formato delle room
+    # [§9.10] gli scenari (scenari/<nome>.json: [§9.271] dalle mappe
+    # dell'editor, mappe/<nome>.dvmap, con tools/24_dvmap.mjs; prima da
+    # Tiled) nello stesso formato delle room
     for p in sorted(glob.glob(os.path.join(REPO_DIR, "scenari", "*.json"))):
         sc = json.load(open(p, encoding="utf-8"))
         unknown = sorted({i["object"] for i in sc["instances"]} - set(info))
@@ -160,7 +161,7 @@ def main():
                                   "htiled": True, "vtiled": True, "hspeed": 0, "vspeed": 0, "stretch": False}]
                  if sc["background"] else [],
                  "objects": sorted({i["object"] for i in sc["instances"]}),
-                 # [§9.11] ottavo campo: il gruppo della mappa (livello "gruppo <nome>" in Tiled)
+                 # [§9.11] ottavo campo: il gruppo della mappa (della regia: monastero, citta', macchine)
                  # ([§9.259] le mappe dell'editor, versione 2: anche lo stile e le
                  # impostazioni, come mapfile.js scenarioToRoom)
                  "instances": [editor_instance(i) if sc.get("version") == 2 else

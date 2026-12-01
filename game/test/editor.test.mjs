@@ -27,15 +27,17 @@ import { setLanguage } from "../src/i18n.js";
 import { TEXTS } from "../src/texts.js";
 import { expandModItems, MOD_ITEMS } from "../src/modbridge.js"; // §9.253
 
-test("§9.180 la mappa vuota e' uno scenario come quelli di tools/12", () => {
+test("§9.180 la mappa vuota e' uno scenario come quelli del gioco", () => {
   const m = newMap();
   const sc = JSON.parse(readFileSync(new URL("../../scenari/sk_padus.json", import.meta.url), "utf8"));
   assert.equal(m.format, MAP_FORMAT);
   assert.equal(m.format, sc.format);
   // ([§9.232] le mappe nuove sono della versione 2: la partenza e' solo la
-  // vista; gli scenari del gioco restano della 1, partenza e centro insieme)
+  // vista; [§9.271] anche gli scenari del gioco, ora da mappe/*.dvmap con
+  // tools/24: nelle schermaglie la partenza torna il centro della sua parte)
   assert.equal(m.version, 2);
-  assert.equal(sc.version, 1);
+  assert.equal(sc.version, 2);
+  assert.equal(sc.instances.filter((e) => e.object === "centro").length, 2);
   for (const k of ["name", "width", "height", "background", "colour", "view", "instances"]) assert.ok(k in m, k);
   assert.deepEqual(Object.keys(m.view), Object.keys(sc.view));
   assert.equal(m.width, 6000);

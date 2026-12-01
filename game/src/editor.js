@@ -12,7 +12,7 @@
 // - in basso un riquadro con lo strumento scelto (le sue opzioni).
 //
 // La mappa dell'editor e' uno scenario ("535-scenario", §9.3): lo stesso
-// formato che scrive tools/12_tiled_import.py e che il gioco carica
+// formato degli scenari del gioco (scenari/, da tools/24) e che il gioco carica
 // (tools/07_scene.py), cosi' una mappa fatta qui e una fatta in Tiled sono
 // la stessa cosa.
 //

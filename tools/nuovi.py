@@ -1,7 +1,7 @@
 """Sprite e oggetti nuovi dell'autore (nuovi/nuovi.json, nuovi/sprites/),
 fatti dopo il progetto GameMaker: non passano da gmx/ e data/ (che si
 rigenerano dagli zip). STUDIO.md §9.10. Li leggono 05_atlas (sprite e
-fette), 06_masks (maschere), 07_scene (oggetti) e 11_tiled_kit (tileset).
+fette), 06_masks (maschere), 07_scene (oggetti) (e, fino a §9.271, il kit di Tiled).
 
 Per ogni sprite:
   origin    [x, y], "centro" (centro dell'immagine) o "maschera" (baricentro

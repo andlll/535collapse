@@ -16819,3 +16819,68 @@ nell'editor".
   `.dvmap`, tools/24, §9.259); il kit di Tiled e tools/11-12-16 restano per
   le mappe gia' fatte (e il loro collaudo nella CI), ma non si estendono
   piu' (gli stili nuovi, per esempio, non ci arrivano).
+
+### 9.271 Tutte le mappe in .dvmap, via Tiled; la scheda "Speciali"
+
+Richieste dell'autore (1 dicembre 2026, stessa PR di §9.270, 0.2621):
+"allora riconverti tutto in dvmap e togliamoci tiled dalle scatole", e
+durante il lavoro: "gli oggetti speciali delle campagne mettiamoli
+nell'editor in una scheda "speciali" a parte (monastero, ponte in
+costruzione,...)".
+
+- *Le mappe.* I livelli 2-7 e le cinque schermaglie erano .tmx di Tiled
+  (tools/12 -> scenari/, versione 1); ora sono `mappe/<room>.dvmap` come il
+  livello 8 (§9.259): mappe dell'editor (versione 2), che si aprono, si
+  modificano e si risalvano con l'editor, e `node tools/24_dvmap.mjs --all`
+  rifa' scenari/ (la CI: `--all --check`). La conversione, una volta sola
+  dagli scenari di prima: unita' ed edifici del nemico sono del blu (il
+  nome del giocatore, BLUE_OF al contrario), quelli del giocatore del
+  rosso; nei livelli ogni centro e' un municipio (rosso o blu: il centro
+  nemico), nelle schermaglie le due partenze sono bandierina e municipio
+  nello stesso punto (come quando l'editor apre un modello); i ponti
+  modulari (ponte_m1...) i loro pezzi (come all'apertura, expandModItems);
+  gli sprite di Tiled no (il gioco non li usava, le room della versione 1
+  non li portano: gli alberi restano a caso); gruppi e percorsi si'.
+- *tools/24, due regole in piu'* perche' il gioco resti com'e': nei livelli
+  i municipi sono centri e basta (niente gruppo "hall", solo il loro gruppo
+  della regia: il centro della citta' del livello 3); nelle schermaglie
+  (sk_*) la bandierina e' anche il centro della sua parte (un "centro" al
+  suo posto, anche il blu, e il municipio nello stesso punto non c'e'):
+  skirmishPrepare trova i suoi due centri e l'opzione "partenza" continua a
+  scegliere quale e' del giocatore; la vista e' quella della mappa. Il
+  livello 8 viene uguale a prima. mapfile.js `playEntry` (una voce della
+  mappa nella partita) e `MANAGER_AT`, usati da playInstances e da tools/24.
+- *L'editor tiene tutto.* La convalida (mapfile.js validateMap) ora tiene
+  `group` sulle voci (il gruppo della regia: monastero, citta', macchine) e
+  i percorsi della regia `paths` (nome, giro chiuso, i numeri di `props`:
+  la colonna del livello 6, pattuglie e banchi di nebbia del livello 7),
+  controllati (nomi /^[a-z][a-z0-9_]{0,23}$/, numeri). Prima li perdeva.
+- *La scheda "Speciali"* (ultima della tavolozza; Speciali, Especiales,
+  Especiais, Spezial, Spéciaux): i quattro pezzi del monastero, il fiume
+  grande col ponte da riparare del livello 4 (fiume_grande: nascendo crea
+  il cantiere del ponte, §9.40), le rovine degli edifici (centro, casa,
+  casa diroccata, magazzino, mulino), le casse, la statua da difendere, il
+  palo, l'insegna, il campo a maggese, i cartelli dei ruoli e il
+  suggerimento della legna del livello 2. Le strade, i sentieri e i fiumi
+  dipinti dei livelli (strada_*, traccia*, fiume_3/4/22/23) restano nelle
+  mappe che li hanno ma non si inseriscono (come le montagne dipinte,
+  §9.222: strade e fiumi nuovi li fa la polilinea).
+- *Via Tiled:* tools 11 (il kit), 12 (l'import), 16 (le schermaglie
+  simmetriche scritte come .tmx), tiledkit.py, tools/tiled (l'estensione
+  dell'anteprima, e rivers.js roadOutline che usava solo lei),
+  mountain_geo.mjs (lo usava tools/16), i .tmx, `mappe/immagine.png` (lo
+  screenshot di Tiled del livello 5), il test dell'estensione, il passo
+  della CI e l'artefatto del kit, la parte del README. La simmetria delle
+  schermaglie non la controlla piu' tools/16 --check: le mappe si toccano
+  con l'editor, che ha la simmetria negli strumenti (§9.184).
+- *Il gioco non cambia.* Le room di tools/07 di prima e di dopo, lette come
+  le legge il gioco (ponti modulari espansi, -0 = 0), sono uguali per tutte
+  e dodici le mappe; le impronte di determinism.mjs (sk_padus, 3000 passi)
+  sono le stesse; soak.mjs su lvl03, lvl04, lvl07, sk_rivo senza errori.
+- Prove: test di unita' (dvmap.test.mjs: le dodici mappe, nessun .tmx, si
+  aprono intere e riconvalidate restano uguali, una partenza per parte col
+  suo centro nelle schermaglie, la scheda Speciali, gruppi e percorsi
+  strani rifiutati); nell'editor i livelli 3, 4 e 7 aperti interi (gruppi,
+  24 percorsi; foto) e la scheda Speciali; le prove dell'editor nel
+  browser (editor, edinsert, edstyles, skcustom, editorbridge,
+  edbridgemove, edgarrison, mountains, meadows) passano.
