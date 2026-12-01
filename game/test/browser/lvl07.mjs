@@ -4,7 +4,7 @@
 //               di nebbia della mappa; le pattuglie coi percorsi della mappa;
 //               la guardia delle macchine e i cinque cavalieri delle stalle;
 //               i lavoratori; niente economia nemica; giorno; le macchine
-//               tenute da parte; solo la torre in basso a sinistra tira
+//               tenute da parte; nessuna torre, fortezza o centro tira (§9.267)
 //   pattuglie   dopo 10 s i tre picchieri della cima sono in cammino verso il
 //               granaio, lungo il loro giro
 //   lavoratore  l'arciere accanto a un lavoratore del granaio: il lavoratore
@@ -54,14 +54,14 @@ Object.assign(res, await page.evaluate(() => {
   const G = window.__game, w = G.world, g = G.g, T = window.__t, out = {};
   G.advance(5);
   const a = T.a(), by = (k) => [...w.all("enemy_unit")].filter((e) => e.l7 === k);
-  const shooters = [...w.all("enemy_torre"), ...w.all("enemy_castello")].filter((t) => !t.watch);
+  const shooters = [...w.all("enemy_torre"), ...w.all("enemy_castello"), ...w.all("enemy_centro")].filter((t) => !t.watch); // (§9.267: anche i centri)
   out.partenza = { archer: [Math.round(a.x), Math.round(a.y)], hunter: a.hunter, stealth: g.stealth, banchi: w.number("nebbia_banco"),
                    pattuglie: by("p").length, guardia: by("g").length, cavalieri: by("k").length, lavoratori: w.number("enemy_omino"),
                    eco: w.exists("enemy_eco"), night: g.night, tenute: (g.heldGroups.macchine || []).length, macchine: T.machines().length,
                    tirano: shooters.map((t) => [t.object, Math.round(t.x), Math.round(t.y)]) };
   out.partenza.ok = a.x > 4500 && a.y < 800 && a.hunter === 1 && g.stealth === 1 && out.partenza.banchi >= 16 && out.partenza.pattuglie >= 12
     && out.partenza.guardia === 1 && out.partenza.cavalieri === 5 && out.partenza.lavoratori >= 10 && !out.partenza.eco && g.night === 0
-    && out.partenza.tenute === 4 && out.partenza.macchine === 0 && shooters.length === 1 && shooters[0].x < 2400 && shooters[0].y > 5800;
+    && out.partenza.tenute === 4 && out.partenza.macchine === 0 && shooters.length === 0; // [§9.267] nessuno tira all'arciere (prima la torre in basso a sinistra)
   // le pattuglie: i picchieri della cima in cammino
   a.life = a.slife = 1e6; // (la prova: l'arciere non muore)
   T.tp(4300, 300); // fuori dalla loro strada

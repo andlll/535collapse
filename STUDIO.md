@@ -16633,3 +16633,39 @@ Richiesta dell'autore (1 dicembre 2026, stessa PR di §9.258, 0.2620), dopo
 - Prove: test di unita' (dentro com'e'; oltre il bordo: dal bordo; vicino a
   un angolo: dalla curva; fuori o tutto nell'angolo: niente); foto della
   minimappa del livello 8; minimap.mjs passa.
+
+### 9.267 Livello 7: la scheda col vetro, nessuno tira all'arciere, la ricarica del tiro furtivo
+
+Richiesta dell'autore (1 dicembre 2026, stessa PR di §9.258, 0.2620): "la
+schermata con le istruzioni deve avere fondo frosted glass in accordo al
+resto dell'interfaccia, non bianca com'e' ora. il centro nemico, cosi' come
+le torri, non deve tirare contro l'arciere. Il tiro furtivo dell'arciere ora
+e' velocissimo, deve tirare subito ma poi deve avere un timeout di ricarica
+di un secondo - un secondo e mezzo". (E, a margine: montagne e fiumi
+"legacy" dei livelli li sostituira' lui coi nuovi procedurali, piu' avanti.)
+
+- *La scheda della nebbia* (stealth.js fogCard, §9.257) era bianca piena
+  (perche' sotto non trasparissero gli obiettivi): ora il vetro dei dialoghi
+  (alpha 0,69: il mondo sotto sfocato e pieno, poi la brina; gli obiettivi
+  sotto non traspaiono); senza il vetro (opzioni grafiche) bianca piena come
+  prima.
+- *Nessuno tira all'arciere:* il centro nemico tirava le sue frecce
+  (enemybuild.js, le frecce del centro) senza guardare `watch`, il segno di
+  vedetta che il livello 7 mette a torri e fortezze: ora lo guarda, e il
+  livello 7 lo mette anche ai centri. E nessuna torre tira piu' (LV7.
+  shootingTower null): prima quella in basso a sinistra si' (scelta
+  dell'autore di §9.178, "l'unica che lo vede"); la frase di ora dice che
+  il centro, come le torri, non deve tirare. Si rimette con le coordinate
+  [2218, 5979]. Il messaggero corre comunque a torri e fortezze a dare
+  l'allarme.
+- *La ricarica del tiro furtivo:* la freccia parte subito (11 passi, come
+  §9.257), poi la ricarica (ST.stealthReload 70 passi): la freccia dopo
+  arriva dopo ~1,35 s (81 passi; prima 24, 0,4 s). La ricarica conta anche
+  fermandosi e ripartendo (ranged.js, alarm 2: reloadUntil), e solo per il
+  furtivo: col tiro rapido si tira subito. La riga del tiro furtivo nella
+  scheda lo dice ("poi circa un secondo per ricaricare"), nelle sei lingue.
+- Prove: hunter.mjs (§9.267: la prima freccia 13 passi dopo l'ordine, la
+  seconda 81 dopo la prima), lvl07.mjs (nessuna torre, fortezza o centro
+  tira), stealth.mjs (passava a meta': la ricarica del furtivo ritardava il
+  tiro rapido della scena dopo, con lo stesso arciere; ora solo il
+  furtivo), test di unita'; foto della scheda in italiano.
