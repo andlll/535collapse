@@ -17212,3 +17212,19 @@ Richiesta dell'autore (2 dicembre 2026, stessa PR di §9.270, 0.2621):
   Turni di giri interi vicini a 5 minuti, come le altre scalette; la
   sequenza del brano 3 riprende da dove era (§9.278).
 - Prove: test di unita' (le scalette).
+
+### 9.282 Il menu principale: il brano 3 da 7'39"
+
+Richiesta dell'autore (2 dicembre 2026, stessa PR di §9.270, 0.2621):
+"menu: facciamo iniziare il loop 3 a 7.39 (il basso inizia a rientrare)".
+
+- Nel menu la sequenza del brano 3 non parte dal piano solo: entra al
+  punto in cui suona il soundscape da solo e rientrano i bassi (7'39"
+  dell'anteprima, 459 s: l'inizio della combinazione S+B), poi prosegue
+  e gira come negli altri posti. music.js `seq3At(k)` (il secondo in cui
+  comincia la combinazione k) e `seqOffset` nella scaletta del menu, che
+  audio.js passa alla musica (info.offset). Il punto si calcola dalla
+  sequenza: se cambiano le durate, resta "quando rientrano i bassi".
+- Prove: test di unita' (459 s; all'inizio il soundscape solo, un giro
+  dopo soundscape e bassi); nel browser, dopo 20 s nel menu, il soundscape
+  al pieno, il piano spento, i bassi che salgono.

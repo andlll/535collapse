@@ -217,7 +217,7 @@ export class SoundBank {
       }
       this.brano = { key: seg.key, name: seg.brano, t0: this.musicT0 + seg.start, full: seg.full, played: seg.played || 0 };
     }
-    const B = this.brano, info = { brano: B.name, elapsed: now - B.t0, full: B.full, played: B.played || 0 };
+    const B = this.brano, info = { brano: B.name, elapsed: now - B.t0, full: B.full, played: B.played || 0, offset: plan.seqOffset || 0 }; // (§9.282: offset)
     const lv = typeof levels === "function" ? levels(info) : levels;
     const parts = plan.brani[B.name] ? plan.brani[B.name].parts : Object.keys(lv);
     for (const name of parts) {

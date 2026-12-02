@@ -88,6 +88,9 @@ export const SEQ3 = [
   { mix: { S: 1, B: 1, P: 1 }, ramp: 1, hold: 3 },  // e il piano
 ];
 export const SEQ3_PARTS = { P: "musica3_2", B: "musica3_1", S: "musica3_3" };
+// [§9.282] il secondo della sequenza in cui comincia la combinazione k (la
+// sua rampa), al primo ciclo
+export const seq3At = (k) => SEQ3_INTRO.hold * 34 + SEQ3.slice(0, k).reduce((n, s) => n + s.ramp + s.hold, 0) * 34;
 const SEQ3_LOOP = 34; // s: un giro del brano 3
 const smooth01 = (u) => { const t = Math.max(0, Math.min(1, u)); return t * t * (3 - 2 * t); };
 // i volumi delle tre parti al secondo t del brano (t: tutto il tempo
@@ -128,7 +131,10 @@ export function musicPlan(room, only = null) {
   // il 7 era gia' col solo brano 2)
   if (room === "lvl05") return { segs: ["loop2", "loop3", "loop1"].map((b) => [b, turn(b)]), full: true, brani: BRANI, tau: PART_TAU };
   if (room === "lvl06") return alt("loop3", "loop1");
-  if (room === "menu") return one("loop3");
+  // ([§9.282, richiesta dell'autore: "facciamo iniziare il loop 3 a 7.39 (il
+  // basso inizia a rientrare)"] il menu entra nella sequenza dal soundscape
+  // da solo, quando rientrano i bassi: seqOffset, i secondi gia' "suonati")
+  if (room === "menu") return { ...one("loop3"), seqOffset: seq3At(SEQ3.findIndex((s) => s.mix.S && s.mix.B && !s.mix.P)) };
   // ([§9.277] le schermaglie: i tre brani a turno)
   if (typeof room === "string" && room.startsWith("sk_")) return { segs: ["loop1", "loop2", "loop3"].map((b) => [b, turn(b)]), full: false, brani: BRANI, tau: PART_TAU };
   return one("loop1");
@@ -199,7 +205,7 @@ export function musicLevels(m, g, info = null, w = null) {
   };
   // [§9.277] il brano 3: [§9.278] la sequenza delle combinazioni (SEQ3), dal
   // tempo che ha suonato in tutto (i turni prima, played, e questo)
-  if (info && info.brano === "loop3") Object.assign(out, seq3Levels((info.played || 0) + info.elapsed));
+  if (info && info.brano === "loop3") Object.assign(out, seq3Levels((info.offset || 0) + (info.played || 0) + info.elapsed)); // (§9.282: offset)
   if (info && info.brano === "loop2") {
     const d = drums(m, w, info);
     Object.assign(out, {

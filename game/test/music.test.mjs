@@ -167,6 +167,13 @@ test("§9.278-§9.279 la sequenza delle combinazioni del brano 3", async () => {
   assert.equal(musicPlan("lvl05").full, true);
   assert.deepEqual(musicPlan("lvl06").segs, [["loop3", 306], ["loop1", 294]]);
   assert.deepEqual(musicPlan("menu").segs, [["loop3", Infinity]]);
+  // [§9.282] il menu entra nella sequenza a 7'39": il soundscape da solo, rientrano i bassi
+  const { musicLevels: ML } = await import("../src/music.js");
+  assert.equal(musicPlan("menu").seqOffset, 459);
+  const m0 = ML({ al: { get: () => -1 }, dayLen: 4000 }, { night: 0, pop: 0 }, { brano: "loop3", elapsed: 0, offset: 459 }, null);
+  assert.deepEqual([m0.musica3_1, m0.musica3_2, m0.musica3_3], [0, 0, 1]);
+  const m1 = seq3Levels(459 + 34 + 1);
+  assert.ok(m1.musica3_1 > 0.99 && m1.musica3_3 > 0.99 && m1.musica3_2 < 0.01);
   assert.deepEqual(musicPlan("lvl07").segs, [["loop2", Infinity]]);
   assert.deepEqual(musicPlan("lvl08").segs, [["loop1", 294], ["loop2", 320], ["loop3", 306]]); // §9.281
 });
