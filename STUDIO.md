@@ -17201,3 +17201,14 @@ principale: usiamo la traccia 3."
 - Prove: test di unita' (le scalette); nel browser il menu e il livello 6
   partono col brano 3 (il piano solo), il 5 col 2 al pieno, il 7 col 2;
   pausevol.mjs (il volume della musica nel menu di pausa).
+
+### 9.281 Le scalette dei livelli 2, 8 e 9
+
+Richiesta dell'autore (2 dicembre 2026, stessa PR di §9.270, 0.2621):
+"livello 8: 1 > 2> 3, livello 2: 1 > 2, livello 9: 3 > 1 > 2".
+
+- music.js musicPlan: il livello 8 brani 1, 2, 3 (prima solo l'1); il 2
+  brani 1 e 2 (prima solo l'1); il 9 brani 3, 1, 2 (prima solo il 3, §9.277).
+  Turni di giri interi vicini a 5 minuti, come le altre scalette; la
+  sequenza del brano 3 riprende da dove era (§9.278).
+- Prove: test di unita' (le scalette).

@@ -33,7 +33,7 @@ import { planAt } from "../src/audio.js";
 test("§9.161 la scaletta: lvl01 solo il brano 2, schermaglie a turno dal brano 1, lvl03 e lvl05 dal 2", () => {
   assert.deepEqual(musicPlan("lvl01").segs, [["loop2", Infinity]]);
   assert.deepEqual(musicPlan("match").segs, [["loop1", Infinity]]);
-  assert.deepEqual(musicPlan("lvl02").segs, [["loop1", Infinity]]);
+  assert.deepEqual(musicPlan("lvl02").segs, [["loop1", 294], ["loop2", 320]]); // (§9.281: era il solo brano 1)
   // turni di giri interi, il piu' vicino possibile a 5 minuti
   // ([§9.277] i tre brani a turno)
   assert.deepEqual(musicPlan("sk_padus").segs, [["loop1", 294], ["loop2", 320], ["loop3", 306]]);
@@ -61,10 +61,10 @@ test("§9.277 il brano 3", async () => {
   const { musicLevels } = await import("../src/music.js");
   const { readFileSync } = await import("node:fs");
   assert.deepEqual(BRANI.loop3, { parts: ["musica3_1", "musica3_2", "musica3_3"], cycle: 34 });
-  assert.deepEqual(musicPlan("lvl09").segs, [["loop3", Infinity]]);
+  assert.deepEqual(musicPlan("lvl09").segs, [["loop3", 306], ["loop1", 294], ["loop2", 320]]); // §9.281
   assert.deepEqual(musicPlan("lvl02", "loop3").segs, [["loop3", Infinity]]);
   assert.deepEqual(musicPlan("sk_urbs", "loop2").segs, [["loop2", Infinity]]);
-  assert.deepEqual(musicPlan("lvl02", "nessuno").segs, [["loop1", Infinity]]);
+  assert.deepEqual(musicPlan("match", "nessuno").segs, [["loop1", Infinity]]);
   const m = { al: { get: () => -1 }, dayLen: 4000 };
   // ([§9.278] la sequenza: all'inizio il piano da solo)
   const L = musicLevels(m, { night: 0, pop: 0 }, { brano: "loop3", elapsed: 3 }, null);
@@ -168,4 +168,5 @@ test("§9.278-§9.279 la sequenza delle combinazioni del brano 3", async () => {
   assert.deepEqual(musicPlan("lvl06").segs, [["loop3", 306], ["loop1", 294]]);
   assert.deepEqual(musicPlan("menu").segs, [["loop3", Infinity]]);
   assert.deepEqual(musicPlan("lvl07").segs, [["loop2", Infinity]]);
+  assert.deepEqual(musicPlan("lvl08").segs, [["loop1", 294], ["loop2", 320], ["loop3", 306]]); // §9.281
 });

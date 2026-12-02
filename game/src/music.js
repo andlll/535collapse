@@ -116,7 +116,11 @@ export function musicPlan(room, only = null) {
   // [§9.277] per ascoltare un brano solo, in qualunque room: ?musica=loop3
   if (only && BRANI[only]) return one(only);
   if (room === "lvl01" || room === "lvl07") return one("loop2"); // §9.178: il 7 come l'1
-  if (room === "lvl09") return one("loop3"); // §9.277: il livello nuovo col brano nuovo
+  // ([§9.281, richiesta dell'autore] il 9: 3, 1, 2; l'8: 1, 2, 3; il 2: 1, 2)
+  const seq = (...bs) => ({ segs: bs.map((b) => [b, turn(b)]), full: false, brani: BRANI, tau: PART_TAU });
+  if (room === "lvl09") return seq("loop3", "loop1", "loop2"); // (§9.277: era il solo brano 3)
+  if (room === "lvl08") return seq("loop1", "loop2", "loop3");
+  if (room === "lvl02") return alt("loop1", "loop2");
   if (room === "lvl04") return alt("loop3", "loop2"); // §9.278: il brano 3 per primo, poi a turno con quello del livello 1
   if (room === "lvl03") return alt("loop2", "loop1");
   // ([§9.280, richiesta dell'autore] il 5: il brano 3 come secondo, prima
