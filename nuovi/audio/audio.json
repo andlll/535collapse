@@ -530,8 +530,8 @@
       "musica": true,
       "volume_originale": true,
       "kbit": 256,
-      "gain": 0.32,
-      "nota": "il brano 3, parte 2 (4,000 s, WAV 16 bit, 32 kHz): gira da sola ogni 4 s, partita con le altre (34 s: 8 giri e mezzo). Volume medio -20,5 dB, picco -5,9; al giro nessun salto. [§9.277] gain 0,32 come le altre due parti; per ora al pieno."
+      "gain": 0.23,
+      "nota": "il brano 3, parte 2 (4,000 s, WAV 16 bit, 32 kHz): gira da sola ogni 4 s, partita con le altre (34 s: 8 giri e mezzo). Volume medio -20,5 dB, picco -5,9; al giro nessun salto. [§9.277] gain 0,32 come le altre due parti; [§9.279, richiesta dell'autore: \"il piano e' troppo forte, riducilo di un po'\"] 0,23 (-3 dB rispetto alle altre due). I volumi: la sequenza di game/src/music.js (SEQ3)."
     },
     "musica3_3": {
       "da": "loop3_3.wav",

@@ -17160,3 +17160,27 @@ insieme una sequenza [...] in modo fluido e senza "strattoni"".
   una parte, nessun salto oltre l'1% in un decimo di secondo su due cicli,
   il ritorno all'inizio, played; la scaletta del livello 4; planAt);
   nel browser il livello 4 e il 9 partono col brano 3, il piano solo.
+
+### 9.279 Il brano 3: il piano piu' basso, il piano da solo solo all'inizio
+
+Richiesta dell'autore (2 dicembre 2026, stessa PR di §9.270, 0.2621):
+"volumi: il piano e' troppo forte, riducilo di un po', nel loop da 15min la
+parte solo piano dura troppo, dovrebbe durare al max 30 secondi,
+altrimenti la gente [...] toglie la musica senza neanche ascoltarla
+perche' pensa sia solo quello. il resto del loop mi sembra vada bene, ci
+saranno anche gli effetti sonori in game per cui l'effetto complessivo
+dovrebbe essere buono".
+
+- *Il piano* (musica3_2): gain 0,23, era 0,32 (-3 dB rispetto ai bassi e
+  al soundscape).
+- *Il piano da solo:* solo l'inizio del brano (SEQ3_INTRO, mezzo giro, 17
+  s), poi i bassi entrano in un giro (erano due) e si sentono gia' (sopra
+  -20 dB) a 23,7 s. Il ciclo non ci ripassa: prima, dopo B+P, i bassi
+  uscivano per il piano solo e rientravano; ora dopo S+B+P esce il
+  soundscape e si torna a P+B, la stessa combinazione che seguiva. Il
+  resto come in §9.278: P+B (2 giri) -> P+B+S (3) -> P+S (2) -> S (2) ->
+  S+B (2) -> S+B+P (3) -> di nuovo P+B; il ciclo e' di 20 giri, 11'20"
+  (prima 15'18"), piu' i 17 s dell'inizio una volta sola.
+- Prove: test di unita' (il piano da solo al piu' 30 s su tre cicli, il
+  ritorno a P+B, nessun salto, ogni passo una parte sola, il gain);
+  l'anteprima del ciclo rifatta coi volumi nuovi e mandata all'autore.

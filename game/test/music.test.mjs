@@ -73,7 +73,7 @@ test("§9.277 il brano 3", async () => {
   for (const [k, ms] of [["musica3_1", 34000], ["musica3_2", 4000], ["musica3_3", 34000]]) {
     assert.ok(A[k].musica && A[k].volume_originale && A[k].loop.incrocio_ms === 0, k);
     assert.deepEqual(A[k].tagli, [[0, ms]]);
-    assert.equal(A[k].gain, 0.32);
+    assert.equal(A[k].gain, k === "musica3_2" ? 0.23 : 0.32); // (§9.279: il piano -3 dB)
   }
 });
 
@@ -125,33 +125,38 @@ test("§9.161 il brano 2: piano costante, basso in 10 s, percussioni col combatt
   assert.equal(L3(11 + MUSIC.fullHold).musica2_dr1, 0);
 });
 
-// [§9.278] la sequenza del brano 3: comincia col piano da solo; ogni passo
-// cambia una parte sola; i volumi senza salti (al decimo di secondo); le
-// combinazioni che attraversa; dopo l'ultima si torna alla prima; riprende
-// da dove era (played); il livello 4 col brano 3 per primo, poi il 2
-test("§9.278 la sequenza delle combinazioni del brano 3", async () => {
-  const { SEQ3, SEQ3_PARTS, seq3Levels, musicLevels } = await import("../src/music.js");
+// [§9.278] la sequenza del brano 3: ogni passo cambia una parte sola; i
+// volumi senza salti (al decimo di secondo); le combinazioni che attraversa;
+// riprende da dove era (played); il livello 4 col brano 3 per primo, poi il 2.
+// [§9.279] il piano da solo solo all'inizio, e al piu' 30 s (gli altri sotto
+// il 10%, -20 dB); il ciclo non ci ripassa
+test("§9.278-§9.279 la sequenza delle combinazioni del brano 3", async () => {
+  const { SEQ3, SEQ3_INTRO, SEQ3_PARTS, seq3Levels, musicLevels } = await import("../src/music.js");
   const key = (mix) => ["P", "B", "S"].filter((k) => mix[k]).join("");
-  assert.deepEqual(SEQ3.map((s) => key(s.mix)), ["P", "PB", "PBS", "PS", "S", "BS", "PBS", "PB"]);
+  assert.equal(key(SEQ3_INTRO.mix), "P");
+  assert.deepEqual(SEQ3.map((s) => key(s.mix)), ["PB", "PBS", "PS", "S", "BS", "PBS"]);
   SEQ3.forEach((s, k) => {
-    const prev = SEQ3[(k + SEQ3.length - 1) % SEQ3.length].mix;
+    const prev = k === 0 ? SEQ3[SEQ3.length - 1].mix : SEQ3[k - 1].mix;
     assert.equal(["P", "B", "S"].filter((q) => !!prev[q] !== !!s.mix[q]).length, 1, "passo " + k);
   });
-  const len = SEQ3.reduce((n, s) => n + s.ramp + s.hold, 0) * 34;
-  assert.equal(len, 27 * 34);
+  assert.equal(["P", "B", "S"].filter((q) => !!SEQ3_INTRO.mix[q] !== !!SEQ3[0].mix[q]).length, 1);
+  const len = SEQ3.reduce((n, s) => n + s.ramp + s.hold, 0) * 34, intro = SEQ3_INTRO.hold * 34;
+  assert.equal(len, 20 * 34);
   const at0 = seq3Levels(0);
   assert.deepEqual([at0[SEQ3_PARTS.P], at0[SEQ3_PARTS.B], at0[SEQ3_PARTS.S]], [1, 0, 0]);
-  let prev = seq3Levels(0), worst = 0;
-  for (let t = 0.1; t < 2.2 * len; t += 0.1) {
+  let prev = seq3Levels(0), worst = 0, soloLast = 0;
+  for (let t = 0.1; t < intro + 3 * len; t += 0.1) {
     const v = seq3Levels(t);
     for (const n of Object.values(SEQ3_PARTS)) { worst = Math.max(worst, Math.abs(v[n] - prev[n])); assert.ok(v[n] >= 0 && v[n] <= 1); }
+    if (v[SEQ3_PARTS.P] > 0.5 && v[SEQ3_PARTS.B] < 0.1 && v[SEQ3_PARTS.S] < 0.1) soloLast = t;
     prev = v;
   }
   assert.ok(worst < 0.01, "salto " + worst); // (in 0,1 s al piu' l'1%: la rampa piu' corta e' un giro)
-  // il secondo giro della sequenza: B+P -> P (escono i bassi), poi come il primo
-  const end = seq3Levels(len - 1), back = seq3Levels(len + 2 * 34);
-  assert.ok(end[SEQ3_PARTS.B] > 0.99 && end[SEQ3_PARTS.P] > 0.99 && end[SEQ3_PARTS.S] < 0.01);
-  assert.ok(back[SEQ3_PARTS.B] < 0.01 && back[SEQ3_PARTS.P] > 0.99);
+  assert.ok(soloLast <= 30, "il piano da solo fino a " + soloLast.toFixed(1) + " s");
+  // dopo S+B+P si torna a P+B (esce il soundscape), senza il piano solo
+  const end = seq3Levels(intro + len - 1), back = seq3Levels(intro + len + 34 + 5);
+  assert.ok(end[SEQ3_PARTS.B] > 0.99 && end[SEQ3_PARTS.P] > 0.99 && end[SEQ3_PARTS.S] > 0.99);
+  assert.ok(back[SEQ3_PARTS.B] > 0.99 && back[SEQ3_PARTS.P] > 0.99 && back[SEQ3_PARTS.S] < 0.01);
   // riprende da dove era: il turno dopo con played
   const m = { al: { get: () => -1 }, dayLen: 4000 }, g = { night: 0, pop: 0 };
   const a = musicLevels(m, g, { brano: "loop3", elapsed: 10, played: 306 }, null), b = seq3Levels(316);

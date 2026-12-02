@@ -71,15 +71,21 @@ export const PART_TAU = {
 // -> P: escono i bassi). Al primo giro del brano la prima combinazione
 // parte subito. La sequenza riprende da dove era quando il brano torna nella
 // scaletta (audio.js: info.played).
+// [§9.279, richiesta dell'autore: "la parte solo piano dura troppo, dovrebbe
+// durare al max 30 secondi, altrimenti la gente [...] toglie la musica senza
+// neanche ascoltarla perche' pensa sia solo quello"] il piano da solo e'
+// solo l'inizio (SEQ3_INTRO, mezzo giro: 17 s; i bassi poi entrano in un
+// giro e si sentono gia' a ~24 s); il ciclo non ci ripassa: dopo S+B+P
+// torna a P+B (esce il soundscape), la combinazione che prima veniva dopo
+// il piano solo.
+export const SEQ3_INTRO = { mix: { P: 1 }, hold: 0.5 };
 export const SEQ3 = [
-  { mix: { P: 1 }, ramp: 1, hold: 2 },              // il piano da solo
-  { mix: { P: 1, B: 1 }, ramp: 2, hold: 2 },        // crescono piano piano i bassi
+  { mix: { P: 1, B: 1 }, ramp: 1, hold: 2 },        // crescono i bassi (dopo il ciclo: esce il soundscape)
   { mix: { P: 1, B: 1, S: 1 }, ramp: 1, hold: 3 },  // entra il soundscape
   { mix: { P: 1, S: 1 }, ramp: 1, hold: 2 },        // calano i bassi
   { mix: { S: 1 }, ramp: 1, hold: 2 },              // si spegne il piano
   { mix: { S: 1, B: 1 }, ramp: 1, hold: 2 },        // tornano i bassi
   { mix: { S: 1, B: 1, P: 1 }, ramp: 1, hold: 3 },  // e il piano
-  { mix: { B: 1, P: 1 }, ramp: 1, hold: 2 },        // esce il soundscape
 ];
 export const SEQ3_PARTS = { P: "musica3_2", B: "musica3_1", S: "musica3_3" };
 const SEQ3_LOOP = 34; // s: un giro del brano 3
@@ -87,12 +93,15 @@ const smooth01 = (u) => { const t = Math.max(0, Math.min(1, u)); return t * t * 
 // i volumi delle tre parti al secondo t del brano (t: tutto il tempo
 // suonato, anche nei turni prima)
 export function seq3Levels(t) {
+  const levels = (mix) => Object.fromEntries(Object.entries(SEQ3_PARTS).map(([key, name]) => [name, mix[key] || 0]));
+  const intro = SEQ3_INTRO.hold * SEQ3_LOOP;
+  if (!(t >= intro)) return levels(SEQ3_INTRO.mix);
   const len = SEQ3.reduce((n, s) => n + s.ramp + s.hold, 0) * SEQ3_LOOP;
-  const cyc = Math.floor(Math.max(0, t) / len);
-  let u = Math.max(0, t) - cyc * len, k = 0;
-  while (u >= (SEQ3[k].ramp + SEQ3[k].hold) * SEQ3_LOOP) { u -= (SEQ3[k].ramp + SEQ3[k].hold) * SEQ3_LOOP; k++; }
-  const cur = SEQ3[k].mix, prev = SEQ3[(k + SEQ3.length - 1) % SEQ3.length].mix;
-  const a = cyc === 0 && k === 0 ? 1 : smooth01(u / (SEQ3[k].ramp * SEQ3_LOOP));
+  const cyc = Math.floor((t - intro) / len);
+  let u = t - intro - cyc * len, k = 0;
+  while (k < SEQ3.length - 1 && u >= (SEQ3[k].ramp + SEQ3[k].hold) * SEQ3_LOOP) { u -= (SEQ3[k].ramp + SEQ3[k].hold) * SEQ3_LOOP; k++; }
+  const cur = SEQ3[k].mix, prev = cyc === 0 && k === 0 ? SEQ3_INTRO.mix : SEQ3[(k + SEQ3.length - 1) % SEQ3.length].mix;
+  const a = smooth01(u / (SEQ3[k].ramp * SEQ3_LOOP));
   const out = {};
   for (const [key, name] of Object.entries(SEQ3_PARTS)) out[name] = (prev[key] || 0) + ((cur[key] || 0) - (prev[key] || 0)) * a;
   return out;
