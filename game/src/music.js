@@ -49,11 +49,54 @@ export const BRANI = {
 // con quale costante di tempo (s) una parte segue il suo volume, in salita e
 // in discesa (audio.js); le altre MUSIC_TAU di audio.js
 export const PART_TAU = {
+  // ([§9.278] la sequenza del brano 3 sale e scende da sola, in giri interi:
+  // la parte la segue da vicino; 2 s per entrare dolce all'inizio di un turno)
+  musica3_1: [2, 2],
+  musica3_2: [2, 2],
+  musica3_3: [2, 2],
   musica2_piano: [0.6, 2.5],
   musica2_bass: [0.25, 2.5],   // (insegue la rampa da vicino)
   musica2_dr1: [0.5, 2.5],
   musica2_dr2: [0.5, 2.5],
 };
+
+// [§9.278, richiesta dell'autore: "una sequenza che gioca coi volumi in
+// modo da creare armonicamente piu' combinazioni possibili tra questi tre
+// loop, pero' senza essere contestuali con il gioco [...] in modo fluido e
+// senza strattoni"] Il brano 3 non segue la partita: una sequenza di
+// combinazioni delle sue parti (P il piano, 3-2; B i bassi, 3-1; S il
+// soundscape, 3-3), a giri interi del brano (34 s). Ogni passo cambia una
+// parte sola, che entra o esce dolcemente in `ramp` giri (smoothstep), poi
+// la combinazione resta `hold` giri. Dopo l'ultima si torna alla prima (B+P
+// -> P: escono i bassi). Al primo giro del brano la prima combinazione
+// parte subito. La sequenza riprende da dove era quando il brano torna nella
+// scaletta (audio.js: info.played).
+export const SEQ3 = [
+  { mix: { P: 1 }, ramp: 1, hold: 2 },              // il piano da solo
+  { mix: { P: 1, B: 1 }, ramp: 2, hold: 2 },        // crescono piano piano i bassi
+  { mix: { P: 1, B: 1, S: 1 }, ramp: 1, hold: 3 },  // entra il soundscape
+  { mix: { P: 1, S: 1 }, ramp: 1, hold: 2 },        // calano i bassi
+  { mix: { S: 1 }, ramp: 1, hold: 2 },              // si spegne il piano
+  { mix: { S: 1, B: 1 }, ramp: 1, hold: 2 },        // tornano i bassi
+  { mix: { S: 1, B: 1, P: 1 }, ramp: 1, hold: 3 },  // e il piano
+  { mix: { B: 1, P: 1 }, ramp: 1, hold: 2 },        // esce il soundscape
+];
+export const SEQ3_PARTS = { P: "musica3_2", B: "musica3_1", S: "musica3_3" };
+const SEQ3_LOOP = 34; // s: un giro del brano 3
+const smooth01 = (u) => { const t = Math.max(0, Math.min(1, u)); return t * t * (3 - 2 * t); };
+// i volumi delle tre parti al secondo t del brano (t: tutto il tempo
+// suonato, anche nei turni prima)
+export function seq3Levels(t) {
+  const len = SEQ3.reduce((n, s) => n + s.ramp + s.hold, 0) * SEQ3_LOOP;
+  const cyc = Math.floor(Math.max(0, t) / len);
+  let u = Math.max(0, t) - cyc * len, k = 0;
+  while (u >= (SEQ3[k].ramp + SEQ3[k].hold) * SEQ3_LOOP) { u -= (SEQ3[k].ramp + SEQ3[k].hold) * SEQ3_LOOP; k++; }
+  const cur = SEQ3[k].mix, prev = SEQ3[(k + SEQ3.length - 1) % SEQ3.length].mix;
+  const a = cyc === 0 && k === 0 ? 1 : smooth01(u / (SEQ3[k].ramp * SEQ3_LOOP));
+  const out = {};
+  for (const [key, name] of Object.entries(SEQ3_PARTS)) out[name] = (prev[key] || 0) + ((cur[key] || 0) - (prev[key] || 0)) * a;
+  return out;
+}
 
 const turn = (b) => Math.max(1, Math.round(MUSIC.segment / BRANI[b].cycle)) * BRANI[b].cycle;
 // la scaletta di una room: segs [brano, durata s] a turno (una durata
@@ -65,6 +108,7 @@ export function musicPlan(room, only = null) {
   if (only && BRANI[only]) return one(only);
   if (room === "lvl01" || room === "lvl07") return one("loop2"); // §9.178: il 7 come l'1
   if (room === "lvl09") return one("loop3"); // §9.277: il livello nuovo col brano nuovo
+  if (room === "lvl04") return alt("loop3", "loop2"); // §9.278: il brano 3 per primo, poi a turno con quello del livello 1
   if (room === "lvl03") return alt("loop2", "loop1");
   if (room === "lvl05") return alt("loop2", "loop1", true);
   // ([§9.277] le schermaglie: i tre brani a turno)
@@ -135,9 +179,9 @@ export function musicLevels(m, g, info = null, w = null) {
     musica_field: fieldLevel(m, g),
     musica_drone: Math.min(1, Math.max(0, (g.pop || 0) / MUSIC.droneFull)),
   };
-  // [§9.277] il brano 3: per ora tutte e tre le parti al pieno (i volumi
-  // secondo la partita si decidono con l'autore)
-  if (info && info.brano === "loop3") Object.assign(out, { musica3_1: 1, musica3_2: 1, musica3_3: 1 });
+  // [§9.277] il brano 3: [§9.278] la sequenza delle combinazioni (SEQ3), dal
+  // tempo che ha suonato in tutto (i turni prima, played, e questo)
+  if (info && info.brano === "loop3") Object.assign(out, seq3Levels((info.played || 0) + info.elapsed));
   if (info && info.brano === "loop2") {
     const d = drums(m, w, info);
     Object.assign(out, {

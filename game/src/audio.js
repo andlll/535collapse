@@ -45,11 +45,14 @@ const DEFAULT_PLAN = { segs: [["loop1", Infinity]], full: false, brani: {}, tau:
 // chiave (cambia a ogni turno), full (il primo turno, se la scaletta lo vuole)
 export function planAt(plan, t) {
   const segs = plan.segs;
-  if (segs.length === 1 || !(t >= 0)) return { brano: segs[0][0], start: 0, key: "0", full: !!plan.full };
+  // ([§9.278] played: quanto il brano del turno ha gia' suonato nei giri
+  // della scaletta prima di questo; con un brano solo, tutto da t0)
+  if (segs.length === 1 || !(t >= 0)) return { brano: segs[0][0], start: 0, key: "0", full: !!plan.full, played: 0 };
   const T = segs.reduce((a, [, d]) => a + d, 0), round = Math.floor(t / T);
   let u = t - round * T, k = 0, start = round * T;
   while (k < segs.length - 1 && u >= segs[k][1]) { u -= segs[k][1]; start += segs[k][1]; k++; }
-  return { brano: segs[k][0], start, key: round + ":" + k, full: !!plan.full && round === 0 && k === 0 };
+  return { brano: segs[k][0], start, key: round + ":" + k, full: !!plan.full && round === 0 && k === 0,
+           played: round * segs.filter(([b]) => b === segs[k][0]).reduce((a, [, d]) => a + d, 0) + segs.slice(0, k).filter(([b]) => b === segs[k][0]).reduce((a, [, d]) => a + d, 0) };
 }
 
 export class SoundBank {
@@ -212,9 +215,9 @@ export class SoundBank {
         } catch (e) { /* gia' ferma */ }
         this.layers.delete(name);
       }
-      this.brano = { key: seg.key, name: seg.brano, t0: this.musicT0 + seg.start, full: seg.full };
+      this.brano = { key: seg.key, name: seg.brano, t0: this.musicT0 + seg.start, full: seg.full, played: seg.played || 0 };
     }
-    const B = this.brano, info = { brano: B.name, elapsed: now - B.t0, full: B.full };
+    const B = this.brano, info = { brano: B.name, elapsed: now - B.t0, full: B.full, played: B.played || 0 };
     const lv = typeof levels === "function" ? levels(info) : levels;
     const parts = plan.brani[B.name] ? plan.brani[B.name].parts : Object.keys(lv);
     for (const name of parts) {

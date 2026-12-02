@@ -17121,3 +17121,42 @@ volumi in base alle situazioni".
   ?musica, i volumi, le voci del manifest); nel browser, nel livello 9 e nel
   livello 2 con ?musica=loop3, le tre parti suonano in loop (34, 4 e 34 s
   dopo la decodifica: niente coda dell'MP3) e salgono al loro volume.
+
+### 9.278 Il brano 3: la sequenza delle combinazioni; il livello 4
+
+Richiesta dell'autore (2 dicembre 2026, stessa PR di §9.270, 0.2621):
+"mettiamola anche per il livello 4 come musica di partenza, per poi
+alternarla con quella del livello 1. Per i volumi: facciamo partire solo il
+piano (3-2), poi facciamo crescere piano piano i bassi (traccia 3-1) e
+infine il soundscape (3-3) poi facciamo calare dopo qualche loop 3-1,
+lasciando solo 3-3 e 3-2. Poi spegniamo 3-2 e lasciamo solo 3-3, poi
+aggiungiamo 3-1 e infine 3-2, insomma deve essere una sequenza che gioca
+coi volumi in modo da creare armonicamente piu' combinazioni possibili tra
+questi tre loop, pero' senza essere contestuali con il gioco. Ideiamo
+insieme una sequenza [...] in modo fluido e senza "strattoni"".
+
+- *Il livello 4* (musicPlan): il brano 3 per primo, poi a turno col brano
+  2 (quello del livello 1), turni di giri interi vicini a 5 minuti (306 e
+  320 s). Prima: solo il brano 1.
+- *La sequenza* (music.js SEQ3, la proposta da rivedere con l'autore; P il
+  piano 3-2, B i bassi 3-1, S il soundscape 3-3; in giri del brano, 34 s):
+  P (2) -> P+B (i bassi in 2 giri, poi 2) -> P+B+S (3) -> P+S (2) -> S (2)
+  -> S+B (2) -> S+B+P (3) -> B+P (2) -> di nuovo P (escono i bassi). Ogni
+  passo cambia una parte sola, che entra o esce in un giro intero (i primi
+  bassi in due) con una curva dolce (smoothstep), e i passi cadono
+  all'inizio di un giro. Un ciclo: 27 giri, 15'18". Attraversa sei delle
+  sette combinazioni: manca B da solo (i bassi soli, tutti sotto i 200 Hz,
+  mi sembravano vuoti; si puo' aggiungere come pausa). Non segue la
+  partita. Le tre parti seguono il volume da vicino (PART_TAU 2 s: la
+  rampa e' gia' nella sequenza).
+- *Riprende da dove era:* quando il brano torna nella scaletta (livello 4,
+  schermaglie) la sequenza continua invece di ripartire dal piano solo:
+  audio.js planAt da' anche `played`, quanto il brano ha gia' suonato nei
+  giri prima, e la sequenza va col tempo suonato in tutto.
+- *L'anteprima:* il ciclo intero mixato come lo mixa il gioco (le stesse
+  curve, il gain 0,32), in un MP3 da ascoltare (build/, non versionato;
+  mandato all'autore).
+- Prove: test di unita' (la sequenza: comincia col piano solo, ogni passo
+  una parte, nessun salto oltre l'1% in un decimo di secondo su due cicli,
+  il ritorno all'inizio, played; la scaletta del livello 4; planAt);
+  nel browser il livello 4 e il 9 partono col brano 3, il piano solo.
