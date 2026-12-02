@@ -17061,3 +17061,27 @@ usare, va piazzata dove ti allego nello screenshot".
   si rimpicciolisce solo se non ci sta.
 - Prove: foto del menu a 2000 x 967 (il 9 dove la croce), 1920 x 1080 e
   1280 x 720 (tutta la mappa accanto all'elenco); test di unita'.
+
+### 9.276 Editor: i mini slider delle particelle del bouquet
+
+Richiesta dell'autore (2 dicembre 2026, stessa PR di §9.270, 0.2621):
+"nell'editor mettiamo anche dei mini slider fluido al posto dei tasti + e -
+per gli elementi del pennello bouquet" (in §9.237 i "-" e "+" erano rimasti
+solo li').
+
+- Nel riquadro delle particelle dell'erba ogni ciuffo ha il suo mini
+  slider (guida di 70 px, il valore a destra), al posto dei "-" e "+": lo
+  stesso degli altri slider dell'editor (sliders, slGroup: clic o
+  trascinamento sulla guida, anche fuori dal riquadro fino al rilascio),
+  da 0 a 12 particelle ogni 100 x 100 px, al decimo. Il nome della
+  particella col puntatore sul ciuffo resta.
+- Le densita' sono valori, non piu' gli indici dei passi (ed.brush.mix: di
+  partenza MEADOW_DEFAULT, 2, 2, 1). La convalida delle chiazze
+  (meadows.js cleanMeadow) accetta ogni numero da 0 a MEADOW_MAX (12; era:
+  solo i passi 0, 0,5, 1, 2, 3, 4, 6, 8, 12): le mappe di prima restano
+  buone.
+- Prove: meadows.mjs (trascinando i papaveri arrivano a 6,2, fra un passo e
+  l'altro di prima; un clic sulla guida a un terzo: 4; la chiazza nasce con
+  quelle densita'; le altre prove come prima); editor.mjs, mountains.mjs,
+  edgarrison.mjs (gli slider degli altri strumenti); test di unita'
+  (cleanMeadow: 5,3 si', 12,1, -1, "2", NaN no). Foto del riquadro.
