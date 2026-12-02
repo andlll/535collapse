@@ -162,4 +162,10 @@ test("§9.278-§9.279 la sequenza delle combinazioni del brano 3", async () => {
   const a = musicLevels(m, g, { brano: "loop3", elapsed: 10, played: 306 }, null), b = seq3Levels(316);
   assert.equal(a.musica3_1, b.musica3_1);
   assert.deepEqual(musicPlan("lvl04").segs, [["loop3", 306], ["loop2", 320]]);
+  // [§9.280] il 5 col brano 3 come secondo, il 6 per primo, il menu col 3, il 7 col 2
+  assert.deepEqual(musicPlan("lvl05").segs, [["loop2", 320], ["loop3", 306], ["loop1", 294]]);
+  assert.equal(musicPlan("lvl05").full, true);
+  assert.deepEqual(musicPlan("lvl06").segs, [["loop3", 306], ["loop1", 294]]);
+  assert.deepEqual(musicPlan("menu").segs, [["loop3", Infinity]]);
+  assert.deepEqual(musicPlan("lvl07").segs, [["loop2", Infinity]]);
 });

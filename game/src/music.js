@@ -119,7 +119,12 @@ export function musicPlan(room, only = null) {
   if (room === "lvl09") return one("loop3"); // §9.277: il livello nuovo col brano nuovo
   if (room === "lvl04") return alt("loop3", "loop2"); // §9.278: il brano 3 per primo, poi a turno con quello del livello 1
   if (room === "lvl03") return alt("loop2", "loop1");
-  if (room === "lvl05") return alt("loop2", "loop1", true);
+  // ([§9.280, richiesta dell'autore] il 5: il brano 3 come secondo, prima
+  // dell'1; il 6: il brano 3 per primo, poi l'1; il menu principale: il 3;
+  // il 7 era gia' col solo brano 2)
+  if (room === "lvl05") return { segs: ["loop2", "loop3", "loop1"].map((b) => [b, turn(b)]), full: true, brani: BRANI, tau: PART_TAU };
+  if (room === "lvl06") return alt("loop3", "loop1");
+  if (room === "menu") return one("loop3");
   // ([§9.277] le schermaglie: i tre brani a turno)
   if (typeof room === "string" && room.startsWith("sk_")) return { segs: ["loop1", "loop2", "loop3"].map((b) => [b, turn(b)]), full: false, brani: BRANI, tau: PART_TAU };
   return one("loop1");

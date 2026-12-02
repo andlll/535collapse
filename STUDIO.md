@@ -17184,3 +17184,20 @@ dovrebbe essere buono".
 - Prove: test di unita' (il piano da solo al piu' 30 s su tre cicli, il
   ritorno a P+B, nessun salto, ogni passo una parte sola, il gain);
   l'anteprima del ciclo rifatta coi volumi nuovi e mandata all'autore.
+
+### 9.280 Il brano 3 nei livelli 5 e 6 e nel menu principale
+
+Richiesta dell'autore (2 dicembre 2026, stessa PR di §9.270, 0.2621): "la
+traccia 3: facciamola partire anche nel livello 5 come seconda traccia, e
+nel livello 6 come prima traccia. Livello 7: usiamo la traccia 2. Menu
+principale: usiamo la traccia 3."
+
+- Le scalette (music.js musicPlan): il livello 5 brano 2 (al pieno, come
+  prima: la battaglia e' in corso), poi il 3, poi l'1 (prima: 2 e 1); il
+  livello 6 il brano 3, poi l'1 (prima: solo l'1); il menu principale il
+  brano 3 (prima nel menu niente musica: app.js musicRoom ora vale per tutte
+  le room; parte al primo clic, come gli altri suoni). Il livello 7 era gia'
+  col solo brano 2 (§9.178): com'era.
+- Prove: test di unita' (le scalette); nel browser il menu e il livello 6
+  partono col brano 3 (il piano solo), il 5 col 2 al pieno, il 7 col 2;
+  pausevol.mjs (il volume della musica nel menu di pausa).

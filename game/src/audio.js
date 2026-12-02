@@ -68,7 +68,7 @@ export class SoundBank {
     this.layers = new Map();   // [§9.143] nome -> { src, g, target }: le parti della musica che suonano
     this.musicEnabled = true;  // settings.music (menu di pausa)
     this.musicVolume = 1;      // [§9.207] il volume della musica (musicBus), dal cursore del menu di pausa
-    this.musicRoom = true;     // la musica in questa room (app.js: non nel menu principale, per ora)
+    this.musicRoom = true;     // la musica in questa room (app.js; [§9.280] anche nel menu principale)
     this.musicBus = null;
     this.musicT0 = null;       // l'istante (AudioContext) in cui e' partita la musica
     // [§9.161] la scaletta dei brani della room (music.js musicPlan; app.js) e
