@@ -25,6 +25,12 @@ export const MEADOW_LABEL = { dark: "Dark grass", mid: "Green grass", light: "Dr
 // le densita' (particelle ogni 100 x 100 px): i passi dei "-" e "+"; quelle
 // di partenza come burst_erba1 (2,3 / 2,1 / 1,1)
 export const MEADOW_STEPS = [0, 0.5, 1, 2, 3, 4, 6, 8, 12];
+// [§9.276, richiesta dell'autore: "nell'editor mettiamo anche dei mini
+// slider fluido al posto dei tasti + e - per gli elementi del pennello
+// bouquet"] le densita' senza passi: da 0 a MEADOW_MAX (l'ultimo dei passi
+// di prima), al decimo nello slider; le mappe di prima (sui passi) restano
+// buone
+export const MEADOW_MAX = MEADOW_STEPS[MEADOW_STEPS.length - 1];
 export const MEADOW_DEFAULT = { dark: 2, mid: 2, light: 1, blades: 0, wheat: 0, poppy: 0, yellow: 0, leaves: 0, pink: 0, clover: 0 };
 // al piu' PER_PATCH particelle in una chiazza (le densita' si riducono in
 // proporzione) e PER_MAP in tutta la mappa (oltre, la pennellata si
@@ -142,7 +148,7 @@ export function cleanMeadow(f, inPt) {
   if (!f.mix || typeof f.mix !== "object") return null;
   const mix = {};
   for (const [k, v] of Object.entries(f.mix)) {
-    if (!MEADOW_KEYS.includes(k) || !MEADOW_STEPS.includes(v)) return null;
+    if (!MEADOW_KEYS.includes(k) || typeof v !== "number" || !Number.isFinite(v) || v < 0 || v > MEADOW_MAX) return null; // §9.276: senza passi
     if (v) mix[k] = v;
   }
   const c = { pts: f.pts.map((p) => [p[0], p[1]]), mix };

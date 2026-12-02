@@ -75,8 +75,17 @@ await page.mouse.click((tab.x1 + tab.x2) / 2, (tab.y1 + tab.y2) / 2); await sett
 check("la scheda Erba", (await E(() => window.__editor.ed.brush.kind)) === "grass");
 const ML = await E(() => window.__editor.meadowLayout());
 const poppy = ML.groups.find((g) => g.key === "poppy");
-for (let k = 0; k < 4; k++) { await page.mouse.move(poppy.plus[0], poppy.plus[1]); await settle(60); await page.mouse.click(poppy.plus[0], poppy.plus[1]); await settle(); }
-check("piu' papaveri", (await E(() => window.__editor.ed.brush.mix.poppy)) === 4);
+// ([§9.276] il mini slider: un clic sulla guida a un terzo, 4 papaveri;
+// trascinando, i valori fra un passo e l'altro di prima)
+const [px0, px1, pcy] = poppy.track, at = (v) => px0 + ((px1 - px0) * v) / 12;
+await page.mouse.move(at(2.7), pcy); await page.mouse.down(); await settle(60);
+for (const v of [3.5, 5, 6.2]) { await page.mouse.move(at(v), pcy); await settle(60); }
+const dragged = await E(() => window.__editor.ed.brush.mix.poppy);
+await page.mouse.up(); await settle();
+check("i papaveri trascinando: fluido, al decimo", dragged > 5.5 && dragged < 7 && Math.round(dragged * 10) === dragged * 10 && ![6, 8].includes(dragged), String(dragged));
+await page.mouse.click(at(4), pcy); await settle();
+const poppyV = await E(() => window.__editor.ed.brush.mix.poppy);
+check("piu' papaveri (un clic sulla guida)", Math.abs(poppyV - 4) <= 0.2, String(poppyV));
 // [§9.218] le icone: i ciuffi ondeggiano (due foto del riquadro diverse), il nome col puntatore sopra
 await page.mouse.move((poppy.tip[0] + poppy.tip[2]) / 2, (poppy.tip[1] + poppy.tip[3]) / 2); await settle(200);
 check("il nome della particella col puntatore sopra", (await E(() => window.__editor.ed.mixTip)) === "poppy");
@@ -98,7 +107,7 @@ const made = await E(() => {
   const wet = parts.filter((q) => Math.abs(q.y - 1100) < 30 && q.x > 950 && q.x < 1550).length;
   return { n: m.length, mix: m[0] && m[0].mix, parts: parts.length, wet };
 });
-check("la chiazza con le sue particelle", made.n === 1 && made.mix.poppy === 3 && made.mix.dark === 2 && made.parts > 200, JSON.stringify(made));
+check("la chiazza con le sue particelle", made.n === 1 && made.mix.poppy === poppyV && made.mix.dark === 2 && made.parts > 200, JSON.stringify(made));
 check("niente erba sull'acqua", made.wet === 0, String(made.wet));
 await page.screenshot({ path: join(SHOTS, "erba_1.png") });
 // il destro cancella, Ctrl+Z la rimette
@@ -134,7 +143,7 @@ check("Ctrl+Z: la macchia di nuovo intera", cut.back === cut.before, JSON.string
 await E(() => { const s = window.__editor.scene; s.addFeatures("rivers", [{ pts: [[2000, 3000], [4000, 3000]], width: 150 }]); });
 
 // [§9.223] le particelle dai disegni di "Natura": foglie, fiori rosa, foglioline
-await E(() => { const b = window.__editor.ed.brush; b.kind = "grass"; for (const k of Object.keys(b.mix)) b.mix[k] = 0; b.mix.leaves = 3; b.mix.pink = 3; b.mix.clover = 7; window.__editor.view.centre(1500, 2600); });
+await E(() => { const b = window.__editor.ed.brush; b.kind = "grass"; for (const k of Object.keys(b.mix)) b.mix[k] = 0; b.mix.leaves = 2; b.mix.pink = 2; b.mix.clover = 8; window.__editor.view.centre(1500, 2600); }); // (§9.276: le densita', non i passi)
 await settle(200);
 const [lx, ly] = await toScreen([1200, 2350]);
 await page.mouse.move(lx, ly); await page.mouse.down();

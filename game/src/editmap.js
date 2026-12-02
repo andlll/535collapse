@@ -25,7 +25,7 @@ import { dcos, dsin, dhypot, datan2 } from "./dmath.js";
 import { makeColourRgb } from "./colours.js";
 import { spriteBounds } from "./sprites.js";
 import { bankClouds, BANK } from "./stealth.js"; // §9.205
-import { START, SIDED, SIDES, otherSide, UNITS, BUILDINGS, BLUE_OF, WALLS, isStart, HOME_STYLES, blueHome, fogOf, FOG_DEFAULTS } from "./mapfile.js";
+import { START, SIDED, SIDES, otherSide, UNITS, BUILDINGS, BLUE_OF, WALLS, isStart, HOME_STYLES, blueHome, fogOf, FOG_DEFAULTS, RES_STYLES } from "./mapfile.js";
 
 // Gli oggetti che si inseriscono, per categoria (le schede della tavolozza):
 // quelli delle mappe della schermaglia (scenari/sk_*.json) e i loro simili.
@@ -43,6 +43,24 @@ export const HOUSES = range("ocr_", ["01", "02", "03", "04", "05", "11", "12", "
                                      "31", "32", "33", "34", "35", "41", "42", "43", "44", "45"]);
 // [§9.205] la nebbia in "Natura" (fogLook, sotto)
 export const FOG_OBJECTS = ["sk_nebbia", "nebbia_banco"];
+// [§9.271] gli oggetti speciali dei livelli (la scheda "Speciali")
+export const SPECIAL_OBJECTS = ["monastero_corpo", "monastero_muro", "monastero_casetta", "monastero_piazza", "fiume_grande",
+                                "ccruin", "casruin", "casaruin", "magruin", "barnruin", "o_box1", "o_box2", "o_statua1_real",
+                                "palo_1", "aquila_01", "campo_fond", "aggr_assign", "def_assign", "hint_legna",
+                                "dialogo_1_0"]; // ([§9.272] il primo dialogo del livello 1)
+// [§9.271] le strade, i sentieri e i fiumi dipinti dei livelli 2-7 (gli
+// sprite dell'originale): come le montagne dipinte (§9.222) restano nelle
+// mappe che li hanno, ma le strade e i fiumi nuovi li fa la polilinea
+export const PAINTED_LINES = ["strada_2", "strada_5", "strada_6", "strada_7", "strada_8", "traccia01", "traccia02", "traccia03", "traccia04",
+                              "fiume_1", "fiume_2", "fiume_21", "fiume_3", "fiume_4", "fiume_22", "fiume_23"]; // §9.272: anche quelli del tutorial
+// [§9.272] del tutorial e del livello 1, restano nelle mappe ma non si
+// inseriscono: l'animazione del fiume dell'originale, che il gioco non usa
+// piu' (§9.36), l'albero invisibile delle prove dell'autore, la striscia
+// d'erba del livello 1 che il porting non disegna; ([§9.273, richiesta
+// dell'autore] e gli oggetti della regia del tutorial, che si usano solo
+// li', nascosti agli utenti dell'editor: il primo suggerimento, il
+// controllo della nebbia, la bandierina rossa)
+export const HIDDEN_OBJECTS = ["fiume_animazione", "albero_debug", "lvl1_surface_generato", "hint_iniziale", "fog_controller", "flag_r"];
 export const CATALOG = [
   // [§9.196, richiesta dell'autore] la scheda "Regia": per ora le partenze
   // (le bandierine), piu' avanti cio' che servira' agli scenari
@@ -59,7 +77,12 @@ export const CATALOG = [
     objects: [{ family: "hall", objects: [START], sided: true, extra: { hall: true } },
               ...BUILDINGS.map((b) => (b === "casa" ? { family: "home", objects: ["casa"], sided: true, sprites: HOME_STYLES } : b)),
               { family: "wall", objects: ["mura_ori", "mura_vert"], sided: true }] },
-  { key: "resources", label: "Resources", objects: ["miniera_oro", "pietra_grande", "pietr_piccolo", "castelloruin", "torreruin", "chiesaruin"] },
+  // [§9.270, richiesta dell'autore] la miniera e le due rovine di pietra coi
+  // loro stili (gli sprite dell'autore, mapfile.js RES_STYLES): S li cambia,
+  // come per gli alberi; nella voce lo stile e' `sprite`
+  { key: "resources", label: "Resources",
+    objects: [...["miniera_oro", "pietra_grande", "pietr_piccolo"].map((n) => ({ family: n, objects: [n], sprites: RES_STYLES[n] })),
+              "castelloruin", "torreruin", "chiesaruin"] },
   { key: "trees", label: "Trees", objects: ["albero", "albero_fake"] },
   // [§9.222, decisione dell'autore] niente piu' "Natura" ne' "Montagne": le
   // macchie di particelle le fa il pennello (il bouquet, §9.216), le montagne
@@ -77,8 +100,16 @@ export const CATALOG = [
               // ([§9.227, segnalazione dell'autore] le quattro statue: un oggetto con quattro stili)
               "o_colonna", "o_fontana", { family: "statue", objects: ["o_statua1", "o_statua2", "o_statua3", "o_statua4"] },
               "prato1"] }, // (§9.222: l'aiuola)
+  // [§9.271, richiesta dell'autore: "gli oggetti speciali delle campagne
+  // mettiamoli nell'editor in una scheda "speciali" a parte (monastero,
+  // ponte in costruzione,...)"] gli oggetti dei livelli (le mappe venute da
+  // Tiled, ora .dvmap): il monastero (§9.10), il fiume grande col ponte da
+  // riparare (§9.40), le rovine degli edifici, casse, statua da difendere,
+  // pali, insegna, campo a maggese, i cartelli dei ruoli e il suggerimento
+  // della legna del livello 2
+  { key: "special", label: "Special", objects: SPECIAL_OBJECTS },
 ];
-export const OLD_OBJECTS = ["burst_erba1", "burst_grano1", "chiazzaparticellare", "fiori_prato", "fiori_papaveri", "fiori_papaveri_erba",
+export const OLD_OBJECTS = [...PAINTED_LINES, ...HIDDEN_OBJECTS, "burst_erba1", "burst_grano1", "chiazzaparticellare", "fiori_prato", "fiori_papaveri", "fiori_papaveri_erba",
                             "fiori_gialli_erba", "graa11", "graa12", "graa13", "graa14", "graa15", "erba_1", "fiorame1", "chiazza01",
                             ...range("montagna_", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])];
 // tutti i nomi degli oggetti del catalogo
@@ -97,7 +128,9 @@ export function paletteItems(cat, objects) {
         .flatMap((object) => (q.sprites || [null]).map((sprite) => ({ object, side, ...(sprite ? { sprite } : {}), ...q.extra })));
       return SIDES.map((side) => ({ key: q.family + ":" + side, side, styles: styles(side) }));
     }
-    if (typeof q !== "string") return [{ key: q.family, styles: q.objects.filter((n) => objects[n]).map((object) => ({ object })) }];
+    if (typeof q !== "string") { // ([§9.270] le risorse: gli stili sono gli sprite)
+      return [{ key: q.family, styles: q.objects.filter((n) => objects[n]).flatMap((object) => (q.sprites || [null]).map((sprite) => ({ object, ...(sprite ? { sprite } : {}) }))) }];
+    }
     if (SIDED.has(q)) return SIDES.map((side) => ({ key: q + ":" + side, side, styles: [{ object: q, side }] }));
     const o = objects[q];
     return [{ key: q, styles: o && o.choices ? o.choices.map((sprite) => ({ object: q, sprite })) : [{ object: q }] }];
@@ -123,6 +156,12 @@ export function stylesOf(e, objects) {
     const styles = o.choices.map((sprite) => ({ object: e.object, sprite }));
     // (senza `sprite` la voce mostra la variante della sua posizione)
     return { styles, at: o.choices.includes(e.sprite) ? o.choices.indexOf(e.sprite) : variantOf(e.x, e.y, o.choices.length) };
+  }
+  // [§9.270] la miniera e le rovine di pietra: i loro stili (senza `sprite`
+  // la voce ha il primo, lo sprite dell'oggetto)
+  if (RES_STYLES[e.object]) {
+    const S = RES_STYLES[e.object];
+    return { styles: S.map((sprite) => ({ object: e.object, sprite })), at: Math.max(0, S.indexOf(e.sprite)) };
   }
   for (const k of CATALOG) {
     for (const q of k.objects) {
@@ -279,6 +318,7 @@ export function groupsFor(assets, objects, names) {
     if (!o) continue;
     want(o.sprite);
     for (const s of o.choices || []) want(s);
+    for (const s of RES_STYLES[n] || []) want(s); // §9.270
     for (const [s] of o.slices || []) want(s);
     if (BRIDGE_RAILS[n] && objects[BRIDGE_RAILS[n]]) want(objects[BRIDGE_RAILS[n]].sprite);
     if (BLUE_OF[n] && objects[BLUE_OF[n]]) { want(objects[BLUE_OF[n]].sprite); for (const s of objects[BLUE_OF[n]].choices || []) want(s); } // §9.191, §9.203
@@ -373,6 +413,7 @@ export class EditScene {
     const i = w._alloc(e.object, e.x, e.y, { sx: e.scale_x ?? 1, sy: e.scale_y ?? 1, rot: e.rotation ?? 0, noChoice: true });
     // ([§9.203] anche lo sprite dell'oggetto: il primo stile della casa, c1s)
     if (o.choices) i.sprite_index = o.choices.includes(e.sprite) || (e.sprite && e.sprite === o.sprite) ? e.sprite : o.choices[variantOf(e.x, e.y, o.choices.length)];
+    if (RES_STYLES[e.object] && RES_STYLES[e.object].includes(e.sprite)) i.sprite_index = e.sprite; // §9.270: lo stile della risorsa
     const look = sideLook(this.objects, e); // §9.191: il blu col suo sprite
     if (look) i.sprite_index = look;
     if (isStart(e)) { i.image_xscale *= FLAG_SCALE; i.image_yscale *= FLAG_SCALE; } // §9.196: la bandierina, grande

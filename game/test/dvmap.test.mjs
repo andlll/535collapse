@@ -1,0 +1,79 @@
+// [§9.271] Le mappe del gioco sono tutte .dvmap (mappe/, l'editor): si
+// aprono nell'editor senza perdere niente, riconvalidate restano uguali,
+// le schermaglie hanno una partenza per parte col suo centro; la scheda
+// "Speciali" ha gli oggetti dei livelli. (Che scenari/ venga da mappe/ lo
+// controlla la CI: node tools/24_dvmap.mjs --all --check.)
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import { validateMap, isStart, startsOf, MAP_FEATURES } from "../src/mapfile.js";
+import { allowedObjects, CATALOG, SPECIAL_OBJECTS, HIDDEN_OBJECTS, catalogObjects } from "../src/editmap.js";
+
+const objects = JSON.parse(readFileSync(new URL("../assets/objects.json", import.meta.url), "utf8"));
+const DIR = new URL("../../mappe/", import.meta.url);
+const files = readdirSync(DIR).filter((f) => f.endsWith(".dvmap")).sort();
+const load = (f) => JSON.parse(gunzipSync(readFileSync(new URL(f, DIR))).toString("utf8"));
+
+test("§9.271 le mappe del gioco: tutte .dvmap, niente Tiled", () => {
+  assert.deepEqual(files.map((f) => f.replace(".dvmap", "")),
+                   ["lvl01", "lvl02", "lvl03", "lvl04", "lvl05", "lvl06", "lvl07", "lvl08", "lvl09", "match", "sk_bardonis", "sk_padus", "sk_rivo", "sk_silva", "sk_urbs"]);
+  assert.deepEqual(readdirSync(DIR).filter((f) => f.endsWith(".tmx")), []);
+});
+
+test("§9.271 ogni mappa si apre nell'editor intera, e risalvata resta uguale", () => {
+  const allowed = allowedObjects();
+  for (const f of files) {
+    const m = load(f), v = validateMap(m, allowed, objects);
+    assert.ok(!v.errors, f + ": " + (v.errors || []).join(", "));
+    assert.equal(v.map.instances.length, m.instances.length, f);
+    for (const k of MAP_FEATURES) assert.equal((v.map[k] || []).length, (m[k] || []).length, f + " " + k);
+    assert.deepEqual(validateMap(v.map, allowed, objects).map, v.map, f);
+  }
+});
+
+// [§9.272] il tutorial e il livello 1 (le room di GameMaker); [§9.273] il
+// tutorial scorre ai bordi come gli altri (la vista senza margini suoi),
+// gli oggetti della sua regia nascosti agli utenti (si aprono, non si
+// inseriscono), niente erba dipinta: le chiazze del pennello
+test("§9.272-§9.273 il tutorial e il livello 1", () => {
+  const m = load("match.dvmap"), allowed = allowedObjects();
+  assert.deepEqual(m.view, { x: 0, y: 0, w: 3000, h: 2000 });
+  for (const o of ["hint_iniziale", "fog_controller", "flag_r"]) {
+    assert.ok(!catalogObjects().includes(o) && HIDDEN_OBJECTS.includes(o) && allowed.has(o), o);
+    assert.ok(m.instances.some((e) => e.object === o), o);
+  }
+  assert.ok(SPECIAL_OBJECTS.includes("dialogo_1_0"));
+  const LEGACY = ["graa11", "graa12", "graa13", "graa14", "graa15", "erba_1", "chiazza01", "burst_erba1"];
+  assert.deepEqual(m.instances.filter((e) => LEGACY.includes(e.object)), []);
+  assert.ok(m.meadows.length > 0);
+  assert.equal(validateMap(m, allowed, objects).map.meadows.length, m.meadows.length);
+});
+
+test("§9.271 le schermaglie: una partenza per parte, col suo centro nello stesso punto", () => {
+  for (const f of files.filter((q) => q.startsWith("sk_"))) {
+    const m = load(f);
+    assert.ok(startsOf(m, "red") === 1 && startsOf(m, "blue") === 1, f);
+    for (const s of m.instances.filter(isStart)) {
+      assert.ok(m.instances.some((e) => e.hall && e.side === s.side && e.x === s.x && e.y === s.y), f + " " + s.side);
+    }
+  }
+});
+
+test("§9.271 la scheda Speciali, i gruppi e i percorsi della regia", () => {
+  const sp = CATALOG.find((k) => k.key === "special");
+  assert.deepEqual(sp.objects, SPECIAL_OBJECTS);
+  for (const o of SPECIAL_OBJECTS) { assert.ok(objects[o], o); assert.ok(catalogObjects().includes(o), o); }
+  assert.ok(SPECIAL_OBJECTS.includes("fiume_grande") && SPECIAL_OBJECTS.includes("monastero_corpo"));
+  const lvl03 = load("lvl03.dvmap"), lvl07 = load("lvl07.dvmap");
+  assert.ok(lvl03.instances.some((e) => e.group === "monastero") && lvl03.instances.some((e) => e.group === "citta"));
+  assert.equal(lvl07.paths.length, 24);
+  assert.deepEqual(lvl07.paths.find((p) => p.props).props, { velocita: 0.5, nuvole: 3 });
+  // gruppi e percorsi strani: la mappa non si apre
+  const base = { ...load("lvl02.dvmap") }, allowed = allowedObjects();
+  const bad = (patch) => validateMap({ ...base, ...patch }, allowed, objects).errors;
+  assert.ok(bad({ instances: [{ ...base.instances[1], group: "Gruppo con spazi" }] }));
+  assert.ok(bad({ paths: [{ name: "pattuglia", pts: [[0, 0], [10, 10]], props: { velocita: "veloce" } }] }));
+  assert.ok(bad({ paths: [{ name: "pattuglia", pts: [[0, 0], [10, 10]], loop: 1 }] }));
+  assert.ok(!bad({ paths: [{ name: "pattuglia", pts: [[0, 0], [10, 10]], loop: true, props: { velocita: 0.5 } }] }));
+});

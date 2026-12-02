@@ -42,26 +42,101 @@ export const MUSIC = {
 export const BRANI = {
   loop1: { parts: ["musica_archi", "musica_field", "musica_drone"], cycle: 42 },
   loop2: { parts: ["musica2_piano", "musica2_bass", "musica2_dr1", "musica2_dr2"], cycle: 40 },
+  // [§9.277] il brano 3: tre parti dell'autore, la 1 e la 3 da 34 s, la 2 da
+  // 4 s che gira da sola (8 giri e mezzo in uno delle altre)
+  loop3: { parts: ["musica3_1", "musica3_2", "musica3_3"], cycle: 34 },
 };
 // con quale costante di tempo (s) una parte segue il suo volume, in salita e
 // in discesa (audio.js); le altre MUSIC_TAU di audio.js
 export const PART_TAU = {
+  // ([§9.278] la sequenza del brano 3 sale e scende da sola, in giri interi:
+  // la parte la segue da vicino; 2 s per entrare dolce all'inizio di un turno)
+  musica3_1: [2, 2],
+  musica3_2: [2, 2],
+  musica3_3: [2, 2],
   musica2_piano: [0.6, 2.5],
   musica2_bass: [0.25, 2.5],   // (insegue la rampa da vicino)
   musica2_dr1: [0.5, 2.5],
   musica2_dr2: [0.5, 2.5],
 };
 
+// [§9.278, richiesta dell'autore: "una sequenza che gioca coi volumi in
+// modo da creare armonicamente piu' combinazioni possibili tra questi tre
+// loop, pero' senza essere contestuali con il gioco [...] in modo fluido e
+// senza strattoni"] Il brano 3 non segue la partita: una sequenza di
+// combinazioni delle sue parti (P il piano, 3-2; B i bassi, 3-1; S il
+// soundscape, 3-3), a giri interi del brano (34 s). Ogni passo cambia una
+// parte sola, che entra o esce dolcemente in `ramp` giri (smoothstep), poi
+// la combinazione resta `hold` giri. Dopo l'ultima si torna alla prima (B+P
+// -> P: escono i bassi). Al primo giro del brano la prima combinazione
+// parte subito. La sequenza riprende da dove era quando il brano torna nella
+// scaletta (audio.js: info.played).
+// [§9.279, richiesta dell'autore: "la parte solo piano dura troppo, dovrebbe
+// durare al max 30 secondi, altrimenti la gente [...] toglie la musica senza
+// neanche ascoltarla perche' pensa sia solo quello"] il piano da solo e'
+// solo l'inizio (SEQ3_INTRO, mezzo giro: 17 s; i bassi poi entrano in un
+// giro e si sentono gia' a ~24 s); il ciclo non ci ripassa: dopo S+B+P
+// torna a P+B (esce il soundscape), la combinazione che prima veniva dopo
+// il piano solo.
+export const SEQ3_INTRO = { mix: { P: 1 }, hold: 0.5 };
+export const SEQ3 = [
+  { mix: { P: 1, B: 1 }, ramp: 1, hold: 2 },        // crescono i bassi (dopo il ciclo: esce il soundscape)
+  { mix: { P: 1, B: 1, S: 1 }, ramp: 1, hold: 3 },  // entra il soundscape
+  { mix: { P: 1, S: 1 }, ramp: 1, hold: 2 },        // calano i bassi
+  { mix: { S: 1 }, ramp: 1, hold: 2 },              // si spegne il piano
+  { mix: { S: 1, B: 1 }, ramp: 1, hold: 2 },        // tornano i bassi
+  { mix: { S: 1, B: 1, P: 1 }, ramp: 1, hold: 3 },  // e il piano
+];
+export const SEQ3_PARTS = { P: "musica3_2", B: "musica3_1", S: "musica3_3" };
+// [§9.282] il secondo della sequenza in cui comincia la combinazione k (la
+// sua rampa), al primo ciclo
+export const seq3At = (k) => SEQ3_INTRO.hold * 34 + SEQ3.slice(0, k).reduce((n, s) => n + s.ramp + s.hold, 0) * 34;
+const SEQ3_LOOP = 34; // s: un giro del brano 3
+const smooth01 = (u) => { const t = Math.max(0, Math.min(1, u)); return t * t * (3 - 2 * t); };
+// i volumi delle tre parti al secondo t del brano (t: tutto il tempo
+// suonato, anche nei turni prima)
+export function seq3Levels(t) {
+  const levels = (mix) => Object.fromEntries(Object.entries(SEQ3_PARTS).map(([key, name]) => [name, mix[key] || 0]));
+  const intro = SEQ3_INTRO.hold * SEQ3_LOOP;
+  if (!(t >= intro)) return levels(SEQ3_INTRO.mix);
+  const len = SEQ3.reduce((n, s) => n + s.ramp + s.hold, 0) * SEQ3_LOOP;
+  const cyc = Math.floor((t - intro) / len);
+  let u = t - intro - cyc * len, k = 0;
+  while (k < SEQ3.length - 1 && u >= (SEQ3[k].ramp + SEQ3[k].hold) * SEQ3_LOOP) { u -= (SEQ3[k].ramp + SEQ3[k].hold) * SEQ3_LOOP; k++; }
+  const cur = SEQ3[k].mix, prev = cyc === 0 && k === 0 ? SEQ3_INTRO.mix : SEQ3[(k + SEQ3.length - 1) % SEQ3.length].mix;
+  const a = smooth01(u / (SEQ3[k].ramp * SEQ3_LOOP));
+  const out = {};
+  for (const [key, name] of Object.entries(SEQ3_PARTS)) out[name] = (prev[key] || 0) + ((cur[key] || 0) - (prev[key] || 0)) * a;
+  return out;
+}
+
 const turn = (b) => Math.max(1, Math.round(MUSIC.segment / BRANI[b].cycle)) * BRANI[b].cycle;
 // la scaletta di una room: segs [brano, durata s] a turno (una durata
 // Infinity: un brano solo); full: il primo turno parte al pieno
-export function musicPlan(room) {
+export function musicPlan(room, only = null) {
   const one = (b) => ({ segs: [[b, Infinity]], full: false, brani: BRANI, tau: PART_TAU });
   const alt = (first, second, full = false) => ({ segs: [[first, turn(first)], [second, turn(second)]], full, brani: BRANI, tau: PART_TAU });
+  // [§9.277] per ascoltare un brano solo, in qualunque room: ?musica=loop3
+  if (only && BRANI[only]) return one(only);
   if (room === "lvl01" || room === "lvl07") return one("loop2"); // §9.178: il 7 come l'1
+  // ([§9.281, richiesta dell'autore] il 9: 3, 1, 2; l'8: 1, 2, 3; il 2: 1, 2)
+  const seq = (...bs) => ({ segs: bs.map((b) => [b, turn(b)]), full: false, brani: BRANI, tau: PART_TAU });
+  if (room === "lvl09") return seq("loop3", "loop1", "loop2"); // (§9.277: era il solo brano 3)
+  if (room === "lvl08") return seq("loop1", "loop2", "loop3");
+  if (room === "lvl02") return alt("loop1", "loop2");
+  if (room === "lvl04") return alt("loop3", "loop2"); // §9.278: il brano 3 per primo, poi a turno con quello del livello 1
   if (room === "lvl03") return alt("loop2", "loop1");
-  if (room === "lvl05") return alt("loop2", "loop1", true);
-  if (typeof room === "string" && room.startsWith("sk_")) return alt("loop1", "loop2");
+  // ([§9.280, richiesta dell'autore] il 5: il brano 3 come secondo, prima
+  // dell'1; il 6: il brano 3 per primo, poi l'1; il menu principale: il 3;
+  // il 7 era gia' col solo brano 2)
+  if (room === "lvl05") return { segs: ["loop2", "loop3", "loop1"].map((b) => [b, turn(b)]), full: true, brani: BRANI, tau: PART_TAU };
+  if (room === "lvl06") return alt("loop3", "loop1");
+  // ([§9.282, richiesta dell'autore: "facciamo iniziare il loop 3 a 7.39 (il
+  // basso inizia a rientrare)"] il menu entra nella sequenza dal soundscape
+  // da solo, quando rientrano i bassi: seqOffset, i secondi gia' "suonati")
+  if (room === "menu") return { ...one("loop3"), seqOffset: seq3At(SEQ3.findIndex((s) => s.mix.S && s.mix.B && !s.mix.P)) };
+  // ([§9.277] le schermaglie: i tre brani a turno)
+  if (typeof room === "string" && room.startsWith("sk_")) return { segs: ["loop1", "loop2", "loop3"].map((b) => [b, turn(b)]), full: false, brani: BRANI, tau: PART_TAU };
   return one("loop1");
 }
 
@@ -128,6 +203,9 @@ export function musicLevels(m, g, info = null, w = null) {
     musica_field: fieldLevel(m, g),
     musica_drone: Math.min(1, Math.max(0, (g.pop || 0) / MUSIC.droneFull)),
   };
+  // [§9.277] il brano 3: [§9.278] la sequenza delle combinazioni (SEQ3), dal
+  // tempo che ha suonato in tutto (i turni prima, played, e questo)
+  if (info && info.brano === "loop3") Object.assign(out, seq3Levels((info.offset || 0) + (info.played || 0) + info.elapsed)); // (§9.282: offset)
   if (info && info.brano === "loop2") {
     const d = drums(m, w, info);
     Object.assign(out, {

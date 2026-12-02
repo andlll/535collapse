@@ -50,8 +50,8 @@ import { datan2, dcos, dhypot, dsin } from "./dmath.js"; // §9.152
 import { vrand } from "./rng.js"; // §9.152
 
 export const LEVELS = ["Shove the sun aside", "A long walk", "The monastery", "Crossing a bridge", "The siege",
-  "One hundred towers", "Fog", "Raiders on the Storm", "Allies", "The last day"]; // §9.262: l'8
-const ROOMS = { 1: "lvl01", 2: "lvl02", 3: "lvl03", 4: "lvl04", 5: "lvl05", 6: "lvl06", 7: "lvl07", 8: "lvl08" }; // lvl06: §9.101; lvl07: §9.178; lvl08: §9.259
+  "One hundred towers", "Fog", "Raiders on the Storm", "King of Two Hills", "The last day"]; // §9.262: l'8; §9.274: il 9
+const ROOMS = { 1: "lvl01", 2: "lvl02", 3: "lvl03", 4: "lvl04", 5: "lvl05", 6: "lvl06", 7: "lvl07", 8: "lvl08", 9: "lvl09" }; // lvl06: §9.101; lvl07: §9.178; lvl08: §9.259; lvl09: §9.274
 export const STORY = {
   1: "It's over. Someone betrayed our city and guided the enemy to a secret entrance. They claimed to come here to bring back the glory of the old empire, but they brought back only death and destruction. We must find our way out to survive and start a resistance.",
   2: "An army of survivors makes its way out of the city into the hills. Their priority is to free the citizens imprisoned by the invaders.",
@@ -68,6 +68,8 @@ export const STORY = {
   // [§9.260] scritto per il porting dalla regia dell'autore, da rivedere con
   // lui ([§9.262] la nebbia e la tempesta)
   8: "The fog has not lifted, and now a storm rages over the valley. Blinded by the mist, our soldiers can no longer farm, cut wood or find the mines, and the last stores are running out. All around lie the invaders' fields, storehouses and mines: the only way not to starve is to raid them, all the way to their base in the south.",
+  // [§9.274] scritto per il porting dalla trama dell'autore, da rivedere con lui
+  9: "Two mountain passes command every road through these lands: whoever holds them controls the whole region, and now the invaders hold both. Their towers have stood on the passes for some time already. With the siege engines we brought, our army must tear them down, raise towers of its own and keep both passes long enough to win the region back.",
 };
 // i codici del lucchetto [C, Mouse_GlobalLeftReleased]: livello -> cifre
 export const CODES = { 2: [4, 9, 2, 1, 7], 3: [5, 8, 4, 2, 1], 4: [9, 3, 0, 7, 6], 5: [1, 2, 7, 9, 4], 6: [8, 0, 6, 5, 3],
@@ -129,7 +131,7 @@ function titleButtons(W, H, page = "title") {
 const ROW_H = 50, ROW_GAP = 12, PANEL_W = 640;
 export function roomLabel(room, info = null) {
   if (room === "match") return tr("Tutorial");
-  const n = { lvl01: 1, lvl02: 2, lvl03: 3, lvl04: 4, lvl05: 5, lvl06: 6, lvl07: 7, lvl08: 8 }[room];
+  const n = { lvl01: 1, lvl02: 2, lvl03: 3, lvl04: 4, lvl05: 5, lvl06: 6, lvl07: 7, lvl08: 8, lvl09: 9 }[room];
   if (n) return n + ". " + tr(LEVELS[n - 1]);
   // [§9.190] le schermaglie col nome della mappa (prima la room, "sk_padus");
   // la mappa dell'editor col suo
@@ -505,7 +507,7 @@ export function enemyManagerMenu() {
 
 // [Richiesta dell'autore, §9.73] la versione in basso a sinistra: 0.AANN,
 // AA l'anno e NN un progressivo, che sale di 1 a ogni nuova PR (CLAUDE.md)
-export const VERSION = "0.2620";
+export const VERSION = "0.2621";
 const LOGO_MARGIN = 40; // §9.72
 function drawTitle(i, d, W, H) {
   const b = titleButtons(W, H, i.page); // §9.157: la pagina della colonna
@@ -893,19 +895,32 @@ const L8_ARROW = (() => {
   return [Math.round((x7 + x8) / 2), Math.round((y7 + y8) / 2), 0.75, 1.0, Math.round(dir - 180)];
 })();
 
+// [§9.275, indicazione dell'autore] il livello 9 (cap_l9, la torre e la
+// catapulta): a sinistra dell'8, un po' piu' giu' (la croce rossa della sua
+// foto del menu, misurata coi numeri dell'1, del 7 e dell'8 della foto:
+// stessa scala e stesso centro del gioco), con la freccia dall'8
+export const L9_MARK = [-592, -141];
+const L9_LABEL = [L9_MARK[0], L9_MARK[1] - 85];
+const L9_ARROW = (() => {
+  const [x8, y8] = L8_MARK, [x9, y9] = L9_MARK, dir = (datan2(-(y9 - y8), x9 - x8) * 180) / Math.PI;
+  return [Math.round((x8 + x9) / 2), Math.round((y8 + y9) / 2), 0.75, 1.0, Math.round(dir - 180)];
+})();
+
 // [§9.261] Dove sta la mappa della campagna (MX: il suo centro) e quanto e'
 // grande (k): il segnalino dell'1 (663 px a destra del centro, largo 171)
 // dentro lo schermo, come prima (§9.27); con l'8 sbloccato anche il suo
 // (332 px a sinistra, largo 120) a destra dell'elenco dei livelli (bordo
 // destro listR): se non ci stanno tutti e due, piu' piccola
-const CAMP_RIGHT = 663 + 85, CAMP_LEFT8 = -L8_MARK[0] + 60;
+// ([§9.275] col 9 sbloccato il segnalino piu' a sinistra e' il suo)
+const CAMP_RIGHT = 663 + 85, CAMP_LEFT8 = -L8_MARK[0] + 60, CAMP_LEFT9 = -L9_MARK[0] + 60;
 export function campaignFit(W, listR, shown) {
   const right = W - 20 - CAMP_RIGHT;
   if (shown < 8) return { MX: W / 2 + Math.min(0, W / 2 - 20 - CAMP_RIGHT), k: 1 };
-  const left = listR + 10 + CAMP_LEFT8;
+  const L = shown >= 9 ? CAMP_LEFT9 : CAMP_LEFT8;
+  const left = listR + 10 + L;
   if (left <= right) return { MX: Math.min(right, Math.max(left, W / 2)), k: 1 };
-  const k = (W - 20 - (listR + 10)) / (CAMP_RIGHT + CAMP_LEFT8);
-  return { MX: listR + 10 + CAMP_LEFT8 * k, k };
+  const k = (W - 20 - (listR + 10)) / (CAMP_RIGHT + L);
+  return { MX: listR + 10 + L * k, k };
 }
 
 function drawCampaign(i, g, d, W, H) {
@@ -972,6 +987,11 @@ function drawCampaign(i, g, d, W, H) {
       spr("cap_l8", ...L8_MARK);
       arrow(L8_ARROW);
       d.text(X(L8_LABEL[0]), Y(L8_LABEL[1]), "8.");
+    }
+    if (i.lvlshown > 8) { // §9.275
+      spr("cap_l9", ...L9_MARK);
+      arrow(L9_ARROW);
+      d.text(X(L9_LABEL[0]), Y(L9_LABEL[1]), "9.");
     }
     d.setColour(c.black);
     d.setFont("overdue");

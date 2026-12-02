@@ -110,6 +110,13 @@ export const ECO = {
   // livello (levels.js, LV6)
   lvl06: { startWorkers: 4, workers: 6, start: { food: 200, wood: 200, gold: 100, stone: 0 },
            army: 6, armyEco: true, attackAt: 0 },
+  // [§9.274] livello 9: i due valichi. La base nemica in alto a sinistra
+  // lavora, ricostruisce le torri perse sui valichi (anche di pietra: una
+  // buona riserva per farlo subito) e fa soldati; le ondate verso i valichi
+  // tenuti dal giocatore le manda la regia del livello (lvl09.js, LV9), non
+  // l'economia (attackAt 0). Da tarare giocando
+  lvl09: { startWorkers: 3, workers: 8, start: { food: 300, wood: 300, gold: 200, stone: 600 },
+           mix: { wood: 3, gold: 2, food: 3, stone: 2 }, army: 12, armyEco: true, attackAt: 0, soldiersAt: 3 },
 };
 const UNIT_TIME = 1200;  // passi per un soldato: come caserma e stalla alleate (12 x 100)
 const RANGE = 1600;      // px dal deposito nemico entro cui si va a lavorare

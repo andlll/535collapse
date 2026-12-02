@@ -1574,6 +1574,46 @@
       "origin": "centro",
       "gruppo": "ambiente",
       "nota": "la foto della macchia fiori_gialli_erba nella tavolozza dell'editor di mappe, scheda Natura (§9.203): generata da tools/19_natura.mjs"
+    },
+    "miniera_b1": {
+      "origin": [75, 68],
+      "gruppo": "ambiente",
+      "nota": "[§9.270] un altro stile della miniera d'oro (miniera_oro), disegnato dall'autore; origine al centro della base, come quella di miniera"
+    },
+    "miniera_b2": {
+      "origin": [74, 73],
+      "gruppo": "ambiente",
+      "nota": "[§9.270] un altro stile della miniera d'oro (miniera_oro), disegnato dall'autore; origine al centro della base, come quella di miniera"
+    },
+    "miniera_b3": {
+      "origin": [72, 86],
+      "gruppo": "ambiente",
+      "nota": "[§9.270] un altro stile della miniera d'oro (miniera_oro), disegnato dall'autore; origine al centro della base, come quella di miniera"
+    },
+    "miniera_b4": {
+      "origin": [71, 70],
+      "gruppo": "ambiente",
+      "nota": "[§9.270] un altro stile della miniera d'oro (miniera_oro), disegnato dall'autore; origine al centro della base, come quella di miniera"
+    },
+    "pietra_grande_b1": {
+      "origin": [157, 186],
+      "gruppo": "ambiente",
+      "nota": "[§9.270] il secondo stile della rovina grande di pietra (pietra_grande), disegnato dall'autore; origine al centro del basamento"
+    },
+    "pietra_grande_b2": {
+      "origin": [157, 109],
+      "gruppo": "ambiente",
+      "nota": "[§9.270] la stessa rovina con poca pietra (sotto meta', come pietra_grande2); origine allineata a pietra_grande_b1 sul bordo davanti del basamento"
+    },
+    "pietra_piccolo_b1": {
+      "origin": [113, 128],
+      "gruppo": "ambiente",
+      "nota": "[§9.270] il secondo stile della rovina piccola di pietra (pietr_piccolo), disegnato dall'autore; origine al centro del basamento"
+    },
+    "pietra_piccolo_b2": {
+      "origin": [113, 124],
+      "gruppo": "ambiente",
+      "nota": "[§9.270] la stessa rovina con poca pietra (sotto meta'); origine allineata a pietra_piccolo_b1 (stesso disegno, 4 px piu' in alto)"
     }
   },
   "objects": {
@@ -1755,6 +1795,14 @@
       "depth": 0,
       "kit": false,
       "nota": "la regia del livello 8 (§9.260, lvl08.js)"
+    },
+    "enemy_manager_lv9": {
+      "sprite": null,
+      "parents": [],
+      "solid": false,
+      "depth": 0,
+      "kit": false,
+      "nota": "la regia del livello 9, i due valichi (§9.274, lvl09.js)"
     },
     "enemy_manager_lv6": {
       "sprite": null,
@@ -1999,6 +2047,78 @@
       "kit": false
     },
     "dialogo_8_6": {
+      "sprite": null,
+      "parents": [
+        "parent_hint"
+      ],
+      "solid": false,
+      "depth": -9999,
+      "kit": false
+    },
+    "dialogo_9_0": {
+      "sprite": null,
+      "parents": [
+        "parent_hint"
+      ],
+      "solid": false,
+      "depth": -9999,
+      "kit": false
+    },
+    "dialogo_9_1": {
+      "sprite": null,
+      "parents": [
+        "parent_hint"
+      ],
+      "solid": false,
+      "depth": -9999,
+      "kit": false
+    },
+    "dialogo_9_2": {
+      "sprite": null,
+      "parents": [
+        "parent_hint"
+      ],
+      "solid": false,
+      "depth": -9999,
+      "kit": false
+    },
+    "dialogo_9_3": {
+      "sprite": null,
+      "parents": [
+        "parent_hint"
+      ],
+      "solid": false,
+      "depth": -9999,
+      "kit": false
+    },
+    "dialogo_9_4": {
+      "sprite": null,
+      "parents": [
+        "parent_hint"
+      ],
+      "solid": false,
+      "depth": -9999,
+      "kit": false
+    },
+    "dialogo_9_5": {
+      "sprite": null,
+      "parents": [
+        "parent_hint"
+      ],
+      "solid": false,
+      "depth": -9999,
+      "kit": false
+    },
+    "dialogo_9_6": {
+      "sprite": null,
+      "parents": [
+        "parent_hint"
+      ],
+      "solid": false,
+      "depth": -9999,
+      "kit": false
+    },
+    "dialogo_9_7": {
       "sprite": null,
       "parents": [
         "parent_hint"
@@ -3569,6 +3689,12 @@
       "lato": 120,
       "gruppo": "campagna",
       "nota": "segnalino del livello 8 (le razzie) sulla mappa della campagna, disegnato dall'autore (§9.261); largo 120 (e' largo: alto come il 7)"
+    },
+    "cap_l9": {
+      "da": "cap9",
+      "lato": 115,
+      "gruppo": "campagna",
+      "nota": "segnalino del livello 9 (i due valichi: la torre e la catapulta) sulla mappa della campagna, disegnato dall'autore (§9.275); largo 115: alto come il 7 e l'8"
     },
     "ico_fiamma": {
       "da": "fiamma",

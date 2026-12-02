@@ -47,8 +47,6 @@ const WOBBLE = 0.12;  // la larghezza varia del +-12% lungo il fiume
 const INK = 0x1c1c1c, INK_ALPHA = 0.92, WALL_TINT = 0.78;
 const TIP = 120, EDGE = 20; // la punta alle estremita' dentro la room
 
-// (niente ?? e altra sintassi recente: questo file lo usa anche
-// l'estensione di Tiled del kit, tools/tiled/anteprima.mjs)
 const or = (v, d) => (v === undefined || v === null ? d : v);
 
 // rumore liscio e sempre uguale per lo stesso fiume (niente Math.random:
@@ -402,23 +400,6 @@ export function roadGeometry(rd) {
   const out = stones.map(([x, y, sc, v, , c]) => [x, y, sc, v,
     pack(((Math.min(255, Math.round(c[2] * 1.275)) << 16) | (Math.min(255, Math.round(c[1] * 1.275)) << 8) | Math.min(255, Math.round(c[0] * 1.275))), K.alpha)]);
   return { stones: out, bbox: [x0 - STONE, y0 - STONE, x1 + STONE, y1 + STONE] };
-}
-
-// Il contorno di una strada ({ L, R }, come riverGeometry): larga quanto la
-// fascia in cui cadono quasi tutti i sassolini (+-0,5 della larghezza). Lo
-// usa solo l'anteprima di Tiled (tools/tiled/anteprima.mjs).
-export function roadOutline(rd) {
-  const C = smooth(rd.pts).map(([x, y]) => [x, y / ISO]), n = C.length, S = [0];
-  for (let k = 1; k < n; k++) S.push(S[k - 1] + dhypot(C[k][0] - C[k - 1][0], C[k][1] - C[k - 1][1]));
-  const total = S[n - 1] || 1, w0 = rd.width, w1 = or(rd.widthEnd, rd.width);
-  const L = [], R = [];
-  for (let k = 0; k < n; k++) {
-    const a = C[Math.max(0, k - 1)], b = C[Math.min(n - 1, k + 1)], tl = dhypot(b[0] - a[0], b[1] - a[1]) || 1;
-    const nx = -(b[1] - a[1]) / tl, ny = (b[0] - a[0]) / tl, hw = (w0 + (w1 - w0) * (S[k] / total)) / 2;
-    L.push({ x: C[k][0] + nx * hw, y: (C[k][1] + ny * hw) * ISO });
-    R.push({ x: C[k][0] - nx * hw, y: (C[k][1] - ny * hw) * ISO });
-  }
-  return { L, R };
 }
 
 // Disegna i sassolini della strada che cadono nel riquadro `box`

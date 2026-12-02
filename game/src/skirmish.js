@@ -1,5 +1,5 @@
 // [§9.118, richiesta dell'autore] La schermaglia: 1 contro 1, il giocatore
-// contro la CPU, su mappe simmetriche (tools/16_schermaglia.py) e con i
+// contro la CPU, su mappe simmetriche (mappe/sk_*.dvmap, §9.271; prima tools/16 con Tiled) e con i
 // parametri scelti nel menu principale ("Schermaglia", menu.js).
 //
 // - Le mappe hanno due centri (`centro`) in punti ruotati di 180 gradi:

@@ -3,6 +3,9 @@
 // statue messe hanno lo stesso stile; acceso, lo stile cambia a ogni
 // inserimento (mai due di fila uguali). (Le mura col dado non cambiano verso:
 // i loro "stili" sono i due versi.)
+// [§9.270] La miniera e le due rovine di pietra: una casella coi loro stili
+// (5 la miniera, 2 le rovine); S prima dell'inserimento sceglie lo stile,
+// che va nella voce (`sprite`); con "Sposta" S lo cambia a una gia' messa.
 // I file del gioco li serve Playwright dal disco (niente server).
 //
 //   node game/test/browser/edinsert.mjs [cartella delle foto]
@@ -78,6 +81,40 @@ await page.screenshot({ path: join(SHOTS, "dado.png"), clip: { x: D[0] - 300, y:
 for (let k = 0; k < 6; k++) { const [sx, sy] = await toScreen([900 + k * 180, 1250]); await page.mouse.click(sx, sy); await settle(); }
 const on = (await statues()).slice(3);
 check("dado acceso: lo stile cambia a ogni inserimento", on.length === 6 && on.every((o, k) => k === 0 || o !== on[k - 1]), on.join());
+// [§9.270] le risorse: S sceglie lo stile prima dell'inserimento
+await E(() => { window.__editor.ed.dice = false; });
+const rk = await E(() => window.__editor.catalogKeys().indexOf("resources"));
+const P1 = await E(() => window.__editor.palette());
+await page.mouse.click((P1.tabs[rk].x1 + P1.tabs[rk].x2) / 2, (P1.tabs[rk].y1 + P1.tabs[rk].y2) / 2); await settle();
+const resCell = (key) => E((key) => { const P = window.__editor.palette(), ed = window.__editor.ed; return P.cells.find((q) => window.__editor.itemKey(ed.cat, q.i) === key); }, key);
+const placeAt = async (x, y) => { const [sx, sy] = await toScreen([x, y]); await page.mouse.click(sx, sy); await settle(); };
+const entryAt = (x, y) => E(([x, y]) => window.__editor.scene.map.instances.find((e) => e.x === x && e.y === y), [x, y]);
+const RES = [["miniera_oro", 5, 2, "miniera_b2", 1350, 820], ["pietra_grande", 2, 1, "pietra_grande_b1", 2050, 1050], ["pietr_piccolo", 2, 1, "pietra_piccolo_b1", 2200, 1450]];
+for (const [key, n, presses, sprite, x, y] of RES) {
+  const c = await resCell(key);
+  await page.mouse.click((c.x1 + c.x2) / 2, (c.y1 + c.y2) / 2); await settle();
+  check(key + ": " + n + " stili", (await E(() => window.__editor.pickedItem().styles.length)) === n);
+  for (let k = 0; k < presses; k++) { await page.keyboard.press("s"); await settle(); }
+  await placeAt(x, y);
+  const e = await entryAt(x, y);
+  check(key + " con S: " + sprite, e && e.object === key && e.sprite === sprite, JSON.stringify(e));
+}
+// una miniera dello stile di partenza, poi "Sposta" e S: lo stile dopo
+{
+  const c = await resCell("miniera_oro");
+  await page.mouse.click((c.x1 + c.x2) / 2, (c.y1 + c.y2) / 2); await settle();
+  for (let k = 0; k < 3; k++) { await page.keyboard.press("s"); await settle(); } // (2 + 3) % 5: il primo
+  await placeAt(1850, 820);
+  check("la miniera dello stile di partenza: lo sprite dell'oggetto", (await entryAt(1850, 820))?.sprite === "miniera");
+  const sel = await E(() => window.__editor.layout().buttons.find((b) => b.key === "select"));
+  await page.mouse.click(sel.x, sel.y); await settle();
+  await placeAt(1850, 800);
+  await page.keyboard.press("s"); await settle();
+  check("\"Sposta\" e S: la miniera diventa miniera_b1", (await entryAt(1850, 820))?.sprite === "miniera_b1", JSON.stringify(await entryAt(1850, 820)));
+  await E(() => window.__editor.view.centre(1500, 1150));
+  await settle(400);
+  await page.screenshot({ path: join(SHOTS, "risorse.png") });
+}
 check("nessun errore nella pagina", !errs.length, errs.join(" | "));
 await browser.close();
 console.log(fails ? `${fails} prove fallite` : "tutto bene");

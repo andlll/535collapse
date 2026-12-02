@@ -8,3 +8,8 @@
   progressivo riparte da 01 (0.2701). (STUDIO.md §9.73)
 - Il diario delle decisioni e delle verifiche e' `STUDIO.md` (una voce
   numerata per richiesta); convenzioni e struttura sono nel `README.md`.
+- **Solo l'editor, niente Tiled.** Le mappe del gioco sono `mappe/*.dvmap`
+  (si aprono e si salvano con l'editor del gioco); `node tools/24_dvmap.mjs
+  --all` rifa' `scenari/`, che la CI controlla. Tiled e i suoi tool sono
+  stati tolti: le funzioni nuove per le mappe vanno nell'editor.
+  (STUDIO.md §9.270, §9.271)

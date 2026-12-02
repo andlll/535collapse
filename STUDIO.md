@@ -16754,3 +16754,477 @@ coprivano i lati tagliati dritti degli sprite, §9.127-§9.128).
   aperte nell'editor (16 e 4 montagne, convalidate; foto); soak.mjs e
   saves.mjs su sk_bardonis e sk_urbs (3000 passi, ripristino identico);
   test di unita'.
+
+### 9.270 Gli stili della miniera e delle rovine di pietra
+
+Richiesta dell'autore (1 dicembre 2026, PR nuova, 0.2621), con due fogli di
+sprite (1492 x 865, sfondo trasparente): "ti passo due sprite sheet per
+stili aggiuntivi di miniere e rovine per pietra. in particolare le rovine
+sono 1 stile grande + versione con poca pietra + 1 stile piccolo + versione
+con poca pietra. Implementale compreso tasto per cambiare stile
+nell'editor".
+
+- *Gli sprite.* Ritagliati dai fogli sull'alfa (quattro miniere, quattro
+  rovine), alla scala del foglio: confrontati con miniera (172 x 117),
+  pietra_grande1 e pietra_piccolo hanno gia' la misura del gioco. In
+  `nuovi/sprites/`: `miniera_b1`..`miniera_b4`, `pietra_grande_b1` (il
+  tempio grande) e `pietra_grande_b2` (lo stesso con poca pietra),
+  `pietra_piccolo_b1` (il tempietto) e `pietra_piccolo_b2`; in nuovi.json
+  con l'origine (gruppo ambiente). L'origine e' al centro della base, come
+  negli sprite dell'originale (per la miniera: a meta' larghezza e al 70%
+  dell'altezza del disegno, come miniera). Le versioni con poca pietra sono
+  allineate a quelle intere, perche' cambiando sprite la rovina non si
+  sposti: il tempietto e' lo stesso disegno 4 px piu' in alto (misurato
+  sui contorni neri del basamento); il tempio grande con poca pietra ha
+  perso la parte dietro del basamento, allineato sul bordo davanti (stessa
+  lunghezza, 233 px).
+- *Gli stili* (mapfile.js `RES_STYLES`): miniera_oro con cinque (il primo e'
+  lo sprite dell'oggetto, poi i quattro nuovi), pietra_grande e
+  pietr_piccolo con due. Nella voce lo stile e' `sprite`, come per alberi e
+  case (§9.203): la convalida dei file lo accetta, la room delle mappe
+  dell'editor lo porta (dopo il gruppo) e world.js `loadRoom` lo passa
+  all'evento `restyle` della risorsa (civilians.js), dopo il Create. Non
+  sono `choices` dell'oggetto: il gioco le tirerebbe a caso alla nascita
+  (diverse le mappe di prima e i numeri del generatore). La maschera resta
+  quella dell'oggetto: stesse celle occupate, stessa pietra, per tutti gli
+  stili.
+- *Con poca pietra* (`RES_LOW`): sotto meta' della pietra lo sprite diventa
+  quello con poca pietra dello stile, come pietra_grande -> pietra_grande2
+  dell'originale a 425 su 850 [C]; il tempietto nuovo a 225 su 450 (quello
+  dell'originale non ne ha uno: resta com'era). Finita la pietra, la
+  rovina che sbiadisce (*_morente) ha l'aspetto della risorsa (lo sprite
+  con poca pietra se c'e'); per gli sprite dell'originale e' lo stesso di
+  prima.
+- *Le scintille della miniera* (§9.94) nascevano sui punti delle venature
+  misurati su miniera: per ogni stile nuovo 14 punti sul giallo dello
+  sprite, sparsi (ognuno il piu' lontano da quelli gia' presi), in
+  ambience.js `VEINS_OF`.
+- *Nell'editor* (scheda Risorse): la miniera e le due rovine sono caselle
+  con i loro stili; S (Maiusc+S all'indietro) cambia lo stile prima
+  dell'inserimento ("S: stile 3/5"), il dado li cambia a caso, e con
+  "Sposta" S cambia lo stile di quelle gia' messe (stylesOf), con annulla.
+- *Le mappe di prima non cambiano*: le voci senza `sprite` hanno lo sprite
+  dell'oggetto; le impronte di determinism.mjs (sk_padus, 3000 passi) sono
+  le stesse di main.
+- Prove: test di unita' (resstyles.test.mjs: caselle, stili, convalida,
+  room; nella partita lo stile, lo sprite con poca pietra e quello della
+  rovina che sbiadisce); edinsert.mjs (S sceglie lo stile della miniera e
+  delle rovine, "Sposta" e S); edstyles.mjs (gli stili arrivano nella
+  partita, il tempietto con poca pietra); editor.mjs, resources.mjs,
+  ambience.mjs, skcustom.mjs, determinism.mjs; foto della partita (tutti
+  gli stili, interi e con poca pietra) e dell'editor.
+- *Decisioni dell'autore, dopo le prove* (stessa PR): le origini vanno bene
+  cosi'; Tiled si lascia perdere in generale: "da ora lavoriamo solo
+  sull'editor". Le mappe nuove si fanno con l'editor del gioco (file
+  `.dvmap`, tools/24, §9.259); il kit di Tiled e tools/11-12-16 restano per
+  le mappe gia' fatte (e il loro collaudo nella CI), ma non si estendono
+  piu' (gli stili nuovi, per esempio, non ci arrivano).
+
+### 9.271 Tutte le mappe in .dvmap, via Tiled; la scheda "Speciali"
+
+Richieste dell'autore (1 dicembre 2026, stessa PR di §9.270, 0.2621):
+"allora riconverti tutto in dvmap e togliamoci tiled dalle scatole", e
+durante il lavoro: "gli oggetti speciali delle campagne mettiamoli
+nell'editor in una scheda "speciali" a parte (monastero, ponte in
+costruzione,...)".
+
+- *Le mappe.* I livelli 2-7 e le cinque schermaglie erano .tmx di Tiled
+  (tools/12 -> scenari/, versione 1); ora sono `mappe/<room>.dvmap` come il
+  livello 8 (§9.259): mappe dell'editor (versione 2), che si aprono, si
+  modificano e si risalvano con l'editor, e `node tools/24_dvmap.mjs --all`
+  rifa' scenari/ (la CI: `--all --check`). La conversione, una volta sola
+  dagli scenari di prima: unita' ed edifici del nemico sono del blu (il
+  nome del giocatore, BLUE_OF al contrario), quelli del giocatore del
+  rosso; nei livelli ogni centro e' un municipio (rosso o blu: il centro
+  nemico), nelle schermaglie le due partenze sono bandierina e municipio
+  nello stesso punto (come quando l'editor apre un modello); i ponti
+  modulari (ponte_m1...) i loro pezzi (come all'apertura, expandModItems);
+  gli sprite di Tiled no (il gioco non li usava, le room della versione 1
+  non li portano: gli alberi restano a caso); gruppi e percorsi si'.
+- *tools/24, due regole in piu'* perche' il gioco resti com'e': nei livelli
+  i municipi sono centri e basta (niente gruppo "hall", solo il loro gruppo
+  della regia: il centro della citta' del livello 3); nelle schermaglie
+  (sk_*) la bandierina e' anche il centro della sua parte (un "centro" al
+  suo posto, anche il blu, e il municipio nello stesso punto non c'e'):
+  skirmishPrepare trova i suoi due centri e l'opzione "partenza" continua a
+  scegliere quale e' del giocatore; la vista e' quella della mappa. Il
+  livello 8 viene uguale a prima. mapfile.js `playEntry` (una voce della
+  mappa nella partita) e `MANAGER_AT`, usati da playInstances e da tools/24.
+- *L'editor tiene tutto.* La convalida (mapfile.js validateMap) ora tiene
+  `group` sulle voci (il gruppo della regia: monastero, citta', macchine) e
+  i percorsi della regia `paths` (nome, giro chiuso, i numeri di `props`:
+  la colonna del livello 6, pattuglie e banchi di nebbia del livello 7),
+  controllati (nomi /^[a-z][a-z0-9_]{0,23}$/, numeri). Prima li perdeva.
+- *La scheda "Speciali"* (ultima della tavolozza; Speciali, Especiales,
+  Especiais, Spezial, Spéciaux): i quattro pezzi del monastero, il fiume
+  grande col ponte da riparare del livello 4 (fiume_grande: nascendo crea
+  il cantiere del ponte, §9.40), le rovine degli edifici (centro, casa,
+  casa diroccata, magazzino, mulino), le casse, la statua da difendere, il
+  palo, l'insegna, il campo a maggese, i cartelli dei ruoli e il
+  suggerimento della legna del livello 2. Le strade, i sentieri e i fiumi
+  dipinti dei livelli (strada_*, traccia*, fiume_3/4/22/23) restano nelle
+  mappe che li hanno ma non si inseriscono (come le montagne dipinte,
+  §9.222: strade e fiumi nuovi li fa la polilinea).
+- *Via Tiled:* tools 11 (il kit), 12 (l'import), 16 (le schermaglie
+  simmetriche scritte come .tmx), tiledkit.py, tools/tiled (l'estensione
+  dell'anteprima, e rivers.js roadOutline che usava solo lei),
+  mountain_geo.mjs (lo usava tools/16), i .tmx, `mappe/immagine.png` (lo
+  screenshot di Tiled del livello 5), il test dell'estensione, il passo
+  della CI e l'artefatto del kit, la parte del README. La simmetria delle
+  schermaglie non la controlla piu' tools/16 --check: le mappe si toccano
+  con l'editor, che ha la simmetria negli strumenti (§9.184).
+- *Il gioco non cambia.* Le room di tools/07 di prima e di dopo, lette come
+  le legge il gioco (ponti modulari espansi, -0 = 0), sono uguali per tutte
+  e dodici le mappe; le impronte di determinism.mjs (sk_padus, 3000 passi)
+  sono le stesse; soak.mjs su lvl03, lvl04, lvl07, sk_rivo senza errori.
+- Prove: test di unita' (dvmap.test.mjs: le dodici mappe, nessun .tmx, si
+  aprono intere e riconvalidate restano uguali, una partenza per parte col
+  suo centro nelle schermaglie, la scheda Speciali, gruppi e percorsi
+  strani rifiutati); nell'editor i livelli 3, 4 e 7 aperti interi (gruppi,
+  24 percorsi; foto) e la scheda Speciali; le prove dell'editor nel
+  browser (editor, edinsert, edstyles, skcustom, editorbridge,
+  edbridgemove, edgarrison, mountains, meadows, modbridge) passano, e
+  lvl04.mjs e monastery.mjs (livelli 4 e 3) nel gioco.
+
+### 9.272 Il tutorial e il livello 1 in .dvmap
+
+Richiesta dell'autore (1 dicembre 2026, stessa PR di §9.270, 0.2621):
+"potresti convertirmi i livelli di game maker (1 e tutorial) in dvmap?"
+
+- Il tutorial (room `match`) e il livello 1 (`lvl01`) erano le room di
+  GameMaker (data/rooms, tools/07). Ora sono `mappe/match.dvmap` e
+  `mappe/lvl01.dvmap`, convertite come gli altri livelli (§9.271: il centro
+  del tutorial e' un municipio rosso, il nemico del blu); tools/24 ne fa
+  scenari/match.json e lvl01.json, che in tools/07 prendono il posto della
+  room di GameMaker (come gia' per il livello 2). Il menu resta la room di
+  GameMaker (non e' una mappa).
+- *I margini dello scorrimento.* La vista del tutorial ha hborder 80 e
+  vborder 40 (quanto vicino al bordo il puntatore fa scorrere lo schermo,
+  camera.js followPoint); gli scenari li avevano fissi a 32. Ora la vista
+  della mappa li puo' dire (`view.hborder`, `view.vborder`, da 0 a 1000:
+  la convalida li tiene, roomToScenario e scenarioToRoom li portano,
+  tools/07 li mette nella room; senza, 32 come prima).
+- *Gli oggetti nuovi per l'editor.* Nella scheda "Speciali": il primo
+  suggerimento del tutorial (hint_iniziale), il controllo della nebbia del
+  tutorial (fog_controller), la bandierina rossa (flag_r), il primo
+  dialogo del livello 1 (dialogo_1_0). Restano nelle mappe ma non si
+  inseriscono: i fiumi dipinti del tutorial (fiume_1, fiume_2, fiume_21),
+  l'animazione del fiume dell'originale (il gioco la toglie, §9.36),
+  l'albero invisibile delle prove dell'autore (albero_debug) e la striscia
+  d'erba del livello 1 (lvl1_surface_generato: il porting non la disegna).
+- *Il gioco non cambia:* le room di prima (GameMaker) e di dopo (dalle
+  .dvmap) sono uguali come le legge il gioco; diversi solo wport e hport
+  della vista del tutorial (3200 x 1700 contro 1024 x 768), che il gioco
+  non usa.
+- Prove: test di unita' (dvmap.test.mjs: le 14 mappe, i margini del
+  tutorial anche riconvalidati); soak.mjs su match e lvl01, melee.mjs e
+  orders.mjs sul tutorial, hintgap.mjs; le due mappe aperte nell'editor
+  intere (460 e 564 voci).
+
+### 9.273 Il tutorial: scorrimento come gli altri, regia nascosta, erba del pennello
+
+Richieste dell'autore (1 dicembre 2026, stessa PR di §9.270, 0.2621):
+"scrolling: porta il tutorial a 32 come gli altri livelli. Speciali:
+elimina quelli del tutorial, si usano solo li (tienili nascosti agli
+utenti). Elimina l'erba "legacy" dal livello, sostituiscila con quella
+particellare nuova del pennello bouquet".
+
+- *Lo scorrimento ai bordi* del tutorial ora e' a 32 px come negli altri
+  livelli (prima 80 e 40, dalla room di GameMaker). Tolti anche i margini
+  nella vista della mappa aggiunti in §9.272 (convalida, roomToScenario,
+  scenarioToRoom, tools/07): non servono piu'.
+- *La regia del tutorial nascosta.* Il primo suggerimento (hint_iniziale),
+  il controllo della nebbia (fog_controller) e la bandierina rossa (flag_r)
+  escono dalla scheda "Speciali": restano nel tutorial, si aprono e si
+  spostano, ma non si inseriscono (editmap.js HIDDEN_OBJECTS, con gli
+  altri oggetti che restano senza inserirsi). Il primo dialogo del livello
+  1 (dialogo_1_0) resta negli Speciali.
+- *L'erba.* Via dal tutorial l'erba dipinta dell'originale: le strisce
+  d'erba alta (graa11-graa15, 62), i ciuffi (erba_1, 10), le grandi
+  macchie (chiazza01, 6) e la macchia a particelle di prima (burst_erba1,
+  l'ellisse di 1000 x 600). Al loro posto 12 chiazze del pennello
+  (meadows, §9.216) sulle stesse zone: dove gli sprite coprivano il
+  terreno (i pixel dell'alpha, celle da 10 px, allargate di 40 px per
+  unire le strisce vicine e per la sfumatura del bordo), contornate col
+  codice delle montagne (traceGrid, simplifyLine). L'erba alta: verde
+  scuro 8, verde 12, secca 4, fili 12; le macchie e i ciuffi: scuro 12,
+  verde 12, secca 6 (particelle ogni 100 x 100 px). Con le densita' di
+  partenza del pennello (2, 2, 1) era molto piu' rada di prima: le
+  macchie di prima ne avevano ~50 ogni 100 x 100 al centro. In tutto
+  ~18 000 particelle. Il grano a particelle (burst_grano1) resta.
+- Prove: le stesse zone nell'editor prima e dopo (foto); test di unita'
+  (dvmap.test.mjs: la vista senza margini, la regia nascosta ma nella
+  mappa, niente erba dipinta, le chiazze convalidate); soak.mjs e
+  saves.mjs sul tutorial (ripristino identico), melee.mjs e orders.mjs sul
+  tutorial, hintgap.mjs, editor.mjs, edinsert.mjs.
+
+### 9.274 Livello 9: "King of Two Hills", i due valichi
+
+Richiesta dell'autore (1 dicembre 2026, stessa PR di §9.270, 0.2621), col
+file `dustveil-lvl092.dvmap` salvato dall'editor: "livello 9 in allegato.
+la mappa si chiama "king of two hills", se vedi ci sono due torri nemiche
+ognuna con due arcieri dentro simmetriche al centro della mappa.
+L'obiettivo del giocatore e' distruggerle, costruire delle proprie torri e
+tenerle entrambe per 15 minuti per vincere la partita. Se una delle due
+viene distrutta l'obiettivo si azzera e si ricomincia. Il giocatore blu
+cerchera' di fare lo stesso, per cui all'inizio la partita si aprira' col
+countdown gia' in corso, ma il giocatore e' avvantaggiato perche' ha gia'
+delle macchine d'assedio. A livello di trama: l'esercito deve prendere il
+controllo di due valichi strategici che permettono il controllo dei
+transiti e quindi dell'area, che ora e' caduta in mano all'invasore".
+
+**La mappa** (`mappe/lvl09.dvmap`, il file dell'autore com'e'): 9500 x
+5000; il giocatore in basso al centro (municipio, bandierina, due
+lavoratori, 3 guerrieri, 2 picchieri, 2 arcieri, 2 arieti, 2 catapulte,
+case, mulino, magazzino, un campo); la base nemica in alto a sinistra
+(municipio: l'economia nemica, campi, case, caserme, stalle), la fortezza
+nemica in alto a destra (due castelli con 4 arcieri, mura, torri); i due
+valichi fra le montagne, a (2276, 2405) e (7320, 2161), con la torre
+nemica e i suoi 2 arcieri e i soldati nemici attorno; nebbia (banchi e
+nebbia estetica), 3 fiumi, 12 strade, 8 montagne, 19 chiazze d'erba.
+
+**La regia** (`game/src/lvl09.js`, enemy_manager_lv9; i numeri in LV9):
+- *Chi tiene un valico:* una parte che ha almeno una torre finita entro 600
+  px dal punto del valico, e l'altra nessuna (il giocatore: "torre"; il
+  nemico: enemy_torre). Con le torri di tutti e due, il valico non e' di
+  nessuno.
+- *I due conti alla rovescia* (15 minuti): quello di una parte scorre
+  mentre tiene tutti e due i valichi e torna a 15 minuti appena ne perde
+  uno (la torre abbattuta: "l'obiettivo si azzera e si ricomincia").
+  Quello del giocatore a zero: la vittoria (codice del livello 10, 2 1 9 4
+  7); quello del nemico a zero: la sconfitta ("Gli invasori hanno tenuto
+  entrambi i valichi: la regione e' perduta"). Il conto del nemico parte
+  gia' avviato da 10 minuti (li tiene "da 5": scelta mia, da tarare).
+- *Il nemico fa lo stesso.* L'economia della base (ECO.lvl09: 3 lavoratori
+  di partenza, fino a 8, 600 di pietra in scorta, fino a 12 soldati suoi)
+  ricostruisce le torri perse nello stesso punto, togliendo le rovine,
+  quando non ci sono soldati del giocatore vicini (economy.js, come gli
+  altri edifici persi): provato, senza nessuno a difenderlo il valico torna
+  suo in circa un minuto e mezzo, e il suo conto riparte da 15 minuti. La
+  regia manda i soldati dell'economia in attesa (almeno 4, la prima dopo 3
+  minuti, poi al piu' ogni 2) contro la torre del giocatore su un valico,
+  o contro i suoi soldati vicini a un valico che il nemico non tiene (col
+  campo dei soli ostacoli fissi, come le ondate dell'economia, che qui
+  sono spente: attackAt 0).
+- *Il giocatore* parte con 200 cibo, 200 legna, 100 oro e 400 di pietra
+  (due torri). La vista parte sull'esercito (quella della bandierina, con
+  lo zoom, lasciava il municipio sul bordo: come il livello 8).
+- *Dialoghi* (hints.js dialogo_9_0..9_7, il soldato): la partenza (i
+  valichi, cosa fare, i dieci minuti), la prima torre nemica caduta, i due
+  valichi presi, un valico perso, il nemico che li riprende, l'ultimo
+  minuto del nemico, la prima ondata. *Obiettivi:* distruggere le torri
+  nemiche e costruire le proprie (n/2 valichi), tenerli (il conto del
+  giocatore), il nemico (n/2 valichi o il suo conto: "sconfitta fra 9:58");
+  i due valichi sulla minimappa. Titolo "King of Two Hills" (al posto di
+  "Allies" della lista dell'originale: Il re dei due colli, El rey de las
+  dos colinas, O rei das duas colinas, König der zwei Hügel, Le roi des
+  deux collines), storia nel menu, testi di vittoria e sconfitta. Tutto
+  scritto da me dalla trama dell'autore e tradotto nelle sei lingue, da
+  rivedere con lui.
+- Nel gioco: app.js (ROOMS, TIERS, la regia e gli obiettivi), menu.js
+  (la voce 9, la storia, l'etichetta), save.js, progress.js UNLOCK_ALL a 9
+  (provvisorio come per il 7 e l'8), endgame.js (il livello dopo, i testi,
+  il codice), nuovi.json (enemy_manager_lv9 e i dialoghi). Senza segnalino
+  sulla mappa della campagna: come per l'8, quando l'autore manda il
+  disegno.
+- Prove: `game/test/browser/lvl09.mjs` (in CI): la partenza (la mappa, le
+  torri dei valichi coi loro arcieri, le macchine, la pietra, i valichi al
+  nemico col suo conto a 10:00 e quello del giocatore fermo, l'economia, il
+  dialogo, i rombi); il conto che scorre; una torre nemica abbattuta (il
+  conto del nemico a 15:00 e fermo, il dialogo, la ricostruzione); le torri
+  del giocatore sui due valichi (il suo conto scorre, il dialogo; persa una
+  torna a 15:00, rifatta riparte); l'ondata contro la torre del giocatore;
+  la vittoria e la sconfitta. soak.mjs (3000 passi) e saves.mjs
+  (ripristino identico) su lvl09, in CI; lvl08.mjs; test di unita'. Foto
+  della partenza e del valico di sinistra.
+
+**Da provare giocando e tarare** (LV9, ECO.lvl09): quanto manca al nemico
+all'inizio, la pietra di partenza, la cadenza e la forza delle ondate,
+quanto in fretta il nemico rifa' le torri.
+
+### 9.275 Il segnalino del livello 9 sulla mappa della campagna
+
+Richiesta dell'autore (1 dicembre 2026, stessa PR di §9.270, 0.2621), con un
+disegno (una torre e una catapulta, 198 x 166, sfondo trasparente) e una
+foto del menu con una croce rossa a sinistra dell'8: "questa è l'icona da
+usare, va piazzata dove ti allego nello screenshot".
+
+- Il disegno e' `nuovi/sprites/cap9.png`; in nuovi.json "derivati" `cap_l9`,
+  largo 115 (alto 100, come il 7 e l'8), gruppo campagna.
+- menu.js: L9_MARK = (-592, -141) dal centro della mappa. Misurato sulla
+  foto dell'autore (2000 x 979): i numeri dell'1, del 7 e dell'8 danno la
+  scala (0,976) e il centro della mappa nella foto (1001, 496); la croce (il
+  baricentro dei suoi pixel rossi, (423, 358)) cade li'. Il numero 85 px
+  sopra, la freccia dall'8 al 9 a meta' strada (come §9.261).
+- campaignFit: col 9 sbloccato il segnalino piu' a sinistra e' il suo
+  (CAMP_LEFT9): la mappa sta fra l'elenco dei livelli e il bordo destro e
+  si rimpicciolisce solo se non ci sta.
+- Prove: foto del menu a 2000 x 967 (il 9 dove la croce), 1920 x 1080 e
+  1280 x 720 (tutta la mappa accanto all'elenco); test di unita'.
+
+### 9.276 Editor: i mini slider delle particelle del bouquet
+
+Richiesta dell'autore (2 dicembre 2026, stessa PR di §9.270, 0.2621):
+"nell'editor mettiamo anche dei mini slider fluido al posto dei tasti + e -
+per gli elementi del pennello bouquet" (in §9.237 i "-" e "+" erano rimasti
+solo li').
+
+- Nel riquadro delle particelle dell'erba ogni ciuffo ha il suo mini
+  slider (guida di 70 px, il valore a destra), al posto dei "-" e "+": lo
+  stesso degli altri slider dell'editor (sliders, slGroup: clic o
+  trascinamento sulla guida, anche fuori dal riquadro fino al rilascio),
+  da 0 a 12 particelle ogni 100 x 100 px, al decimo. Il nome della
+  particella col puntatore sul ciuffo resta.
+- Le densita' sono valori, non piu' gli indici dei passi (ed.brush.mix: di
+  partenza MEADOW_DEFAULT, 2, 2, 1). La convalida delle chiazze
+  (meadows.js cleanMeadow) accetta ogni numero da 0 a MEADOW_MAX (12; era:
+  solo i passi 0, 0,5, 1, 2, 3, 4, 6, 8, 12): le mappe di prima restano
+  buone.
+- Prove: meadows.mjs (trascinando i papaveri arrivano a 6,2, fra un passo e
+  l'altro di prima; un clic sulla guida a un terzo: 4; la chiazza nasce con
+  quelle densita'; le altre prove come prima); editor.mjs, mountains.mjs,
+  edgarrison.mjs (gli slider degli altri strumenti); test di unita'
+  (cleanMeadow: 5,3 si', 12,1, -1, "2", NaN no). Foto del riquadro.
+
+### 9.277 Il brano 3 della musica
+
+Richiesta dell'autore (2 dicembre 2026, stessa PR di §9.270, 0.2621), con
+tre WAV: "ti incollo tre strumenti dello stesso loop musicale che insieme
+fanno la terza traccia, 1 e 3 durano uguale, 2 dura poco ma ovviamente va
+ripetuto costantemente. Intanto integrali poi capiamo come regolare i
+volumi in base alle situazioni".
+
+- *I file* (Ableton, WAV 16 bit, 32 kHz, stereo): `nuovi/audio/loop3_1.wav`
+  (34,000 s: la parte grave, 93% dell'energia sotto i 200 Hz, volume medio
+  -12,8 dB), `loop3_2.wav` (4,000 s, -20,5 dB), `loop3_3.wav` (34,000 s,
+  -20,4 dB). In audio.json `musica3_1`, `musica3_2`, `musica3_3`: loop
+  gia' pronti, cosi' come sono (volume_originale, nessun incrocio), MP3 a
+  256 kbit/s come gli altri brani; tools/18 li fa; crediti in CREDITI.md.
+- *Il giro.* Le parti di un brano partono insieme e girano ognuna per conto
+  suo (audio.js): la 2 ogni 4 s, 8 giri e mezzo in uno delle altre. Al giro
+  la 1 e la 2 non saltano (la 1 al 99,9 percentile dei passi vicini); la 3
+  ha un passo di 0,058 dall'ultimo campione al primo, circa tre volte il
+  piu' grande del mezzo secondo intorno: lasciato cosi' (da sentire; se
+  scatta, da riesportare dall'autore).
+- *Il volume.* Il brano 3 al pieno suonava molto piu' forte degli altri:
+  -10,5 LUFS (EBU R128, tutte le parti al pieno), il brano 2 -20,5, il
+  brano 1 -25,7. Le tre parti hanno gain 0,32 (-10 dB), lo stesso per
+  tutte: il 3 alla pari col 2, l'equilibrio fra le parti com'e' (da
+  regolare a orecchio).
+- *Dove suona* (music.js BRANI.loop3, giro di 34 s; musicPlan): nel
+  livello 9, da solo (il livello nuovo non aveva ancora una musica sua);
+  nelle schermaglie a turno coi primi due (1, 2, 3: turni di giri interi
+  vicini a 5 minuti, il 3 di 9 giri, 306 s). Le parti per ora tutte al
+  pieno: i volumi secondo la partita si decidono con l'autore. Per
+  ascoltarlo in qualunque room: `?musica=loop3` (anche `loop1`, `loop2`).
+- Prove: test di unita' (la scaletta del livello 9 e delle schermaglie,
+  ?musica, i volumi, le voci del manifest); nel browser, nel livello 9 e nel
+  livello 2 con ?musica=loop3, le tre parti suonano in loop (34, 4 e 34 s
+  dopo la decodifica: niente coda dell'MP3) e salgono al loro volume.
+
+### 9.278 Il brano 3: la sequenza delle combinazioni; il livello 4
+
+Richiesta dell'autore (2 dicembre 2026, stessa PR di §9.270, 0.2621):
+"mettiamola anche per il livello 4 come musica di partenza, per poi
+alternarla con quella del livello 1. Per i volumi: facciamo partire solo il
+piano (3-2), poi facciamo crescere piano piano i bassi (traccia 3-1) e
+infine il soundscape (3-3) poi facciamo calare dopo qualche loop 3-1,
+lasciando solo 3-3 e 3-2. Poi spegniamo 3-2 e lasciamo solo 3-3, poi
+aggiungiamo 3-1 e infine 3-2, insomma deve essere una sequenza che gioca
+coi volumi in modo da creare armonicamente piu' combinazioni possibili tra
+questi tre loop, pero' senza essere contestuali con il gioco. Ideiamo
+insieme una sequenza [...] in modo fluido e senza "strattoni"".
+
+- *Il livello 4* (musicPlan): il brano 3 per primo, poi a turno col brano
+  2 (quello del livello 1), turni di giri interi vicini a 5 minuti (306 e
+  320 s). Prima: solo il brano 1.
+- *La sequenza* (music.js SEQ3, la proposta da rivedere con l'autore; P il
+  piano 3-2, B i bassi 3-1, S il soundscape 3-3; in giri del brano, 34 s):
+  P (2) -> P+B (i bassi in 2 giri, poi 2) -> P+B+S (3) -> P+S (2) -> S (2)
+  -> S+B (2) -> S+B+P (3) -> B+P (2) -> di nuovo P (escono i bassi). Ogni
+  passo cambia una parte sola, che entra o esce in un giro intero (i primi
+  bassi in due) con una curva dolce (smoothstep), e i passi cadono
+  all'inizio di un giro. Un ciclo: 27 giri, 15'18". Attraversa sei delle
+  sette combinazioni: manca B da solo (i bassi soli, tutti sotto i 200 Hz,
+  mi sembravano vuoti; si puo' aggiungere come pausa). Non segue la
+  partita. Le tre parti seguono il volume da vicino (PART_TAU 2 s: la
+  rampa e' gia' nella sequenza).
+- *Riprende da dove era:* quando il brano torna nella scaletta (livello 4,
+  schermaglie) la sequenza continua invece di ripartire dal piano solo:
+  audio.js planAt da' anche `played`, quanto il brano ha gia' suonato nei
+  giri prima, e la sequenza va col tempo suonato in tutto.
+- *L'anteprima:* il ciclo intero mixato come lo mixa il gioco (le stesse
+  curve, il gain 0,32), in un MP3 da ascoltare (build/, non versionato;
+  mandato all'autore).
+- Prove: test di unita' (la sequenza: comincia col piano solo, ogni passo
+  una parte, nessun salto oltre l'1% in un decimo di secondo su due cicli,
+  il ritorno all'inizio, played; la scaletta del livello 4; planAt);
+  nel browser il livello 4 e il 9 partono col brano 3, il piano solo.
+
+### 9.279 Il brano 3: il piano piu' basso, il piano da solo solo all'inizio
+
+Richiesta dell'autore (2 dicembre 2026, stessa PR di §9.270, 0.2621):
+"volumi: il piano e' troppo forte, riducilo di un po', nel loop da 15min la
+parte solo piano dura troppo, dovrebbe durare al max 30 secondi,
+altrimenti la gente [...] toglie la musica senza neanche ascoltarla
+perche' pensa sia solo quello. il resto del loop mi sembra vada bene, ci
+saranno anche gli effetti sonori in game per cui l'effetto complessivo
+dovrebbe essere buono".
+
+- *Il piano* (musica3_2): gain 0,23, era 0,32 (-3 dB rispetto ai bassi e
+  al soundscape).
+- *Il piano da solo:* solo l'inizio del brano (SEQ3_INTRO, mezzo giro, 17
+  s), poi i bassi entrano in un giro (erano due) e si sentono gia' (sopra
+  -20 dB) a 23,7 s. Il ciclo non ci ripassa: prima, dopo B+P, i bassi
+  uscivano per il piano solo e rientravano; ora dopo S+B+P esce il
+  soundscape e si torna a P+B, la stessa combinazione che seguiva. Il
+  resto come in §9.278: P+B (2 giri) -> P+B+S (3) -> P+S (2) -> S (2) ->
+  S+B (2) -> S+B+P (3) -> di nuovo P+B; il ciclo e' di 20 giri, 11'20"
+  (prima 15'18"), piu' i 17 s dell'inizio una volta sola.
+- Prove: test di unita' (il piano da solo al piu' 30 s su tre cicli, il
+  ritorno a P+B, nessun salto, ogni passo una parte sola, il gain);
+  l'anteprima del ciclo rifatta coi volumi nuovi e mandata all'autore.
+
+### 9.280 Il brano 3 nei livelli 5 e 6 e nel menu principale
+
+Richiesta dell'autore (2 dicembre 2026, stessa PR di §9.270, 0.2621): "la
+traccia 3: facciamola partire anche nel livello 5 come seconda traccia, e
+nel livello 6 come prima traccia. Livello 7: usiamo la traccia 2. Menu
+principale: usiamo la traccia 3."
+
+- Le scalette (music.js musicPlan): il livello 5 brano 2 (al pieno, come
+  prima: la battaglia e' in corso), poi il 3, poi l'1 (prima: 2 e 1); il
+  livello 6 il brano 3, poi l'1 (prima: solo l'1); il menu principale il
+  brano 3 (prima nel menu niente musica: app.js musicRoom ora vale per tutte
+  le room; parte al primo clic, come gli altri suoni). Il livello 7 era gia'
+  col solo brano 2 (§9.178): com'era.
+- Prove: test di unita' (le scalette); nel browser il menu e il livello 6
+  partono col brano 3 (il piano solo), il 5 col 2 al pieno, il 7 col 2;
+  pausevol.mjs (il volume della musica nel menu di pausa).
+
+### 9.281 Le scalette dei livelli 2, 8 e 9
+
+Richiesta dell'autore (2 dicembre 2026, stessa PR di §9.270, 0.2621):
+"livello 8: 1 > 2> 3, livello 2: 1 > 2, livello 9: 3 > 1 > 2".
+
+- music.js musicPlan: il livello 8 brani 1, 2, 3 (prima solo l'1); il 2
+  brani 1 e 2 (prima solo l'1); il 9 brani 3, 1, 2 (prima solo il 3, §9.277).
+  Turni di giri interi vicini a 5 minuti, come le altre scalette; la
+  sequenza del brano 3 riprende da dove era (§9.278).
+- Prove: test di unita' (le scalette).
+
+### 9.282 Il menu principale: il brano 3 da 7'39"
+
+Richiesta dell'autore (2 dicembre 2026, stessa PR di §9.270, 0.2621):
+"menu: facciamo iniziare il loop 3 a 7.39 (il basso inizia a rientrare)".
+
+- Nel menu la sequenza del brano 3 non parte dal piano solo: entra al
+  punto in cui suona il soundscape da solo e rientrano i bassi (7'39"
+  dell'anteprima, 459 s: l'inizio della combinazione S+B), poi prosegue
+  e gira come negli altri posti. music.js `seq3At(k)` (il secondo in cui
+  comincia la combinazione k) e `seqOffset` nella scaletta del menu, che
+  audio.js passa alla musica (info.offset). Il punto si calcola dalla
+  sequenza: se cambiano le durate, resta "quando rientrano i bassi".
+- Prove: test di unita' (459 s; all'inizio il soundscape solo, un giro
+  dopo soundscape e bassi); nel browser, dopo 20 s nel menu, il soundscape
+  al pieno, il piano spento, i bassi che salgono.

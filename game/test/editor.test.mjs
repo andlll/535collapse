@@ -27,15 +27,17 @@ import { setLanguage } from "../src/i18n.js";
 import { TEXTS } from "../src/texts.js";
 import { expandModItems, MOD_ITEMS } from "../src/modbridge.js"; // §9.253
 
-test("§9.180 la mappa vuota e' uno scenario come quelli di tools/12", () => {
+test("§9.180 la mappa vuota e' uno scenario come quelli del gioco", () => {
   const m = newMap();
   const sc = JSON.parse(readFileSync(new URL("../../scenari/sk_padus.json", import.meta.url), "utf8"));
   assert.equal(m.format, MAP_FORMAT);
   assert.equal(m.format, sc.format);
   // ([§9.232] le mappe nuove sono della versione 2: la partenza e' solo la
-  // vista; gli scenari del gioco restano della 1, partenza e centro insieme)
+  // vista; [§9.271] anche gli scenari del gioco, ora da mappe/*.dvmap con
+  // tools/24: nelle schermaglie la partenza torna il centro della sua parte)
   assert.equal(m.version, 2);
-  assert.equal(sc.version, 1);
+  assert.equal(sc.version, 2);
+  assert.equal(sc.instances.filter((e) => e.object === "centro").length, 2);
   for (const k of ["name", "width", "height", "background", "colour", "view", "instances"]) assert.ok(k in m, k);
   assert.deepEqual(Object.keys(m.view), Object.keys(sc.view));
   assert.equal(m.width, 6000);
@@ -202,7 +204,7 @@ test("§9.182 modifiche, annulla e ripeti", { skip: !existsSync(new URL("../asse
   assert.deepEqual(stylesOf({ object: "ocr_12", x: 0, y: 0 }, objects).at, HOUSES.indexOf("ocr_12"));
   assert.equal(stylesOf({ object: "albero", sprite: objects.albero.choices[3], x: 0, y: 0 }, objects).at, 3);
   assert.equal(stylesOf({ object: "albero", x: 70, y: 90 }, objects).at, variantOf(70, 90, 8)); // senza sprite: quella mostrata
-  assert.equal(stylesOf({ object: "miniera_oro", x: 0, y: 0 }, objects), null);
+  assert.equal(stylesOf({ object: "castelloruin", x: 0, y: 0 }, objects), null); // (§9.270: la miniera ora ha i suoi stili)
   const assets = { sprites: {}, frame: () => null, groupsOfTier: () => [] };
   const map = newMap();
   map.instances.push({ object: "manager", x: 100, y: 100, scale_x: 1, scale_y: 1, rotation: 0 },

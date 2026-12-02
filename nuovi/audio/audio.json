@@ -506,6 +506,45 @@
       "kbit": 256,
       "gain": 1,
       "nota": "il brano 2: le percussioni 2 (4,000 s, WAV 16 bit, 32 kHz): da zero al pieno nelle battaglie con almeno 5 nemici vicini (game/src/music.js). Volume medio -24,1 dB, picco -10,2; al giro nessun salto. [§9.161] MP3 a 256 kbit/s senza taglio degli acuti, come gli archi (§9.160)."
+    },
+    "musica3_1": {
+      "da": "loop3_1.wav",
+      "tagli": [[0, 34000]],
+      "loop": {
+        "incrocio_ms": 0,
+        "stereo": true
+      },
+      "musica": true,
+      "volume_originale": true,
+      "kbit": 256,
+      "gain": 0.32,
+      "nota": "il brano 3 (dell'autore: Ableton, 34,000 s, WAV 16 bit, 32 kHz, caricato il 2 dicembre 2026), parte 1: la parte grave (93% dell'energia sotto i 200 Hz). Volume medio -12,8 dB, picco -5,4; al giro un passo di 0,027, al 99,9 percentile di quelli vicini. [§9.277] gain 0,32 (-10 dB) come le altre due parti: il brano al pieno suonava a -10,5 LUFS, il brano 2 al pieno a -20,5 (il brano 1 a -25,7); cosi' il 3 e' alla pari col 2, con l'equilibrio fra le sue parti com'e'. Per ora al pieno (game/src/music.js). MP3 a 256 kbit/s come gli archi (§9.160)."
+    },
+    "musica3_2": {
+      "da": "loop3_2.wav",
+      "tagli": [[0, 4000]],
+      "loop": {
+        "incrocio_ms": 0,
+        "stereo": true
+      },
+      "musica": true,
+      "volume_originale": true,
+      "kbit": 256,
+      "gain": 0.23,
+      "nota": "il brano 3, parte 2 (4,000 s, WAV 16 bit, 32 kHz): gira da sola ogni 4 s, partita con le altre (34 s: 8 giri e mezzo). Volume medio -20,5 dB, picco -5,9; al giro nessun salto. [§9.277] gain 0,32 come le altre due parti; [§9.279, richiesta dell'autore: \"il piano e' troppo forte, riducilo di un po'\"] 0,23 (-3 dB rispetto alle altre due). I volumi: la sequenza di game/src/music.js (SEQ3)."
+    },
+    "musica3_3": {
+      "da": "loop3_3.wav",
+      "tagli": [[0, 34000]],
+      "loop": {
+        "incrocio_ms": 0,
+        "stereo": true
+      },
+      "musica": true,
+      "volume_originale": true,
+      "kbit": 256,
+      "gain": 0.32,
+      "nota": "il brano 3, parte 3 (34,000 s, WAV 16 bit, 32 kHz). Volume medio -20,4 dB, picco -5,8. Al giro, dall'ultimo campione al primo, un passo di 0,058 (-25 dBFS), circa tre volte il piu' grande del mezzo secondo intorno: lasciato cosi' com'e' (da sentire; se si sente uno scatto, da riesportare). [§9.277] gain 0,32 come le altre due parti; per ora al pieno."
     }
   }
 }

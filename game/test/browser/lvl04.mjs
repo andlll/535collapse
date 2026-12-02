@@ -1,5 +1,5 @@
 // Prova nel browser della regia del livello 4 (§9.52), nella mappa
-// dell'autore (mappe/lvl04.tmx):
+// dell'autore (mappe/lvl04.dvmap):
 //   partenza  = risorse medie; il centro nemico nella base sud, con la regia
 //               economica e 4 lavoratori; la base nord fuori dall'economia
 //               (noEco), quella sud dentro; obiettivi e primo dialogo

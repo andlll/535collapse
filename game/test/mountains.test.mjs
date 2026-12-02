@@ -150,7 +150,9 @@ test("§9.216 le chiazze d'erba: quante, dove, sempre uguali, i limiti", () => {
   assert.ok(Object.values(meadowCounts(big)).reduce((a, b) => a + b, 0) <= MEADOW_LIMITS.patch);
   const inPt = () => true;
   assert.deepEqual(cleanMeadow({ pts: sq, mix: { dark: 2, mid: 0 }, seed: 3 }, inPt), { pts: sq, mix: { dark: 2 }, seed: 3 });
-  assert.equal(cleanMeadow({ pts: sq, mix: { dark: 5 } }, inPt), null, "densita' fuori dai passi");
+  // ([§9.276] le densita' senza passi: da 0 a 12, numeri)
+  assert.deepEqual(cleanMeadow({ pts: sq, mix: { dark: 5.3 } }, inPt), { pts: sq, mix: { dark: 5.3 } });
+  for (const v of [12.1, -1, "2", NaN, Infinity]) assert.equal(cleanMeadow({ pts: sq, mix: { dark: v } }, inPt), null, "densita' " + v);
   assert.equal(cleanMeadow({ pts: sq, mix: { rose: 1 } }, inPt), null, "particella sconosciuta");
   assert.equal(cleanMeadow({ pts: sq.slice(0, 2), mix: {} }, inPt), null);
 });

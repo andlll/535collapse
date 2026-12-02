@@ -23,6 +23,7 @@ import { FAM, buttonAlpha, canBuild } from "./buildings.js";
 import { dcos, dhypot, dsin } from "./dmath.js"; // §9.152
 import { pathEnemy } from "./multiplayer.js"; // §9.155
 import { inHunterSight } from "./fog.js"; // §9.209
+import { RES_STYLES, RES_LOW } from "./mapfile.js"; // §9.270
 
 const iso = (dir) => 1 - 0.36 * Math.abs(dsin(degtorad(dir)));
 const FIELD_HOE_VOL = 0.6; // §9.212: la zappa del contadino al campo di grano (-4,4 dB)
@@ -1719,6 +1720,16 @@ export function resource(p, kind) {
     // [§9.203] la variante scelta nell'editor (world.js loadRoom): il tipo
     // anche (l'albero che muore lo usa); alb1_F (la F dell'editor) no
     restyle(i, w, sprite) {
+      // [§9.270] miniera e rovine di pietra: lo stile; con poca pietra lo
+      // sprite cambia (step) se lo stile ne ha uno (la rovina piccola nuova:
+      // anche lei la fase 1, come pietra_grande)
+      if (RES_STYLES[kind]) {
+        if (!RES_STYLES[kind].includes(sprite)) return;
+        i.sprite_index = sprite;
+        if (RES_LOW[sprite]) i.fase = 1;
+        w.moved(i);
+        return;
+      }
       const k = ALB.indexOf(sprite);
       if ((kind !== "albero" && kind !== "albero_fake") || k < 0) return;
       i.type = k + 1;
@@ -1726,9 +1737,11 @@ export function resource(p, kind) {
       w.moved(i);
     },
     step(i, w) {
-      if (kind === "pietra_grande" && i.fase === 1 && i.stone < 425) {
+      // ([§9.270] sotto meta' della pietra: 425 per pietra_grande [C], 225
+      // per la rovina piccola nuova; lo sprite con poca pietra del suo stile)
+      if (i.fase === 1 && i.stone < cfg.amount[1] / 2 && (kind === "pietra_grande" || kind === "pietr_piccolo")) {
         i.fase = 2;
-        i.sprite_index = "pietra_grande2";
+        i.sprite_index = RES_LOW[i.sprite_index] || "pietra_grande2"; // (la maschera e' la stessa)
       }
       reveal(i, w, cfg.dist, cfg.fog);
       if (w.room === "menu" && cfg.fog) i.visible = true;
@@ -1739,6 +1752,9 @@ export function resource(p, kind) {
       if (cfg.dying) {
         const m = w.create(cfg.dying, i.x, i.y);
         if (i.type) { m.type = i.type; m.sprite_index = ALB[i.type - 1]; }
+        // ([§9.270] lo stile della risorsa, con poca pietra se ne ha: per
+        // quelle dell'originale e' lo sprite del *_morente)
+        if (RES_STYLES[kind]) m.sprite_index = RES_LOW[i.sprite_index] || i.sprite_index;
         // [Segnalazione dell'autore, §9.107] albero_morente nasce invisibile
         // [C] e si rivela vicino a un alleato (dying, Step): nel porting non si
         // rivelava mai, l'albero finito spariva di colpo invece di sbiadire.

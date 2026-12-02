@@ -33,20 +33,48 @@ import { planAt } from "../src/audio.js";
 test("§9.161 la scaletta: lvl01 solo il brano 2, schermaglie a turno dal brano 1, lvl03 e lvl05 dal 2", () => {
   assert.deepEqual(musicPlan("lvl01").segs, [["loop2", Infinity]]);
   assert.deepEqual(musicPlan("match").segs, [["loop1", Infinity]]);
-  assert.deepEqual(musicPlan("lvl02").segs, [["loop1", Infinity]]);
+  assert.deepEqual(musicPlan("lvl02").segs, [["loop1", 294], ["loop2", 320]]); // (§9.281: era il solo brano 1)
   // turni di giri interi, il piu' vicino possibile a 5 minuti
-  assert.deepEqual(musicPlan("sk_padus").segs, [["loop1", 294], ["loop2", 320]]);
+  // ([§9.277] i tre brani a turno)
+  assert.deepEqual(musicPlan("sk_padus").segs, [["loop1", 294], ["loop2", 320], ["loop3", 306]]);
   assert.deepEqual(musicPlan("lvl03").segs, [["loop2", 320], ["loop1", 294]]);
   assert.equal(musicPlan("lvl05").full, true);
   assert.equal(musicPlan("lvl03").full, false);
   const p = musicPlan("sk_padus");
-  assert.deepEqual(planAt(p, 10), { brano: "loop1", start: 0, key: "0:0", full: false });
-  assert.deepEqual(planAt(p, 300), { brano: "loop2", start: 294, key: "0:1", full: false });
-  assert.deepEqual(planAt(p, 614 + 5), { brano: "loop1", start: 614, key: "1:0", full: false });
+  assert.deepEqual(planAt(p, 10), { brano: "loop1", start: 0, key: "0:0", full: false, played: 0 });
+  assert.deepEqual(planAt(p, 300), { brano: "loop2", start: 294, key: "0:1", full: false, played: 0 });
+  assert.deepEqual(planAt(p, 614 + 5), { brano: "loop3", start: 614, key: "0:2", full: false, played: 0 });
+  // ([§9.278] played: quanto il brano ha gia' suonato nei giri prima)
+  assert.deepEqual(planAt(p, 920 + 5), { brano: "loop1", start: 920, key: "1:0", full: false, played: 294 });
+  assert.equal(planAt(p, 920 + 614 + 5).played, 306);
   assert.equal(planAt(musicPlan("lvl05"), 5).full, true);
   assert.equal(planAt(musicPlan("lvl05"), 614 + 5).full, false); // il secondo giro del brano 2 no
   assert.equal(planAt(musicPlan("lvl01"), 5000).brano, "loop2");
   assert.deepEqual(BRANI.loop2.parts, ["musica2_piano", "musica2_bass", "musica2_dr1", "musica2_dr2"]);
+});
+
+// [§9.277] il brano 3 dell'autore: tre parti, nel livello 9 e a turno nelle
+// schermaglie; ?musica=loop3 lo fa suonare da solo in qualunque room; per
+// ora le tre parti al pieno; le parti, i giri, il gain nel manifest della
+// pipeline (nuovi/audio/audio.json)
+test("§9.277 il brano 3", async () => {
+  const { musicLevels } = await import("../src/music.js");
+  const { readFileSync } = await import("node:fs");
+  assert.deepEqual(BRANI.loop3, { parts: ["musica3_1", "musica3_2", "musica3_3"], cycle: 34 });
+  assert.deepEqual(musicPlan("lvl09").segs, [["loop3", 306], ["loop1", 294], ["loop2", 320]]); // §9.281
+  assert.deepEqual(musicPlan("lvl02", "loop3").segs, [["loop3", Infinity]]);
+  assert.deepEqual(musicPlan("sk_urbs", "loop2").segs, [["loop2", Infinity]]);
+  assert.deepEqual(musicPlan("match", "nessuno").segs, [["loop1", Infinity]]);
+  const m = { al: { get: () => -1 }, dayLen: 4000 };
+  // ([§9.278] la sequenza: all'inizio il piano da solo)
+  const L = musicLevels(m, { night: 0, pop: 0 }, { brano: "loop3", elapsed: 3 }, null);
+  assert.deepEqual([L.musica3_1, L.musica3_2, L.musica3_3], [0, 1, 0]);
+  const A = JSON.parse(readFileSync(new URL("../../nuovi/audio/audio.json", import.meta.url), "utf8")).suoni;
+  for (const [k, ms] of [["musica3_1", 34000], ["musica3_2", 4000], ["musica3_3", 34000]]) {
+    assert.ok(A[k].musica && A[k].volume_originale && A[k].loop.incrocio_ms === 0, k);
+    assert.deepEqual(A[k].tagli, [[0, ms]]);
+    assert.equal(A[k].gain, k === "musica3_2" ? 0.23 : 0.32); // (§9.279: il piano -3 dB)
+  }
 });
 
 // un mondo finto: nemici e alleati in fila
@@ -95,4 +123,57 @@ test("§9.161 il brano 2: piano costante, basso in 10 s, percussioni col combatt
   assert.deepEqual([L3(10).musica2_bass, L3(10).musica2_dr1, L3(10).musica2_dr2], [1, 1, 1]);
   assert.equal(L3(10 + MUSIC.fullHold).musica2_dr1, 1);
   assert.equal(L3(11 + MUSIC.fullHold).musica2_dr1, 0);
+});
+
+// [§9.278] la sequenza del brano 3: ogni passo cambia una parte sola; i
+// volumi senza salti (al decimo di secondo); le combinazioni che attraversa;
+// riprende da dove era (played); il livello 4 col brano 3 per primo, poi il 2.
+// [§9.279] il piano da solo solo all'inizio, e al piu' 30 s (gli altri sotto
+// il 10%, -20 dB); il ciclo non ci ripassa
+test("§9.278-§9.279 la sequenza delle combinazioni del brano 3", async () => {
+  const { SEQ3, SEQ3_INTRO, SEQ3_PARTS, seq3Levels, musicLevels } = await import("../src/music.js");
+  const key = (mix) => ["P", "B", "S"].filter((k) => mix[k]).join("");
+  assert.equal(key(SEQ3_INTRO.mix), "P");
+  assert.deepEqual(SEQ3.map((s) => key(s.mix)), ["PB", "PBS", "PS", "S", "BS", "PBS"]);
+  SEQ3.forEach((s, k) => {
+    const prev = k === 0 ? SEQ3[SEQ3.length - 1].mix : SEQ3[k - 1].mix;
+    assert.equal(["P", "B", "S"].filter((q) => !!prev[q] !== !!s.mix[q]).length, 1, "passo " + k);
+  });
+  assert.equal(["P", "B", "S"].filter((q) => !!SEQ3_INTRO.mix[q] !== !!SEQ3[0].mix[q]).length, 1);
+  const len = SEQ3.reduce((n, s) => n + s.ramp + s.hold, 0) * 34, intro = SEQ3_INTRO.hold * 34;
+  assert.equal(len, 20 * 34);
+  const at0 = seq3Levels(0);
+  assert.deepEqual([at0[SEQ3_PARTS.P], at0[SEQ3_PARTS.B], at0[SEQ3_PARTS.S]], [1, 0, 0]);
+  let prev = seq3Levels(0), worst = 0, soloLast = 0;
+  for (let t = 0.1; t < intro + 3 * len; t += 0.1) {
+    const v = seq3Levels(t);
+    for (const n of Object.values(SEQ3_PARTS)) { worst = Math.max(worst, Math.abs(v[n] - prev[n])); assert.ok(v[n] >= 0 && v[n] <= 1); }
+    if (v[SEQ3_PARTS.P] > 0.5 && v[SEQ3_PARTS.B] < 0.1 && v[SEQ3_PARTS.S] < 0.1) soloLast = t;
+    prev = v;
+  }
+  assert.ok(worst < 0.01, "salto " + worst); // (in 0,1 s al piu' l'1%: la rampa piu' corta e' un giro)
+  assert.ok(soloLast <= 30, "il piano da solo fino a " + soloLast.toFixed(1) + " s");
+  // dopo S+B+P si torna a P+B (esce il soundscape), senza il piano solo
+  const end = seq3Levels(intro + len - 1), back = seq3Levels(intro + len + 34 + 5);
+  assert.ok(end[SEQ3_PARTS.B] > 0.99 && end[SEQ3_PARTS.P] > 0.99 && end[SEQ3_PARTS.S] > 0.99);
+  assert.ok(back[SEQ3_PARTS.B] > 0.99 && back[SEQ3_PARTS.P] > 0.99 && back[SEQ3_PARTS.S] < 0.01);
+  // riprende da dove era: il turno dopo con played
+  const m = { al: { get: () => -1 }, dayLen: 4000 }, g = { night: 0, pop: 0 };
+  const a = musicLevels(m, g, { brano: "loop3", elapsed: 10, played: 306 }, null), b = seq3Levels(316);
+  assert.equal(a.musica3_1, b.musica3_1);
+  assert.deepEqual(musicPlan("lvl04").segs, [["loop3", 306], ["loop2", 320]]);
+  // [§9.280] il 5 col brano 3 come secondo, il 6 per primo, il menu col 3, il 7 col 2
+  assert.deepEqual(musicPlan("lvl05").segs, [["loop2", 320], ["loop3", 306], ["loop1", 294]]);
+  assert.equal(musicPlan("lvl05").full, true);
+  assert.deepEqual(musicPlan("lvl06").segs, [["loop3", 306], ["loop1", 294]]);
+  assert.deepEqual(musicPlan("menu").segs, [["loop3", Infinity]]);
+  // [§9.282] il menu entra nella sequenza a 7'39": il soundscape da solo, rientrano i bassi
+  const { musicLevels: ML } = await import("../src/music.js");
+  assert.equal(musicPlan("menu").seqOffset, 459);
+  const m0 = ML({ al: { get: () => -1 }, dayLen: 4000 }, { night: 0, pop: 0 }, { brano: "loop3", elapsed: 0, offset: 459 }, null);
+  assert.deepEqual([m0.musica3_1, m0.musica3_2, m0.musica3_3], [0, 0, 1]);
+  const m1 = seq3Levels(459 + 34 + 1);
+  assert.ok(m1.musica3_1 > 0.99 && m1.musica3_3 > 0.99 && m1.musica3_2 < 0.01);
+  assert.deepEqual(musicPlan("lvl07").segs, [["loop2", Infinity]]);
+  assert.deepEqual(musicPlan("lvl08").segs, [["loop1", 294], ["loop2", 320], ["loop3", 306]]); // §9.281
 });

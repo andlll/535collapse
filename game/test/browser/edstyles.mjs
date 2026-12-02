@@ -18,6 +18,10 @@
 //                nascere le sue nuvole. [§9.206] Con le impostazioni
 //                dell'editor: il banco a densita' 0,5 (il nemico vede a tre
 //                quarti) e veloce; la estetica con 8 nuvole verso sinistra
+//   risorse    = [§9.270] la miniera miniera_b2, le rovine pietra_grande_b1 e
+//                pietra_piccolo_b1 (i loro stili), una miniera senza stile
+//                (lo sprite dell'oggetto); la rovina piccola con poca pietra
+//                diventa pietra_piccolo_b2
 // Esce con codice 1 se qualcosa non torna.
 //
 //   python3 -m http.server 8123 --directory game     (in un altro terminale)
@@ -44,6 +48,8 @@ await page.evaluate(async () => {
                             I("centro", 700, 700, { side: "red", hall: true }), I("centro", 5300, 900, { side: "blue", hall: true }),
                             I("casa", 1900, 1500, { side: "red", sprite: "c1s" }), I("casa", 4100, 4500, { side: "blue", sprite: "c5s" }),
                             I("albero", 3000, 3000, { sprite: "alb6" }), I("albero_fake", 3300, 3000, { sprite: "alb1_F" }),
+                            I("miniera_oro", 2400, 1200, { sprite: "miniera_b2" }), I("miniera_oro", 2400, 1700),
+                            I("pietra_grande", 1000, 2600, { sprite: "pietra_grande_b1" }), I("pietr_piccolo", 1600, 2700, { sprite: "pietra_piccolo_b1" }),
                             I("nebbia_banco", 3000, 4000, { fog: { density: 0.5, speed: 2 } }), I("sk_nebbia", 2000, 4300, { fog: { count: 8, speed: -1 } })] };
   const v = mf.validateMap(map, (await import("/src/editmap.js")).allowedObjects(), await (await fetch("assets/objects.json")).json());
   if (v.errors) throw new Error(v.errors.join(", "));
@@ -58,6 +64,8 @@ const got = await page.evaluate(() => {
   const t = at("albero", 3000, 3000), f = at("albero_fake", 3300, 3000);
   return { red: at("casa", 1900, 1500)?.sprite_index, blue: at("enemy_house", 4100, 4500)?.sprite_index,
            tree: t && [t.sprite_index, t.type], fake: f && f.sprite_index,
+           mines: [at("miniera_oro", 2400, 1200)?.sprite_index, at("miniera_oro", 2400, 1700)?.sprite_index],
+           ruins: [at("pietra_grande", 1000, 2600)?.sprite_index, at("pietr_piccolo", 1600, 2700)?.sprite_index],
            centri: pos("centro"), cpu: pos("enemy_centro"), sk: window.__game.g.sk && window.__game.g.sk.victory };
 });
 res.partita = got;
@@ -82,6 +90,16 @@ check("l'albero alb6 col tipo 6", got.tree && got.tree[0] === "alb6" && got.tree
 check("l'albero finto: uno degli otto, non alb1_F", /^alb[1-8]$/.test(got.fake || ""));
 check("due centri per parte (partenza e municipio)", JSON.stringify(got.centri) === "[[700,700],[1500,1500]]" && JSON.stringify(got.cpu) === "[[4500,4500],[5300,900]]");
 check("vittoria: municipio", got.sk === "townhall");
+check("le miniere: miniera_b2 e quella dell'oggetto", JSON.stringify(got.mines) === '["miniera_b2","miniera"]');
+check("le rovine: pietra_grande_b1 e pietra_piccolo_b1", JSON.stringify(got.ruins) === '["pietra_grande_b1","pietra_piccolo_b1"]');
+const low = await page.evaluate(() => {
+  const w = window.__game.world, r = [...w.all("pietr_piccolo")].find((i) => i.x === 1600 && i.y === 2700);
+  r.stone = 200;
+  window.__game.advance(2);
+  return r.sprite_index;
+});
+check("la rovina piccola con poca pietra: pietra_piccolo_b2", low === "pietra_piccolo_b2");
+res.poca = low;
 // il municipio in piu' distrutto: non si perde; poi la partenza: si'
 const lose = async (x, y) => {
   await page.evaluate(([x, y]) => { const w = window.__game.world, c = [...w.all("centro")].find((i) => i.x === x && i.y === y); c.life = 0; }, [x, y]);

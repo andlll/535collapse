@@ -12,7 +12,7 @@
 // - in basso un riquadro con lo strumento scelto (le sue opzioni).
 //
 // La mappa dell'editor e' uno scenario ("535-scenario", §9.3): lo stesso
-// formato che scrive tools/12_tiled_import.py e che il gioco carica
+// formato degli scenari del gioco (scenari/, da tools/24) e che il gioco carica
 // (tools/07_scene.py), cosi' una mappa fatta qui e una fatta in Tiled sono
 // la stessa cosa.
 //
@@ -84,7 +84,7 @@ import { ISO, riverGeometry, riverCells, riverIn } from "./rivers.js";
 import { MOD_ITEMS, MOD_PIECES, MOD_RAILS, modLayoutBest, expandModItems, bridgeGroups, bridgeCenter, restyleBridge, roadBridge, crossings,
          waterOnly, styleOf, itemOfStyle } from "./modbridge.js"; // §9.245, §9.247, §9.253, §9.255 (§9.258: le ringhiere)
 import { MOUNTAIN_STEPS, MOUNTAIN_LIMITS, MOUNTAIN_SKINS, crestProblem, baseProblem } from "./mountains.js"; // §9.214, §9.215 (§9.237: le pelli; §9.263: i limiti)
-import { MEADOW_KEYS, MEADOW_LABEL, MEADOW_STEPS, MEADOW_DEFAULT, MEADOW_LIMITS, meadowTotal } from "./meadows.js"; // §9.216
+import { MEADOW_KEYS, MEADOW_LABEL, MEADOW_MAX, MEADOW_DEFAULT, MEADOW_LIMITS, meadowTotal } from "./meadows.js"; // §9.216
 import { strokeOutlines, forestStep, TreeGrid, pointInPoly } from "./editbrush.js";
 import { vrand } from "./rng.js";
 import { Particles } from "./particles.js"; // §9.218: le icone dell'erba
@@ -599,9 +599,10 @@ export function meadowLayout(panel) {
   const rows = Math.ceil(MEADOW_KEYS.length / per), h = 50 + rows * 60, box = [x1, y1 - 14 - h, x2, y1 - 14];
   const groups = MEADOW_KEYS.map((key, k) => {
     const x = x1 + 20 + (k % per) * gw, cy = box[1] + 70 + Math.floor(k / per) * 60;
-    // ([§9.231] il ciuffo e i suoi "-" "+" vicini, come gli altri gruppi)
+    // ([§9.276] il ciuffo e il suo mini slider, col valore a destra: come
+    // slAt ma corto; erano "-" e "+")
     return { key, icon: [x + 40, cy + 16], tip: [x, cy - 22, x + 80, cy + 20], label: [x + 12, cy],
-             minus: [x + 100, cy, 14], value: [x + 140, cy], plus: [x + 180, cy, 14] };
+             track: [x + 92, x + 162, cy], value: [x + 190, cy], room: 40 };
   });
   return { box, groups, title: [x1 + 32, box[1] + 22] };
 }
@@ -734,8 +735,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
                sel: new Set(), over: null, move: null, box: null, clip: null,
                cat: 0, scroll: CATALOG.map(() => 0), pick: null, style: ITEMS.map((l) => l.map(() => 0)), palHover: null,
                // [§9.185] il pennello: cosa, larghezza (px) e densita' (0..5, §9.263: coi decimali), la pennellata in corso
-               brush: { kind: "forest", w: 600, d: 3, mix: Object.fromEntries(MEADOW_KEYS.map((k) => [k, MEADOW_STEPS.indexOf(MEADOW_DEFAULT[k])])) }, stroke: null,
-               mixHover: null, // [§9.216] il "-" o "+" delle particelle sotto il puntatore
+               brush: { kind: "forest", w: 600, d: 3, mix: { ...MEADOW_DEFAULT } }, stroke: null, // (§9.276: le densita', non i passi)
                mixTip: null, // [§9.218] l'icona sotto il puntatore (il suo nome)
                // [§9.186] la simmetria di ogni strumento (spenta di partenza)
                sym: { select: "none", insert: "none", brush: "none", line: "none", erase: "none", mountain: "none" }, symHover: null,
@@ -1094,6 +1094,10 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       const B = brushLayout(L.panel);
       add("brush:w", B.width, BRUSH_W[0], BRUSH_W[1], roundTo(1), () => ed.brush.w, (v) => { ed.brush.w = v; });
       if (ed.brush.kind === "forest") add("brush:d", B.density, 0, BRUSH_SPACING.length - 1, roundTo(0.01), () => ed.brush.d, (v) => { ed.brush.d = v; });
+      // ([§9.276] le particelle dell'erba: un mini slider per una, al decimo)
+      if (ed.brush.kind === "grass") {
+        for (const G of meadowLayout(L.panel).groups) add("mix:" + G.key, G, 0, MEADOW_MAX, roundTo(0.1), () => ed.brush.mix[G.key], (v) => { ed.brush.mix[G.key] = v; });
+      }
     }
     return out;
   };
@@ -1223,7 +1227,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       }
       if (st.kind === "grass") { // [§9.216] le chiazze d'erba, con le densita' scelte
         const mix = {};
-        for (const k of MEADOW_KEYS) { const v = MEADOW_STEPS[ed.brush.mix[k]]; if (v) mix[k] = v; }
+        for (const k of MEADOW_KEYS) { const v = ed.brush.mix[k]; if (v) mix[k] = v; }
         const list = polys.map((pts) => ({ pts, mix, seed: newSeed() }));
         const now = (scene.map.meadows || []).reduce((n, m) => n + meadowTotal(m), 0), more = list.reduce((n, m) => n + meadowTotal(m), 0);
         if (!Object.keys(mix).length) toast(tr("Choose at least one kind of particle."), "warning");
@@ -2192,18 +2196,14 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     }
     // [§9.194] il riquadro della gomma: la larghezza (§9.237: lo slider, sopra)
     if (ed.tool === "erase" && hit && hit.kind === "ui") return;
-    // [§9.216] il riquadro delle particelle dell'erba: i "-" e "+"
-    ed.mixHover = null; ed.mixTip = null;
+    // [§9.216] il riquadro delle particelle dell'erba ([§9.276] gli slider
+    // sono sopra, con gli altri): il nome della particella col puntatore sopra
+    ed.mixTip = null;
     if (ed.tool === "brush" && ed.brush.kind === "grass" && hit && hit.kind === "ui") {
       const ML = meadowLayout(L.panel);
       if (inRect(mx, my, ML.box)) {
-        for (const G of ML.groups) for (const [C, sg] of [[G.minus, "-"], [G.plus, "+"]]) if (dhypot(mx - C[0], my - C[1]) <= C[2] + 4) ed.mixHover = G.key + sg;
         const T = ML.groups.find((G) => inRect(mx, my, G.tip));
         ed.mixTip = T ? T.key : null; // §9.218
-        if (input.mouseReleased[0] && ed.mixHover) {
-          const k = ed.mixHover.slice(0, -1), d = ed.mixHover.endsWith("+") ? 1 : -1;
-          ed.brush.mix[k] = Math.max(0, Math.min(MEADOW_STEPS.length - 1, ed.brush.mix[k] + d));
-        }
         return;
       }
     }
@@ -2862,8 +2862,9 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       draw.text(ML.title[0], ML.title[1], tr(MEADOW_TITLE));
       // ([§9.218] al posto del nome, il ciuffo della particella; il nome col puntatore sopra)
       for (const G of ML.groups) {
-        pmGroup(G, "", String(MEADOW_STEPS[ed.brush.mix[G.key]]), G.key, ed.mixHover);
-        drawTuft(G.key, G.icon[0], G.icon[1], !MEADOW_STEPS[ed.brush.mix[G.key]]);
+        const v = ed.brush.mix[G.key];
+        slGroup(G, "", String(v), "mix:" + G.key, L.panel); // §9.276: il mini slider
+        drawTuft(G.key, G.icon[0], G.icon[1], !v);
       }
       draw.setAlpha(1); draw.setColour(c.white);
       const TG = ed.mixTip && ML.groups.find((G) => G.key === ed.mixTip);

@@ -1666,6 +1666,7 @@ export const TEXTS = {
   "Copy (Ctrl+C)": { it: "Copia (Ctrl+C)", es: "Copiar (Ctrl+C)", pt: "Copiar (Ctrl+C)", de: "Kopieren (Strg+C)", fr: "Copier (Ctrl+C)" },
   "Paste (Ctrl+V)": { it: "Incolla (Ctrl+V)", es: "Pegar (Ctrl+V)", pt: "Colar (Ctrl+V)", de: "Einfügen (Strg+V)", fr: "Coller (Ctrl+V)" },
   "Bridges": { it: "Ponti", es: "Puentes", pt: "Pontes", de: "Brücken", fr: "Ponts" }, // §9.198
+  "Special": { it: "Speciali", es: "Especiales", pt: "Especiais", de: "Spezial", fr: "Spéciaux" }, // §9.271
   // [§9.198] la password della mappa
   "Password": { it: "Password", es: "Contraseña", pt: "Senha", de: "Passwort", fr: "Mot de passe" },
   "Set (leave empty to keep it)": { it: "Impostata (vuota: resta quella)", es: "Puesta (vacía: se mantiene)", pt: "Definida (vazia: fica a mesma)", de: "Gesetzt (leer: bleibt)", fr: "Définie (vide : on la garde)" },
@@ -1764,4 +1765,107 @@ export const TEXTS = {
     pt: "Esta névoa não se dissipa, e a tempestade só a piora: não conseguimos coletar nada, e nossas reservas estão vazias. As fazendas e os armazéns dos invasores estão lá embaixo, no vale: saqueá-los é a única forma de não morrer de fome.",
     de: "Dieser Nebel will sich nicht lichten, und der Sturm macht es nur schlimmer: Wir können nichts sammeln, und unsere Vorräte sind leer. Die Höfe und Lagerhäuser der Eindringlinge liegen unten im Tal: Sie zu plündern ist der einzige Weg, nicht zu verhungern.",
     fr: "Ce brouillard ne se lève pas, et la tempête ne fait que l'aggraver : nous ne pouvons rien récolter, et nos réserves sont vides. Les fermes et les entrepôts des envahisseurs sont en bas, dans la vallée : les piller est le seul moyen de ne pas mourir de faim." },
+  // [§9.274] livello 9: titolo, storia, dialoghi, obiettivi, vittoria e sconfitta
+  "King of Two Hills": {
+    it: "Il re dei due colli",
+    es: "El rey de las dos colinas",
+    pt: "O rei das duas colinas",
+    de: "König der zwei Hügel",
+    fr: "Le roi des deux collines" },
+  "Two mountain passes command every road through these lands: whoever holds them controls the whole region, and now the invaders hold both. Their towers have stood on the passes for some time already. With the siege engines we brought, our army must tear them down, raise towers of its own and keep both passes long enough to win the region back.": {
+    it: "Due valichi di montagna dominano ogni strada di queste terre: chi li tiene controlla tutta la regione, e ora gli invasori li tengono entrambi. Le loro torri sorvegliano i valichi già da tempo. Con le macchine d'assedio che abbiamo portato, il nostro esercito deve abbatterle, innalzare torri proprie e tenere entrambi i valichi abbastanza a lungo da riconquistare la regione.",
+    es: "Dos pasos de montaña dominan todos los caminos de estas tierras: quien los controla domina toda la región, y ahora los invasores controlan los dos. Sus torres vigilan los pasos desde hace tiempo. Con las máquinas de asedio que hemos traído, nuestro ejército debe derribarlas, levantar torres propias y mantener los dos pasos el tiempo suficiente para recuperar la región.",
+    pt: "Dois desfiladeiros dominam todas as estradas destas terras: quem os controla domina toda a região, e agora os invasores controlam os dois. As torres deles vigiam os desfiladeiros há algum tempo. Com as máquinas de cerco que trouxemos, nosso exército precisa derrubá-las, erguer torres próprias e manter os dois desfiladeiros por tempo suficiente para reconquistar a região.",
+    de: "Zwei Gebirgspässe beherrschen alle Wege dieses Landes: Wer sie hält, beherrscht die ganze Region, und nun halten die Eindringlinge beide. Ihre Türme stehen schon seit einiger Zeit auf den Pässen. Mit den Belagerungsmaschinen, die wir mitgebracht haben, muss unser Heer sie niederreißen, eigene Türme errichten und beide Pässe lange genug halten, um die Region zurückzugewinnen.",
+    fr: "Deux cols de montagne commandent toutes les routes de ces terres : qui les tient contrôle toute la région, et les envahisseurs les tiennent désormais tous les deux. Leurs tours veillent sur les cols depuis un certain temps déjà. Avec les engins de siège que nous avons amenés, notre armée doit les abattre, élever ses propres tours et garder les deux cols assez longtemps pour reprendre la région." },
+  "The invaders hold the two passes that command every road through these lands, and their towers have stood there for some time: if they keep both much longer, the whole region is theirs.": {
+    it: "Gli invasori tengono i due valichi che dominano ogni strada di queste terre, e le loro torri sono lì già da tempo: se li tengono ancora a lungo, tutta la regione è loro.",
+    es: "Los invasores controlan los dos pasos que dominan todos los caminos de estas tierras, y sus torres llevan tiempo allí: si los mantienen mucho más, toda la región será suya.",
+    pt: "Os invasores controlam os dois desfiladeiros que dominam todas as estradas destas terras, e as torres deles estão lá há algum tempo: se os mantiverem por muito mais tempo, a região inteira será deles.",
+    de: "Die Eindringlinge halten die beiden Pässe, die alle Wege dieses Landes beherrschen, und ihre Türme stehen dort schon eine Weile: Halten sie beide noch lange, gehört ihnen die ganze Region.",
+    fr: "Les envahisseurs tiennent les deux cols qui commandent toutes les routes de ces terres, et leurs tours y sont depuis un moment : s'ils les gardent encore longtemps, toute la région sera à eux." },
+  "Take the rams and the catapults to the passes and tear their towers down, then raise towers of our own and hold both passes for fifteen minutes. If they keep both for ten more minutes, we have lost.": {
+    it: "Portate arieti e catapulte ai valichi e abbattete le loro torri, poi innalzate torri nostre e tenete entrambi i valichi per quindici minuti. Se loro li tengono tutti e due per altri dieci minuti, abbiamo perso.",
+    es: "Llevad los arietes y las catapultas a los pasos y derribad sus torres; después levantad torres nuestras y mantened los dos pasos durante quince minutos. Si ellos los mantienen diez minutos más, habremos perdido.",
+    pt: "Levem os aríetes e as catapultas aos desfiladeiros e derrubem as torres deles; depois ergam torres nossas e mantenham os dois desfiladeiros por quinze minutos. Se eles os mantiverem por mais dez minutos, estaremos perdidos.",
+    de: "Bringt die Rammen und Katapulte zu den Pässen und reißt ihre Türme nieder, dann errichtet eigene Türme und haltet beide Pässe fünfzehn Minuten lang. Halten sie beide noch zehn Minuten, haben wir verloren.",
+    fr: "Amenez les béliers et les catapultes aux cols et abattez leurs tours, puis élevez nos propres tours et tenez les deux cols pendant quinze minutes. S'ils les gardent tous les deux encore dix minutes, nous avons perdu." },
+  "One of their towers has fallen: their count starts over! Now build a tower of ours on the pass.": {
+    it: "Una delle loro torri è caduta: il loro conto ricomincia da capo! Ora costruite una torre nostra sul valico.",
+    es: "¡Ha caído una de sus torres: su cuenta vuelve a empezar! Ahora construid una torre nuestra en el paso.",
+    pt: "Uma das torres deles caiu: a contagem deles recomeça! Agora construam uma torre nossa no desfiladeiro.",
+    de: "Einer ihrer Türme ist gefallen: Ihr Countdown beginnt von vorn! Baut jetzt einen eigenen Turm auf dem Pass.",
+    fr: "Une de leurs tours est tombée : leur compte repart de zéro ! Construisez maintenant une tour à nous sur le col." },
+  "Both passes are ours! Hold them for fifteen minutes and the region is free.": {
+    it: "Entrambi i valichi sono nostri! Teneteli per quindici minuti e la regione sarà libera.",
+    es: "¡Los dos pasos son nuestros! Mantenedlos quince minutos y la región será libre.",
+    pt: "Os dois desfiladeiros são nossos! Mantenham-nos por quinze minutos e a região estará livre.",
+    de: "Beide Pässe gehören uns! Haltet sie fünfzehn Minuten lang, und die Region ist frei.",
+    fr: "Les deux cols sont à nous ! Tenez-les quinze minutes et la région sera libre." },
+  "We have lost a pass! Our count starts over: take it back.": {
+    it: "Abbiamo perso un valico! Il nostro conto ricomincia da capo: riprendetelo.",
+    es: "¡Hemos perdido un paso! Nuestra cuenta vuelve a empezar: recuperadlo.",
+    pt: "Perdemos um desfiladeiro! Nossa contagem recomeça: retomem-no.",
+    de: "Wir haben einen Pass verloren! Unser Countdown beginnt von vorn: Holt ihn zurück.",
+    fr: "Nous avons perdu un col ! Notre compte repart de zéro : reprenez-le." },
+  "The invaders hold both passes again, and their count has started over: break one of their towers before time runs out!": {
+    it: "Gli invasori tengono di nuovo entrambi i valichi, e il loro conto è ripartito: abbattete una delle loro torri prima che scada il tempo!",
+    es: "Los invasores vuelven a controlar los dos pasos, y su cuenta ha vuelto a empezar: ¡derribad una de sus torres antes de que se acabe el tiempo!",
+    pt: "Os invasores controlam de novo os dois desfiladeiros, e a contagem deles recomeçou: derrubem uma das torres deles antes que o tempo acabe!",
+    de: "Die Eindringlinge halten wieder beide Pässe, und ihr Countdown hat neu begonnen: Reißt einen ihrer Türme nieder, bevor die Zeit abläuft!",
+    fr: "Les envahisseurs tiennent de nouveau les deux cols, et leur compte est reparti : abattez une de leurs tours avant la fin du temps !" },
+  "One minute left before the invaders take the region for good! Break one of their towers!": {
+    it: "Manca un minuto prima che gli invasori si prendano la regione per sempre! Abbattete una delle loro torri!",
+    es: "¡Falta un minuto para que los invasores se queden con la región para siempre! ¡Derribad una de sus torres!",
+    pt: "Falta um minuto para os invasores tomarem a região para sempre! Derrubem uma das torres deles!",
+    de: "Noch eine Minute, dann gehört die Region für immer den Eindringlingen! Reißt einen ihrer Türme nieder!",
+    fr: "Plus qu'une minute avant que les envahisseurs prennent la région pour de bon ! Abattez une de leurs tours !" },
+  "Their soldiers are marching on the passes: defend our towers!": {
+    it: "I loro soldati marciano sui valichi: difendete le nostre torri!",
+    es: "Sus soldados marchan hacia los pasos: ¡defended nuestras torres!",
+    pt: "Os soldados deles marcham para os desfiladeiros: defendam nossas torres!",
+    de: "Ihre Soldaten marschieren auf die Pässe zu: Verteidigt unsere Türme!",
+    fr: "Leurs soldats marchent sur les cols : défendez nos tours !" },
+  "Destroy the enemy towers on the two passes and build your own ({n}/2 passes held)": {
+    it: "Distruggi le torri nemiche sui due valichi e costruisci le tue ({n}/2 valichi tenuti)",
+    es: "Destruye las torres enemigas de los dos pasos y construye las tuyas ({n}/2 pasos controlados)",
+    pt: "Destrua as torres inimigas nos dois desfiladeiros e construa as suas ({n}/2 desfiladeiros controlados)",
+    de: "Zerstöre die feindlichen Türme auf den beiden Pässen und baue deine eigenen ({n}/2 Pässe gehalten)",
+    fr: "Détruis les tours ennemies sur les deux cols et construis les tiennes ({n}/2 cols tenus)" },
+  "Hold both passes: {t} left": {
+    it: "Tieni entrambi i valichi: mancano {t}",
+    es: "Mantén los dos pasos: quedan {t}",
+    pt: "Mantenha os dois desfiladeiros: faltam {t}",
+    de: "Halte beide Pässe: noch {t}",
+    fr: "Tiens les deux cols : il reste {t}" },
+  "Hold both passes for 15 minutes": {
+    it: "Tieni entrambi i valichi per 15 minuti",
+    es: "Mantén los dos pasos durante 15 minutos",
+    pt: "Mantenha os dois desfiladeiros por 15 minutos",
+    de: "Halte beide Pässe 15 Minuten lang",
+    fr: "Tiens les deux cols pendant 15 minutes" },
+  "The enemy holds both passes: defeat in {t}": {
+    it: "Il nemico tiene entrambi i valichi: sconfitta fra {t}",
+    es: "El enemigo controla los dos pasos: derrota en {t}",
+    pt: "O inimigo controla os dois desfiladeiros: derrota em {t}",
+    de: "Der Feind hält beide Pässe: Niederlage in {t}",
+    fr: "L'ennemi tient les deux cols : défaite dans {t}" },
+  "The enemy holds {n}/2 passes": {
+    it: "Il nemico tiene {n}/2 valichi",
+    es: "El enemigo controla {n}/2 pasos",
+    pt: "O inimigo controla {n}/2 desfiladeiros",
+    de: "Der Feind hält {n}/2 Pässe",
+    fr: "L'ennemi tient {n}/2 cols" },
+  "Both passes are ours: the roads of the region are in our hands": {
+    it: "Entrambi i valichi sono nostri: le strade della regione sono nelle nostre mani",
+    es: "Los dos pasos son nuestros: los caminos de la región están en nuestras manos",
+    pt: "Os dois desfiladeiros são nossos: as estradas da região estão em nossas mãos",
+    de: "Beide Pässe gehören uns: Die Wege der Region sind in unserer Hand",
+    fr: "Les deux cols sont à nous : les routes de la région sont entre nos mains" },
+  "The invaders held both passes: the region is lost.": {
+    it: "Gli invasori hanno tenuto entrambi i valichi: la regione è perduta.",
+    es: "Los invasores han mantenido los dos pasos: la región está perdida.",
+    pt: "Os invasores mantiveram os dois desfiladeiros: a região está perdida.",
+    de: "Die Eindringlinge haben beide Pässe gehalten: Die Region ist verloren.",
+    fr: "Les envahisseurs ont tenu les deux cols : la région est perdue." },
 };

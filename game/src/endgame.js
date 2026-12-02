@@ -7,6 +7,7 @@ import { tr, getLanguage } from "./i18n.js";
 import { PRODUCERS } from "./production.js";
 import { isSkirmish, SK_OPTIONS, elapsed, skirmishScore } from "./skirmish.js";
 import { audio } from "./audio.js"; // §9.172
+import { clock } from "./lvl09.js"; // §9.274
 
 // victory_manager [C]: lo schermo sbianca (alpha +0,08 a passo fino a 0,9),
 // poi "VICTORY", il punteggio in match o il codice del livello successivo
@@ -53,7 +54,7 @@ export function victoryManager() {
       w.destroy(i);
       const g = w.g;
       if (isSkirmish(w.room)) { w.gotoRoom("menu"); return; } // §9.118: la schermaglia finisce
-      const next = { lvl01: 2, lvl02: 3, lvl03: 4, lvl04: 5, lvl05: 6, lvl06: 7, lvl07: 8, lvl08: 9 }[w.room];
+      const next = { lvl01: 2, lvl02: 3, lvl03: 4, lvl04: 5, lvl05: 6, lvl06: 7, lvl07: 8, lvl08: 9, lvl09: 10 }[w.room];
       if (next) {
         g.campagna = 1;
         if (g.unlock < next) { g.unlock = next; saveUnlock(next); }
@@ -83,12 +84,13 @@ export function victoryManager() {
       if (w.room === "lvl06") d.text(vw / 2, vh / 2 - 100, tr("The column has been stopped: the city will rise again")); // §9.101
       if (w.room === "lvl07") d.text(vw / 2, vh / 2 - 100, tr("Unseen, the archer has reached the heart of the enemy city")); // §9.178
       if (w.room === "lvl08") d.text(vw / 2, vh / 2 - 100, tr("The invaders' base has fallen: the valley is ours")); // §9.260
+      if (w.room === "lvl09") d.text(vw / 2, vh / 2 - 100, tr("Both passes are ours: the roads of the region are in our hands")); // §9.274
       if (isSkirmish(w.room)) { // §9.118
         const g = w.g;
         d.text(vw / 2, vh / 2 - 100, g.skScore ? tr("Score: you {a}, the enemy {b}", { a: g.skScore[0], b: g.skScore[1] }) : tr("The enemy has been defeated"));
       }
       const code = { lvl01: "4 9 2 1 7", lvl02: "5 8 4 2 1", lvl03: "9 3 0 7 6", lvl04: "1 2 7 9 4", lvl05: "8 0 6 5 3",
-                     lvl06: "0 7 3 6 0", lvl07: "7 6 3 0 8", lvl08: "3 5 1 6 0" }[w.room];
+                     lvl06: "0 7 3 6 0", lvl07: "7 6 3 0 8", lvl08: "3 5 1 6 0", lvl09: "2 1 9 4 7" }[w.room];
       if (code) {
         d.text(vw / 2, vh / 2 + 200, tr("Code to unlock the next level:"));
         d.setFont("gui_sblocco");
@@ -167,6 +169,7 @@ export function gameoverManager() {
         : w.room === "lvl06" && g.l6 && g.l6.lost ? tr("The enemy column broke through the eastern bridge.") // §9.101
         : w.room === "lvl07" && g.l7 && g.l7.lost === "archer" ? tr("The archer has fallen.") // §9.178
         : w.room === "lvl07" && g.l7 && g.l7.lost === "machines" ? tr("The siege engines were destroyed before the gate fell.")
+        : w.room === "lvl09" && g.l9 && g.l9.lost ? tr("The invaders held both passes: the region is lost.") // §9.274
         : tr("Your town hall was destroyed.")];
       if (w.room === "match" || w.room === "lvl03") {
         lines.push(tr("You resisted for {h} hours, {m} minutes and {s} seconds.", { h: g.hours, m: g.minutes, s: g.seconds }));
@@ -398,6 +401,14 @@ export function objectiveLines(w, d) {
       lines.push([118, tr("Optional: plunder the gold of the castle by the mines ({n}/{m})", { n: L.goldN - L.goldLeft, m: L.goldN }), L.goldLeft ? 0 : 1, true]);
       sizing.push(tr("Optional: plunder the gold of the castle by the mines ({n}/{m})", { n: digits(L.goldN), m: digits(L.goldN) }));
     }
+  }
+  // [§9.274] livello 9: i due valichi, i due conti alla rovescia
+  if (w.room === "lvl09" && g.l9) {
+    const L = g.l9, held = (L.owners || []).filter((o) => o === "p").length, foe = (L.owners || []).filter((o) => o === "e").length;
+    lines.push([58, tr("Destroy the enemy towers on the two passes and build your own ({n}/2 passes held)", { n: held }), held === 2 ? 43 : 0]);
+    lines.push([88, L.pRun ? tr("Hold both passes: {t} left", { t: clock(L.pLeft) }) : tr("Hold both passes for 15 minutes")]);
+    lines.push([118, L.eRun ? tr("The enemy holds both passes: defeat in {t}", { t: clock(L.eLeft) }) : tr("The enemy holds {n}/2 passes", { n: foe })]);
+    sizing.push(tr("Hold both passes: {t} left", { t: "88:88" }), tr("The enemy holds both passes: defeat in {t}", { t: "88:88" }));
   }
   // [§9.118] schermaglia: la condizione di vittoria, la tregua, il tempo
   // e (a punteggio) il punteggio dei due
