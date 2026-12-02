@@ -17085,3 +17085,39 @@ solo li').
   quelle densita'; le altre prove come prima); editor.mjs, mountains.mjs,
   edgarrison.mjs (gli slider degli altri strumenti); test di unita'
   (cleanMeadow: 5,3 si', 12,1, -1, "2", NaN no). Foto del riquadro.
+
+### 9.277 Il brano 3 della musica
+
+Richiesta dell'autore (2 dicembre 2026, stessa PR di §9.270, 0.2621), con
+tre WAV: "ti incollo tre strumenti dello stesso loop musicale che insieme
+fanno la terza traccia, 1 e 3 durano uguale, 2 dura poco ma ovviamente va
+ripetuto costantemente. Intanto integrali poi capiamo come regolare i
+volumi in base alle situazioni".
+
+- *I file* (Ableton, WAV 16 bit, 32 kHz, stereo): `nuovi/audio/loop3_1.wav`
+  (34,000 s: la parte grave, 93% dell'energia sotto i 200 Hz, volume medio
+  -12,8 dB), `loop3_2.wav` (4,000 s, -20,5 dB), `loop3_3.wav` (34,000 s,
+  -20,4 dB). In audio.json `musica3_1`, `musica3_2`, `musica3_3`: loop
+  gia' pronti, cosi' come sono (volume_originale, nessun incrocio), MP3 a
+  256 kbit/s come gli altri brani; tools/18 li fa; crediti in CREDITI.md.
+- *Il giro.* Le parti di un brano partono insieme e girano ognuna per conto
+  suo (audio.js): la 2 ogni 4 s, 8 giri e mezzo in uno delle altre. Al giro
+  la 1 e la 2 non saltano (la 1 al 99,9 percentile dei passi vicini); la 3
+  ha un passo di 0,058 dall'ultimo campione al primo, circa tre volte il
+  piu' grande del mezzo secondo intorno: lasciato cosi' (da sentire; se
+  scatta, da riesportare dall'autore).
+- *Il volume.* Il brano 3 al pieno suonava molto piu' forte degli altri:
+  -10,5 LUFS (EBU R128, tutte le parti al pieno), il brano 2 -20,5, il
+  brano 1 -25,7. Le tre parti hanno gain 0,32 (-10 dB), lo stesso per
+  tutte: il 3 alla pari col 2, l'equilibrio fra le parti com'e' (da
+  regolare a orecchio).
+- *Dove suona* (music.js BRANI.loop3, giro di 34 s; musicPlan): nel
+  livello 9, da solo (il livello nuovo non aveva ancora una musica sua);
+  nelle schermaglie a turno coi primi due (1, 2, 3: turni di giri interi
+  vicini a 5 minuti, il 3 di 9 giri, 306 s). Le parti per ora tutte al
+  pieno: i volumi secondo la partita si decidono con l'autore. Per
+  ascoltarlo in qualunque room: `?musica=loop3` (anche `loop1`, `loop2`).
+- Prove: test di unita' (la scaletta del livello 9 e delle schermaglie,
+  ?musica, i volumi, le voci del manifest); nel browser, nel livello 9 e nel
+  livello 2 con ?musica=loop3, le tre parti suonano in loop (34, 4 e 34 s
+  dopo la decodifica: niente coda dell'MP3) e salgono al loro volume.

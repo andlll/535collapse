@@ -42,6 +42,9 @@ export const MUSIC = {
 export const BRANI = {
   loop1: { parts: ["musica_archi", "musica_field", "musica_drone"], cycle: 42 },
   loop2: { parts: ["musica2_piano", "musica2_bass", "musica2_dr1", "musica2_dr2"], cycle: 40 },
+  // [§9.277] il brano 3: tre parti dell'autore, la 1 e la 3 da 34 s, la 2 da
+  // 4 s che gira da sola (8 giri e mezzo in uno delle altre)
+  loop3: { parts: ["musica3_1", "musica3_2", "musica3_3"], cycle: 34 },
 };
 // con quale costante di tempo (s) una parte segue il suo volume, in salita e
 // in discesa (audio.js); le altre MUSIC_TAU di audio.js
@@ -55,13 +58,17 @@ export const PART_TAU = {
 const turn = (b) => Math.max(1, Math.round(MUSIC.segment / BRANI[b].cycle)) * BRANI[b].cycle;
 // la scaletta di una room: segs [brano, durata s] a turno (una durata
 // Infinity: un brano solo); full: il primo turno parte al pieno
-export function musicPlan(room) {
+export function musicPlan(room, only = null) {
   const one = (b) => ({ segs: [[b, Infinity]], full: false, brani: BRANI, tau: PART_TAU });
   const alt = (first, second, full = false) => ({ segs: [[first, turn(first)], [second, turn(second)]], full, brani: BRANI, tau: PART_TAU });
+  // [§9.277] per ascoltare un brano solo, in qualunque room: ?musica=loop3
+  if (only && BRANI[only]) return one(only);
   if (room === "lvl01" || room === "lvl07") return one("loop2"); // §9.178: il 7 come l'1
+  if (room === "lvl09") return one("loop3"); // §9.277: il livello nuovo col brano nuovo
   if (room === "lvl03") return alt("loop2", "loop1");
   if (room === "lvl05") return alt("loop2", "loop1", true);
-  if (typeof room === "string" && room.startsWith("sk_")) return alt("loop1", "loop2");
+  // ([§9.277] le schermaglie: i tre brani a turno)
+  if (typeof room === "string" && room.startsWith("sk_")) return { segs: ["loop1", "loop2", "loop3"].map((b) => [b, turn(b)]), full: false, brani: BRANI, tau: PART_TAU };
   return one("loop1");
 }
 
@@ -128,6 +135,9 @@ export function musicLevels(m, g, info = null, w = null) {
     musica_field: fieldLevel(m, g),
     musica_drone: Math.min(1, Math.max(0, (g.pop || 0) / MUSIC.droneFull)),
   };
+  // [§9.277] il brano 3: per ora tutte e tre le parti al pieno (i volumi
+  // secondo la partita si decidono con l'autore)
+  if (info && info.brano === "loop3") Object.assign(out, { musica3_1: 1, musica3_2: 1, musica3_3: 1 });
   if (info && info.brano === "loop2") {
     const d = drums(m, w, info);
     Object.assign(out, {

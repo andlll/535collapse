@@ -75,7 +75,7 @@ col puntatore uscito dalla finestra; nelle opzioni grafiche si può
 bloccare il mouse nella finestra), X/Z o la rotella per lo zoom (morbido, §9.83), J per
 andare all'ultimo allarme d'attacco della minimappa (§9.108),
 **F3** per il pannello di diagnostica (anche `?diag=1`: tempo CPU e, se
-il browser lo espone, tempo GPU per frame); `?fps=30` per il
+il browser lo espone, tempo GPU per frame); `?musica=loop3` (o `loop1`, `loop2`) per ascoltare un brano solo in qualunque room (§9.277); `?fps=30` per il
 tetto a 30 fps. Nelle opzioni grafiche "Quality" (Alta, Media, Bassa)
 disegna il mondo a risoluzione ridotta sugli schermi ad alta densita',
 lasciando nitida l'interfaccia (e, in Media e Bassa, l'erba piu' rada);

@@ -252,7 +252,7 @@ async function main() {
   audio.cam = cam; // §9.137: il volume secondo la distanza dalla vista
   audio.world = roomName !== "menu"; // §9.139: la battaglia di sfondo del menu e' muta
   audio.musicRoom = roomName !== "menu"; // §9.143: la musica in partita (nel menu, da decidere)
-  audio.musicPlan = musicPlan(roomName); // §9.161: i brani della room, a turno
+  audio.musicPlan = musicPlan(roomName, params.get("musica")); // §9.161: i brani della room, a turno (§9.277: ?musica=loop3, un brano solo)
   const input = new Input(canvas);
   input.wantLock = settings.lockMouse && roomName !== "menu";
   const rscale = new RenderScale();

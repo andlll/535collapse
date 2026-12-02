@@ -35,18 +35,43 @@ test("§9.161 la scaletta: lvl01 solo il brano 2, schermaglie a turno dal brano 
   assert.deepEqual(musicPlan("match").segs, [["loop1", Infinity]]);
   assert.deepEqual(musicPlan("lvl02").segs, [["loop1", Infinity]]);
   // turni di giri interi, il piu' vicino possibile a 5 minuti
-  assert.deepEqual(musicPlan("sk_padus").segs, [["loop1", 294], ["loop2", 320]]);
+  // ([§9.277] i tre brani a turno)
+  assert.deepEqual(musicPlan("sk_padus").segs, [["loop1", 294], ["loop2", 320], ["loop3", 306]]);
   assert.deepEqual(musicPlan("lvl03").segs, [["loop2", 320], ["loop1", 294]]);
   assert.equal(musicPlan("lvl05").full, true);
   assert.equal(musicPlan("lvl03").full, false);
   const p = musicPlan("sk_padus");
   assert.deepEqual(planAt(p, 10), { brano: "loop1", start: 0, key: "0:0", full: false });
   assert.deepEqual(planAt(p, 300), { brano: "loop2", start: 294, key: "0:1", full: false });
-  assert.deepEqual(planAt(p, 614 + 5), { brano: "loop1", start: 614, key: "1:0", full: false });
+  assert.deepEqual(planAt(p, 614 + 5), { brano: "loop3", start: 614, key: "0:2", full: false });
+  assert.deepEqual(planAt(p, 920 + 5), { brano: "loop1", start: 920, key: "1:0", full: false });
   assert.equal(planAt(musicPlan("lvl05"), 5).full, true);
   assert.equal(planAt(musicPlan("lvl05"), 614 + 5).full, false); // il secondo giro del brano 2 no
   assert.equal(planAt(musicPlan("lvl01"), 5000).brano, "loop2");
   assert.deepEqual(BRANI.loop2.parts, ["musica2_piano", "musica2_bass", "musica2_dr1", "musica2_dr2"]);
+});
+
+// [§9.277] il brano 3 dell'autore: tre parti, nel livello 9 e a turno nelle
+// schermaglie; ?musica=loop3 lo fa suonare da solo in qualunque room; per
+// ora le tre parti al pieno; le parti, i giri, il gain nel manifest della
+// pipeline (nuovi/audio/audio.json)
+test("§9.277 il brano 3", async () => {
+  const { musicLevels } = await import("../src/music.js");
+  const { readFileSync } = await import("node:fs");
+  assert.deepEqual(BRANI.loop3, { parts: ["musica3_1", "musica3_2", "musica3_3"], cycle: 34 });
+  assert.deepEqual(musicPlan("lvl09").segs, [["loop3", Infinity]]);
+  assert.deepEqual(musicPlan("lvl02", "loop3").segs, [["loop3", Infinity]]);
+  assert.deepEqual(musicPlan("sk_urbs", "loop2").segs, [["loop2", Infinity]]);
+  assert.deepEqual(musicPlan("lvl02", "nessuno").segs, [["loop1", Infinity]]);
+  const m = { al: { get: () => -1 }, dayLen: 4000 };
+  const L = musicLevels(m, { night: 0, pop: 0 }, { brano: "loop3", elapsed: 3 }, null);
+  assert.deepEqual([L.musica3_1, L.musica3_2, L.musica3_3], [1, 1, 1]);
+  const A = JSON.parse(readFileSync(new URL("../../nuovi/audio/audio.json", import.meta.url), "utf8")).suoni;
+  for (const [k, ms] of [["musica3_1", 34000], ["musica3_2", 4000], ["musica3_3", 34000]]) {
+    assert.ok(A[k].musica && A[k].volume_originale && A[k].loop.incrocio_ms === 0, k);
+    assert.deepEqual(A[k].tagli, [[0, ms]]);
+    assert.equal(A[k].gain, 0.32);
+  }
 });
 
 // un mondo finto: nemici e alleati in fila
