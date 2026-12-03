@@ -12,7 +12,103 @@ progetto GameMaker in HTML5/WebGL2. Metodo e convenzioni da
 
 ---
 
-## Cose da fare (lista aggiornata a ogni passo)
+## Lista di chiusura (aggiornata al 3 dicembre 2026, §9.283)
+
+Quello che manca per chiudere il gioco e farlo uscire. Ogni voce dice di
+chi e'. Le voci si spuntano qui, con la sezione del diario che le chiude.
+La lista di prima, ferma al 20 ottobre, resta qui sotto come storico.
+
+**Livelli e campagna**
+- [ ] *Autore*: il livello 10, tutto: mappa `.dvmap`, idea, dialoghi,
+  segnalino sulla mappa della campagna.
+  *Claude* poi fa regia, numeri dell'economia (`ECO.lvl10`), obiettivi,
+  testi nelle sei lingue, segnalino, codice del lucchetto,
+  `game/test/browser/lvl10.mjs` in CI.
+- [ ] *Autore*: il livello 1 rifatto (restyling della mappa).
+  *Claude* poi riconverte la mappa (`tools/24`) e ricontrolla regia e prove.
+- [ ] *Autore, da decidere*: un inizio e una fine della campagna (oggi la
+  campagna parte dalla mappa e, vinto il 9, la vittoria rimanda al
+  "livello dopo", `endgame.js`). Che cosa succede vinto il 10.
+- [ ] *Claude*, prima dell'uscita: `UNLOCK_ALL` di nuovo a 1 in
+  `progress.js` (ora 9, provvisorio per le prove, §9.53, §9.274). Insieme:
+  le prove nel browser che aprono un livello dall'indirizzo (`?room=lvl05`...)
+  devono scrivere prima lo sblocco in localStorage (`535.progress`,
+  `{ v: 1, unlock: N }`, con addInitScript), altrimenti finiscono nel menu
+  (§9.164).
+
+**Musica e suoni**
+- [ ] *Autore*: una o due tracce nuove della colonna sonora.
+  *Claude* poi le divide in parti, le mette nelle scalette di `music.js`
+  e le registra in `nuovi/audio/CREDITI.md`.
+- [ ] *Autore*: nuove animazioni ed effetti sonori per la vittoria e la
+  sconfitta.
+  *Claude* poi li collega in `endgame.js`.
+- [x] Licenze dei 9 effetti caricati il 21 novembre (fuoco, passi_erba,
+  catapulta, clic, roccia, fiume, cavalli, crolli, chain_door): CC0,
+  confermato dall'autore il 3 dicembre 2026 (§9.283, CREDITI.md).
+  Facoltativo: il link della fonte di ciascuno, utile se un portale
+  contesta un suono.
+
+**Crediti**
+- [ ] *Claude*: una schermata "Crediti" (dal menu principale) con:
+  - l'autore;
+  - il corno dell'allarme, "BIG-REVERB-WARHORN" di newagesoup
+    (Freesound 348862, CC BY 4.0: l'attribuzione e' obbligatoria, §9.170);
+  - Icons8, per le 9 icone `nuovi/sprites/icons8-*.png` (ponte,
+    sposta, polilinea, pennello, file, cartella, salva, prova, impostazioni:
+    editor e comandi, §9.198). La licenza gratuita di Icons8 chiede il
+    link "Icons by Icons8" (icons8.com);
+  - i font Cinzel e Cinzel Decorative (SIL OFL, `nuovi/font/`, §9.47).
+  
+  Gli stessi crediti vanno anche nelle pagine dei portali.
+
+**Traduzioni**
+- [ ] *Autore*: revisione delle sei lingue (EN, IT, ES, PT, DE, FR),
+  scritte da Claude (§3.19 e i testi di ogni livello). Prima l'autore
+  (italiano e inglese), poi una revisione esterna (outsourcing).
+  *Claude* prepara per i revisori l'elenco dei testi lingua per lingua
+  (da `texts.js` e `nuovi.json`) e poi riporta le correzioni.
+
+**Pubblicazione**
+- [ ] *Autore*: l'acquisto del dominio web.
+- [ ] *Claude*: il dominio su GitHub Pages: il file `CNAME` nella
+  pubblicazione (`.github/workflows/build.yml`), il README e i link.
+  *Autore*: i record DNS presso il registrar e, in Settings → Pages, il
+  dominio personalizzato ed "Enforce HTTPS".
+- [ ] *Claude, da decidere*: rinominare lo zip per i portali,
+  `build/535-collapse-web.zip` (`tools/10_zip.py`, `portal.mjs`, la CI),
+  col nome del gioco.
+- [ ] *Tutti e due*: i materiali per i portali (itch.io, Newgrounds,
+  Game Jolt, CrazyGames): copertina, screenshot (li puo' fare Claude dal
+  gioco), descrizione, crediti. Per ogni portale vanno letti i suoi
+  requisiti, per esempio l'SDK e le regole di CrazyGames.
+
+**Prove finali** (quando tutti i livelli ci sono, compresi l'eventuale
+inizio e la fine della campagna)
+- [ ] *Autore*: la taratura dei livelli giocandoli in fila, soprattutto
+  l'8 e il 9 (forza e cadenza delle ondate, risorse di partenza, quanto in
+  fretta il nemico rifa' le torri: §9.260, §9.274) e il 10. Nello stesso
+  giro, i volumi di musica ed effetti a orecchio.
+- [ ] *Autore*: prestazioni su una GPU vera (pannello F3, riga "GPU per
+  frame" in qualita' Alta e Bassa); Firefox e Safari; uno schermo ad alta
+  densita'.
+- [x] Multigiocatore fra due reti diverse: funziona anche a centinaia di
+  km (confermato dall'autore il 3 dicembre 2026, §9.283).
+
+**Dopo l'uscita** (non bloccano)
+- Multigiocatore: un server TURN per le reti che non si collegano, il
+  ritardo adattivo, la riconnessione dopo una caduta breve (§9.156 "Come
+  riprendere"); la campagna in due (§9.154 "Cosa resta").
+- Movimento: la mischia e i posti di lavoro dei civili col campo fine
+  (§9.147); l'indice spaziale per `instance_nearest` (N4, §6.3).
+- Editor: la scheda "Regia" per gli scenari (per ora no, §9.198).
+
+---
+
+## Cose da fare: la lista di prima (storica, ferma al 20 ottobre 2026)
+
+Superata dalla "Lista di chiusura" qui sopra; resta per la storia del
+progetto.
 
 **Stato al 20 ottobre 2026** (branch `claude/festive-volta-f68pca`, §9.38-§9.50):
 economia nemica completa nei livelli con un centro nemico (raccolta,
@@ -17228,3 +17324,38 @@ Richiesta dell'autore (2 dicembre 2026, stessa PR di §9.270, 0.2621):
 - Prove: test di unita' (459 s; all'inizio il soundscape solo, un giro
   dopo soundscape e bassi); nel browser, dopo 20 s nel menu, il soundscape
   al pieno, il piano spento, i bassi che salgono.
+
+### 9.283 La lista di chiusura; i 9 effetti sonori in CC0
+
+Richiesta dell'autore (3 dicembre 2026, versione 0.2622): fare il punto di
+quello che manca per chiudere il progetto. Le sue voci: il livello 10
+(tutto), il livello 1 (restyling), una o due tracce nuove della colonna
+sonora, nuove animazioni ed effetti per la sconfitta e la vittoria,
+l'acquisto del dominio web e il collegamento con GitHub. Poi: "Intanto
+riscrivi la lista di chiusura".
+
+- **La lista di chiusura** in cima a questo file, al posto di "Cose da
+  fare", ferma al 20 ottobre (ancora Tiled, chiazza01, il nome provvisorio,
+  le parti della musica da riesportare: cose fatte o superate). La lista
+  vecchia resta sotto come storico. Ogni voce dice di chi e' (autore o
+  Claude). Le voci aggiunte da Claude: `UNLOCK_ALL` di nuovo a 1 prima
+  dell'uscita, insieme alle prove che aprono un livello dall'indirizzo
+  (§9.164); una schermata dei crediti; il nome dello zip per i portali; i
+  materiali e i requisiti dei portali; prestazioni, Firefox e Safari.
+- **Licenze.** L'autore conferma che i 9 effetti caricati il 21 novembre
+  (fuoco, passi_erba, catapulta, clic, roccia, fiume, cavalli, crolli,
+  chain_door; §9.167-§9.171) sono CC0. In `nuovi/audio/CREDITI.md` non
+  resta nessun "da verificare". Resta il corno (newagesoup, CC BY 4.0,
+  §9.170), che va citato nel gioco.
+- **Crediti.** Da citare anche Icons8 per le 9 icone
+  `nuovi/sprites/icons8-*.png` (§9.198: la licenza gratuita chiede il link
+  "Icons by Icons8"). I crediti vanno in una schermata "Crediti" dal menu
+  principale e nelle pagine dei portali.
+- **Traduzioni.** L'autore le rivede e poi le fa rivedere fuori
+  (outsourcing): voce nella lista, con l'elenco dei testi per i revisori.
+- **Multigiocatore.** L'autore conferma che fra reti diverse funziona
+  anche a centinaia di km: la prova che mancava (§9.156 "Come riprendere",
+  punto 1). TURN, ritardo adattivo e riconnessione vanno a dopo l'uscita.
+- **Taratura.** Si fa con le prove finali, quando ci sono tutti i livelli
+  e l'eventuale inizio e fine della campagna.
+- Versione 0.2622 (nuova PR).
