@@ -50,7 +50,8 @@ La lista di prima, ferma al 20 ottobre, resta qui sotto come storico.
   contesta un suono.
 
 **Crediti**
-- [ ] *Claude*: una schermata "Crediti" (dal menu principale) con:
+- [x] *Claude*: la pagina "Crediti" nel menu principale, col pulsante
+  sotto l'editor (§9.284). Contiene:
   - l'autore;
   - il corno dell'allarme, "BIG-REVERB-WARHORN" di newagesoup
     (Freesound 348862, CC BY 4.0: l'attribuzione e' obbligatoria, §9.170);
@@ -60,7 +61,9 @@ La lista di prima, ferma al 20 ottobre, resta qui sotto come storico.
     link "Icons by Icons8" (icons8.com);
   - i font Cinzel e Cinzel Decorative (SIL OFL, `nuovi/font/`, §9.47).
   
-  Gli stessi crediti vanno anche nelle pagine dei portali.
+  Gli stessi crediti vanno anche nelle pagine dei portali. Se si
+  aggiungono suoni, icone o font con attribuzione, vanno in `CREDITS`
+  (`menu.js`) e in CREDITI.md.
 
 **Traduzioni**
 - [ ] *Autore*: revisione delle sei lingue (EN, IT, ES, PT, DE, FR),
@@ -70,6 +73,23 @@ La lista di prima, ferma al 20 ottobre, resta qui sotto come storico.
   (da `texts.js` e `nuovi.json`) e poi riporta le correzioni.
 
 **Pubblicazione**
+
+Decisioni dell'autore (3 dicembre 2026, §9.284):
+- La monetizzazione non serve.
+- Solo computer: desktop, portatili e Mac sì, telefoni e tablet no.
+- Più gente possibile, ma senza inseguire ogni piattaforma.
+
+I limiti dei portali per i giochi nel browser (letti il 3 dicembre 2026):
+- *itch.io*: fino a 1.000 file, 500 MB estratti, 200 MB per singolo
+  file.
+- *CrazyGames*: senza SDK ("Basic Launch", niente pubblicità) fino a
+  1.500 file e 50 MB in tutto.
+- *Newgrounds* e *Game Jolt*: nessun limite ufficiale trovato; si vede
+  al caricamento.
+
+Lo zip oggi: 26,5 MB, 146 file, 28,7 MB estratti. Il margine c'è anche
+con altri brani e sprite.
+
 - [ ] *Autore*: l'acquisto del dominio web.
 - [ ] *Claude*: il dominio su GitHub Pages: il file `CNAME` nella
   pubblicazione (`.github/workflows/build.yml`), il README e i link.
@@ -80,8 +100,9 @@ La lista di prima, ferma al 20 ottobre, resta qui sotto come storico.
   col nome del gioco.
 - [ ] *Tutti e due*: i materiali per i portali (itch.io, Newgrounds,
   Game Jolt, CrazyGames): copertina, screenshot (li puo' fare Claude dal
-  gioco), descrizione, crediti. Per ogni portale vanno letti i suoi
-  requisiti, per esempio l'SDK e le regole di CrazyGames.
+  gioco), descrizione, crediti. Su CrazyGames il "Basic Launch", senza
+  SDK. Nelle pagine va scritto che il gioco e' per computer (mouse e
+  tastiera).
 
 **Prove finali** (quando tutti i livelli ci sono, compresi l'eventuale
 inizio e la fine della campagna)
@@ -17359,3 +17380,42 @@ riscrivi la lista di chiusura".
 - **Taratura.** Si fa con le prove finali, quando ci sono tutti i livelli
   e l'eventuale inizio e fine della campagna.
 - Versione 0.2622 (nuova PR).
+
+### 9.284 I crediti nel menu principale; le decisioni sull'uscita
+
+Richiesta dell'autore (3 dicembre 2026, stessa PR di §9.283, 0.2622): "La
+schermata crediti la metterei sotto l'editor come pulsante e farei del
+testo abbastanza semplice senza uscire dal menu principale". Nella stessa
+risposta, le decisioni sull'uscita: la monetizzazione "non e'
+indispensabile, anzi"; niente telefoni e tablet ("si' Mac, si' portatili,
+ma no telefono o tablet"); "piu' gente possibile ha senso, ma senza
+diventare pazzo per accontentare tutti".
+
+- **Il pulsante.** "Credits" (Crediti, Créditos, Mitwirkende, Crédits) e'
+  il quinto della colonna del titolo, sotto "Map editor" (menu.js
+  MENU_PAGES). La colonna cresce verso l'alto come sempre, l'ultimo
+  pulsante resta a 100 px dal fondo; il logo si adatta allo spazio sopra
+  (LOGO_MARGIN, §9.72).
+- **La pagina.** Una pagina della colonna come "Single player" e
+  "Multiplayer" (§9.157), ma senza pulsanti: fra il logo e la firma il
+  titolo "Crediti" e quattro voci, nero con l'alone bianco come la
+  schermaglia (glowText). Si torna indietro col cerchio in alto a destra o
+  con Esc. Le voci (menu.js CREDITS):
+  - Gioco, grafica e musica: Mount Fuji Software (la firma del menu);
+  - Effetti sonori: Mount Fuji Software; il corno di guerra
+    "BIG-REVERB-WARHORN" di newagesoup (freesound.org), CC BY 4.0
+    (§9.170); gli altri effetti CC0 (§9.283);
+  - Icone: "Icons by Icons8", icons8.com (§9.198);
+  - Caratteri: Cinzel e Cinzel Decorative, Natanael Gama (SIL Open Font
+    License, §9.47).
+  Si traducono solo le etichette; nomi, titoli e licenze restano come li
+  chiedono le attribuzioni.
+- **Le prove che contano i pulsanti** del titolo (editor.mjs, skcustom.mjs,
+  netmap.mjs, rtc.mjs) ora ne contano cinque; ui.mjs fotografa anche la
+  pagina dei crediti; i18n.test.mjs controlla le traduzioni delle voci
+  (CREDITS_LABELS).
+- **Le decisioni** sono nella lista di chiusura, in "Pubblicazione",
+  coi limiti dei portali letti oggi (itch.io: 1.000 file, 500 MB estratti,
+  200 MB per file; CrazyGames senza SDK: 1.500 file, 50 MB in tutto) e lo
+  zip di oggi (26,5 MB, 146 file, 28,7 MB estratti). Su CrazyGames il
+  "Basic Launch", senza SDK e senza pubblicita'.

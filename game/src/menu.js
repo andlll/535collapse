@@ -105,13 +105,16 @@ const BTN_W = 400, BTN_H = 70, BTN_GAP = 20;
 const FULL_BTN = [50, 50, 30]; // dal bordo destro, dall'alto, raggio
 // [§9.208, richiesta dell'autore] il tutorial e' in "Single player", primo,
 // sopra la campagna; l'editor di mappe e' nella colonna del titolo, in fondo
+// [§9.284, richiesta dell'autore] "Credits" sotto l'editor: la sua pagina
+// non ha pulsanti, solo il testo dei crediti (drawCredits) e "Indietro"
 const MENU_PAGES = {
-  title: ["single", "multi", "load", "editor"],
+  title: ["single", "multi", "load", "editor", "credits"],
+  credits: [],
   single: ["tutorial", "campaign", "skirmish"],
   multi: ["create", "join"],
 };
 const BTN_LABEL = { tutorial: "Play the tutorial", single: "Single player", multi: "Multiplayer", load: "Load game",
-                    campaign: "Campaign - Collapse", skirmish: "Skirmish", editor: "Map editor",
+                    campaign: "Campaign - Collapse", skirmish: "Skirmish", editor: "Map editor", credits: "Credits",
                     create: "Create game", join: "Join game" };
 export const MENU_LABELS = Object.values(BTN_LABEL); // (per la prova delle traduzioni)
 const colTop = (H, n) => H - 100 - n * BTN_H - (n - 1) * BTN_GAP;
@@ -453,7 +456,7 @@ export function enemyManagerMenu() {
         if (k) clic();
         if (k === "tutorial") w.gotoRoom("match");
         else if (k === "editor") w.gotoRoom("editor"); // §9.180 (editor.js)
-        else if (k === "single" || k === "multi") i.page = k; // §9.157
+        else if (k === "single" || k === "multi" || k === "credits") i.page = k; // §9.157, §9.284
         else if (k === "back") i.page = "title";
         else if (k === "load") i.loadmenu = 1;
         else if (k === "campaign") g.campagna = 1;
@@ -522,6 +525,7 @@ function drawTitle(i, d, W, H) {
     d.setAlpha(0.75);
     d.text(W / 2, (y1 + y2) / 2, label);
   }
+  if (i.page === "credits") drawCredits(d, W, H, b.top); // §9.284
   if (b.full) drawFullButton(d, ...b.full, i.fullhover, isFullscreen()); // §9.119
   if (b.back) { // §9.158: il cerchio di "Indietro", come nella campagna
     d.setAlpha(i.btnhover === "back" ? 0.99 : 0.69);
@@ -548,6 +552,45 @@ function drawTitle(i, d, W, H) {
   const lg = d.a.sprites.logo_dustveil;
   const s = lg ? Math.min(1, (b.top - 2 * LOGO_MARGIN) / lg.height, W / 2 / lg.width) : 1;
   d.spriteExt("logo_dustveil", 0, W / 2, Math.min(350, b.top / 2), s, s, 0, c.white, 1);
+}
+
+// [§9.284, richiesta dell'autore] I crediti: testo semplice nel menu
+// principale, al posto dei pulsanti della colonna (fra il logo e la firma),
+// nero con l'alone bianco come la schermaglia (glowText). Le voci: chi e
+// che cosa; i nomi e le attribuzioni restano come le chiedono le licenze
+// (il corno CC BY 4.0, Icons8 "Icons by Icons8"; nuovi/audio/CREDITI.md).
+export const CREDITS = [
+  ["Game, art and music", ["Mount Fuji Software"]],
+  ["Sound effects", ["Mount Fuji Software",
+    ["War horn", ": \u201cBIG-REVERB-WARHORN\u201d \u2013 newagesoup (freesound.org), CC BY 4.0"],
+    ["Other sound effects", ": CC0"]]],
+  ["Icons", ["Icons by Icons8 \u2013 icons8.com"]],
+  ["Fonts", ["Cinzel, Cinzel Decorative \u2013 Natanael Gama (SIL Open Font License)"]],
+];
+export const CREDITS_LABELS = ["Credits", ...CREDITS.flatMap(([h, rows]) => [h, ...rows.filter(Array.isArray).map((r) => r[0])])];
+const CR_TITLE = 64, CR_HEAD = 30, CR_ROW = 26, CR_GAP = 18;
+function drawCredits(d, W, H, top) {
+  const rows = CREDITS.reduce((n, [, r]) => n + r.length, 0);
+  const h = CR_TITLE + CREDITS.length * CR_HEAD + rows * CR_ROW + (CREDITS.length - 1) * CR_GAP;
+  let y = Math.max(top, top + (H - 100 - top - h) / 2);
+  d.setHalign("center");
+  d.setValign("top");
+  d.setFont("gui_sblocco");
+  glowText(d, W / 2, y, tr("Credits"));
+  y += CR_TITLE;
+  CREDITS.forEach(([head, list], k) => {
+    if (k) y += CR_GAP;
+    d.setFont("GUI_1");
+    glowText(d, W / 2, y, tr(head));
+    y += CR_HEAD;
+    d.setFont("overdue");
+    for (const r of list) {
+      glowText(d, W / 2, y, Array.isArray(r) ? tr(r[0]) + r[1] : r);
+      y += CR_ROW;
+    }
+  });
+  d.setValign("middle");
+  d.setAlpha(1);
 }
 
 // [§9.119] Il pulsante tondo dello schermo intero: il cerchio di vetro dei
