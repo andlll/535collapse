@@ -272,7 +272,16 @@ const CHECK_W = 32, DONE_ALPHA = 0.4, CHECK_GREEN = 0x3caa32; // BGR di (50, 170
 // (OPT_ALPHA, fra il testo normale, 0.75, e quello completato), come il suo
 // rombo nella minimappa (minimap.js, piu' tenue se facoltativo)
 const OPT_ALPHA = 0.55;
+// [§9.286, richiesta dell'autore] il disegno dell'autore (ico_spunta, verde),
+// largo CHECK_ICON px al posto dei due tratti; i tratti restano se mancasse
+const CHECK_ICON = 22;
 function checkMark(d, x, cy) {
+  if (d.a && d.a.sprites && d.a.sprites.ico_spunta) {
+    const k = CHECK_ICON / 64;
+    d.spriteExt("ico_spunta", 0, x + 10, cy, k, k, 0, c.white, 0.9);
+    d.setAlpha(1);
+    return;
+  }
   d.setAlpha(0.9);
   d.lineWidthColour(x, cy, x + 7, cy + 7, 4, CHECK_GREEN, CHECK_GREEN);
   d.lineWidthColour(x + 6, cy + 7, x + 19, cy - 8, 4, CHECK_GREEN, CHECK_GREEN);

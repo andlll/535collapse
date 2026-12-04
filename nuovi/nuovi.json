@@ -3784,6 +3784,30 @@
       "alpha": 0.7,
       "nota": "[§9.162] la partita online non piu' sincronizzata (il globo), al posto del segno 'diverso' provvisorio di §9.158: l'icona tonda sotto gli inattivi (netgame.js drawDesync): disegno caricato dall'autore (nero, 96 x 96), al 70% come le icone dell'originale"
     },
+    "ico_sk_sole": {
+      "da": "sole",
+      "alto": 44,
+      "gruppo": "gui",
+      "alpha": 0.7,
+      "nota": "[§9.286] il giorno nel parametro giorno e notte della schermaglia, al posto del sole disegnato a linee (menu.js sun): disegno caricato dall'autore (nero, ripulito e ritagliato a 256 px), alto come la luna (ico_sk_luna), al 70% come le icone dell'originale"
+    },
+    "ico_spunta": {
+      "da": "spunta",
+      "lato": 64,
+      "gruppo": "gui",
+      "nota": "[§9.286] la spunta verde degli obiettivi completati (endgame.js checkMark), al posto dei due tratti: disegno caricato dall'autore (verde, ripulito dalla velatura del fondo e ritagliato a 256 px), col suo colore"
+    },
+    "ico_ed_insert": {
+      "da": "inserisci",
+      "lato": 64,
+      "gruppo": "gui",
+      "colore": [
+        255,
+        255,
+        255
+      ],
+      "nota": "[§9.286] icona della colonna dell'editor di mappe (Inserisci, l'omino col +), al posto di quella a linee (editor.js drawIcon): disegno caricato dall'autore (ripulito e ritagliato a 256 px), bianco pieno (l'editor la tinge)"
+    },
     "ico_schermo_intero": {
       "da": "schermo_intero",
       "lato": 64,

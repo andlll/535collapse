@@ -807,7 +807,10 @@ function drawOptIcon(d, key, v, x, y, i) {
     const n = { easy: 1, normal: 2, hard: 3, rigged: 4 }[v] || 1;
     for (let k = 0; k < n; k++) icon(d, "ico_attacco", x + (k - (n - 1) / 2) * 26, y, 0.62, v === "rigged" ? 1 : 0.85);
   } else if (key === "style") {
-    if (v === "random") { d.setFont("gui_sblocco"); d.setColour(DARK); d.setAlpha(0.85 * iconFade); d.text(x, y, "?"); }
+    // [§9.286, richiesta dell'autore] lo stile a caso: il dado dell'editor
+    // (ico_ed_dice, bianco: tinto di scuro, al 70% come le altre icone) al
+    // posto del "?" scritto
+    if (v === "random") d.spriteExt("ico_ed_dice", 0, x, y, 0.66, 0.66, 0, DARK, 0.7 * 0.85 * iconFade);
     else if (v === "static") icon(d, "ico_idle", x, y, 0.95); // §9.190: la CPU statica (dall'editor), il letto
     else icon(d, { balanced: "ico_sk_equilibrio", aggressive: "ico_spade", defensive: "ico_difesa", economic: "ico_sk_oro",
                    raider: "ico_cavaliere" }[v], x, y, { balanced: 0.85, aggressive: 0.8, defensive: 0.75, economic: 0.9, raider: 0.75 }[v]);
@@ -830,14 +833,9 @@ function drawOptIcon(d, key, v, x, y, i) {
     else { sun(d, x - 16, y, 0.75); moon(d, x + 18, y, 0.75); }
   }
 }
-function sun(d, x, y, s) {
-  d.setAlpha(0.85);
-  d.circleColour(x, y, 9 * s, DARK, DARK, false);
-  for (let k = 0; k < 8; k++) {
-    const a = (k / 8) * Math.PI * 2;
-    d.lineWidthColour(x + dcos(a) * 13 * s, y + dsin(a) * 13 * s, x + dcos(a) * 19 * s, y + dsin(a) * 19 * s, 3, DARK, DARK);
-  }
-}
+// [§9.286, richiesta dell'autore] il sole: il disegno dell'autore (ico_sk_sole),
+// al posto del cerchio coi raggi a linee; come la luna
+function sun(d, x, y, s) { icon(d, "ico_sk_sole", x, y, s); }
 function moon(d, x, y, s) { icon(d, "ico_sk_luna", x, y, s); } // §9.131: il disegno dell'autore
 
 // [§9.121, richiesta dell'autore] La pioggia nel riquadro della pioggia,

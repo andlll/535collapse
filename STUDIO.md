@@ -17448,3 +17448,37 @@ da qualche parte? Se apro il sito vedo ancora la 0.2620".
   nell'editor, riprova (al piu' tre volte), poi controlla come prima.
 - Prove: test di unita'; nel browser il menu a 1280 x 720, 1366 x 768 e
   1920 x 1080 (l'icona nel cerchio, i crediti, Esc), senza errori.
+
+### 9.286 Il sole, la spunta, Inserisci e il dado: le icone dell'autore
+
+Domanda dell'autore (4 dicembre 2026, stessa PR di §9.283, 0.2622): "ti
+vengono in mente altri punti dove ci sono ancora icone vettoriali che hai
+messo tu e potremmo sostituirle con icone raster piu' carine?". La ricerca
+nel codice (i simboli disegnati con linee e forme) ha trovato sei punti:
+la spunta degli obiettivi, il sole della schermaglia, il "?" dello stile a
+caso, Inserisci nell'editor, la bandierina del punto di raccolta e i rombi
+degli obiettivi sulla minimappa. L'autore ha mandato tre disegni (sole,
+spunta verde, omino col "+") e: "ok per il valore a caso".
+
+- **I disegni** in `nuovi/sprites/`: `sole.png`, `spunta.png`,
+  `inserisci.png`. Ripuliti dai pixel quasi trasparenti (sotto alpha 50:
+  la spunta, un .webp, aveva una velatura su tutto il fondo), ritagliati e
+  ridotti a 256 x 256. In nuovi.json "derivati":
+  - `ico_sk_sole`: alto 44 come la luna, nero al 70%;
+  - `ico_spunta`: lato 64, col suo verde;
+  - `ico_ed_insert`: lato 64, bianco come le altre icone della colonna.
+- **Il sole** (menu.js sun): l'icona al posto del cerchio coi raggi, nel
+  giorno e in "Ciclo" accanto alla luna.
+- **Il dado** per lo stile della CPU "A caso" (menu.js drawOptIcon): il
+  dado dell'editor (`ico_ed_dice`, §9.228), tinto di scuro, al posto del
+  "?" scritto.
+- **La spunta** (endgame.js checkMark): l'icona larga 22 px al posto dei
+  due tratti verdi; i tratti restano solo se l'icona mancasse.
+- **Inserisci**: editor.js drawIcon usa da sola l'icona `ico_ed_insert`
+  quando c'e'. Il disegno a linee resta solo come riserva; ora nessuno
+  strumento della colonna e' piu' disegnato a linee.
+- Restano disegnati: la bandierina del punto di raccolta e i rombi degli
+  obiettivi sulla minimappa (piccoli segnalini, non icone).
+- Prove: test di unita'; nel browser a 1280 x 720: la schermaglia (il dado,
+  il sole, il sole con la luna), gli obiettivi del livello 2 con la spunta,
+  la colonna dell'editor; senza errori.
