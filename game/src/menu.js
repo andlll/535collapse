@@ -38,7 +38,7 @@
 import { c, makeColourRgb, mergeColour } from "./colours.js";
 import { tr, getLanguage } from "./i18n.js";
 import { slotInfo, SAVE_ROOMS } from "./save.js";
-import { fullscreenAvailable, isFullscreen } from "./fullscreen.js";
+import { fullscreenAvailable } from "./fullscreen.js";
 import { saveUnlock } from "./progress.js";
 import { audio } from "./audio.js"; // §9.168
 import { irandomRange } from "./gm.js";
@@ -526,7 +526,7 @@ function drawTitle(i, d, W, H) {
     d.text(W / 2, (y1 + y2) / 2, label);
   }
   if (i.page === "credits") drawCredits(d, W, H, b.top); // §9.284
-  if (b.full) drawFullButton(d, ...b.full, i.fullhover, isFullscreen()); // §9.119
+  if (b.full) drawFullButton(d, ...b.full, i.fullhover); // §9.119
   if (b.back) { // §9.158: il cerchio di "Indietro", come nella campagna
     d.setAlpha(i.btnhover === "back" ? 0.99 : 0.69);
     d.circleColour(b.back[0], b.back[1], b.back[2], c.white, c.white, false);
@@ -594,20 +594,16 @@ function drawCredits(d, W, H, top) {
 }
 
 // [§9.119] Il pulsante tondo dello schermo intero: il cerchio di vetro dei
-// pulsanti della campagna e il simbolo di sempre, quattro angoli verso
-// l'esterno (entra) o verso il centro (esci)
-function drawFullButton(d, x, y, r, hover, on) {
+// pulsanti della campagna e, [§9.285, richiesta dell'autore] al posto del
+// simbolo disegnato a linee, l'icona dell'autore (ico_schermo_intero, nera,
+// i quattro angoli), larga 26 px come il simbolo di prima. La stessa dentro
+// e fuori dallo schermo intero.
+const FULL_ICON = 26;
+function drawFullButton(d, x, y, r, hover) {
   d.setAlpha(hover ? 0.99 : 0.69);
   d.circleColour(x, y, r, c.white, c.white, false);
-  d.setAlpha(0.75);
-  const S = 11, L = 7, IN = 4;
-  for (const sx of [-1, 1]) {
-    for (const sy of [-1, 1]) {
-      const [px, py, dir] = on ? [x + sx * IN, y + sy * IN, 1] : [x + sx * S, y + sy * S, -1];
-      d.lineWidthColour(px, py, px + dir * sx * L, py, 3, c.black, c.black);
-      d.lineWidthColour(px, py, px, py + dir * sy * L, 3, c.black, c.black);
-    }
-  }
+  const s = FULL_ICON / 64;
+  d.spriteExt("ico_schermo_intero", 0, x, y, s, s, 0, c.white, 0.75);
   d.setAlpha(1);
 }
 

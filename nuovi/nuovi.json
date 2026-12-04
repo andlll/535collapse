@@ -3784,6 +3784,12 @@
       "alpha": 0.7,
       "nota": "[§9.162] la partita online non piu' sincronizzata (il globo), al posto del segno 'diverso' provvisorio di §9.158: l'icona tonda sotto gli inattivi (netgame.js drawDesync): disegno caricato dall'autore (nero, 96 x 96), al 70% come le icone dell'originale"
     },
+    "ico_schermo_intero": {
+      "da": "schermo_intero",
+      "lato": 64,
+      "gruppo": "gui",
+      "nota": "[§9.285] il simbolo dello schermo intero nel pulsante tondo del menu principale (menu.js drawFullButton), al posto di quello disegnato a linee (§9.119): disegno caricato dall'autore (nero, 1254 x 1254, ridotto a 256 x 256 in nuovi/sprites)"
+    },
     "ico_ed_select": {
       "da": "icons8-move-100",
       "lato": 64,

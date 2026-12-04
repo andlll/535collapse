@@ -17419,3 +17419,32 @@ diventare pazzo per accontentare tutti".
   200 MB per file; CrazyGames senza SDK: 1.500 file, 50 MB in tutto) e lo
   zip di oggi (26,5 MB, 146 file, 28,7 MB estratti). Su CrazyGames il
   "Basic Launch", senza SDK e senza pubblicita'.
+
+### 9.285 L'icona dello schermo intero dell'autore; la CI di main del 2 dicembre
+
+Richiesta dell'autore (4 dicembre 2026, stessa PR di §9.283, 0.2622), con un
+disegno (quattro angoli neri arrotondati, 1254 x 1254, sfondo trasparente):
+"menu principale: questa e' la nuova icona per lo schermo intero al posto di
+quella vettoriale fatta da te". E: "la 0.2621 e' online o la CI e' fallita
+da qualche parte? Se apro il sito vedo ancora la 0.2620".
+
+- **L'icona.** Il disegno e' `nuovi/sprites/schermo_intero.png`, ritagliato
+  e ridotto a 256 x 256. In nuovi.json "derivati" c'e' `ico_schermo_intero`
+  (lato 64, gruppo gui, nero come il disegno). menu.js drawFullButton: nel
+  cerchio di vetro l'icona, larga 26 px come il simbolo a linee di prima
+  (§9.119), al 75%. Il simbolo di prima cambiava dentro lo schermo intero
+  (gli angoli verso il centro); l'icona dell'autore e' la stessa nei due
+  stati.
+- **La CI.** La run su `main` dopo l'unione della PR #31 (merge 53f3d69, 2
+  dicembre) e' fallita nelle prove nel browser, in editor.mjs: dopo
+  "Indietro", il clic su "Non salvare" non ha riportato al menu entro 20 s
+  (waitForURL). Lo stesso codice era passato due volte sul branch della PR
+  (febd823), quindi e' un clic perso nella grafica emulata della CI, non un
+  errore del gioco. La pubblicazione su Pages e' stata saltata: online e'
+  rimasta la 0.2620. Decisione dell'autore: niente rilancio, si pubblica
+  direttamente la 0.2622 con questa PR.
+- **La prova resa robusta.** editor.mjs aspetta che la conferma sia aperta
+  prima di cliccare "Non salvare" e, se dopo 8 s la pagina e' ancora
+  nell'editor, riprova (al piu' tre volte), poi controlla come prima.
+- Prove: test di unita'; nel browser il menu a 1280 x 720, 1366 x 768 e
+  1920 x 1080 (l'icona nel cerchio, i crediti, Esc), senza errori.
