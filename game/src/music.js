@@ -45,10 +45,22 @@ export const BRANI = {
   // [§9.277] il brano 3: tre parti dell'autore, la 1 e la 3 da 34 s, la 2 da
   // 4 s che gira da sola (8 giri e mezzo in uno delle altre)
   loop3: { parts: ["musica3_1", "musica3_2", "musica3_3"], cycle: 34 },
+  // [§9.287] il brano 4 ("Hot Chocolate"): sei parti dell'autore da 16,41 s
+  // (8 battute a 117 bpm), le percussioni da 2,05 s (una battuta, 8 giri in
+  // uno delle altre); il giro di un turno e' quello della sequenza intera
+  loop4: { parts: ["musica4_organ", "musica4_string1", "musica4_evil", "musica4_sub", "musica4_string2", "musica4_drums"], cycle: 16 * 16.41028125 },
 };
 // con quale costante di tempo (s) una parte segue il suo volume, in salita e
 // in discesa (audio.js); le altre MUSIC_TAU di audio.js
 export const PART_TAU = {
+  // ([§9.287] il brano 4: le parti entrano a tempo, sul primo battito del
+  // loop (SEQ4_LEAD), ed escono con una coda breve)
+  musica4_organ: [0.05, 0.4],
+  musica4_string1: [0.05, 0.4],
+  musica4_evil: [0.05, 0.4],
+  musica4_sub: [0.05, 0.4],
+  musica4_string2: [0.05, 0.4],
+  musica4_drums: [0.05, 0.4],
   // ([§9.278] la sequenza del brano 3 sale e scende da sola, in giri interi:
   // la parte la segue da vicino; 2 s per entrare dolce all'inizio di un turno)
   musica3_1: [2, 2],
@@ -110,6 +122,29 @@ export function seq3Levels(t) {
   return out;
 }
 
+// [§9.287, richiesta dell'autore: "parte con l'organ poi si aggiunge a ogni
+// loop uno strumento, nell'ordine organ > string1 > evil bass > sub bass >
+// string2 > drums, poi rimane con tutti gli strumenti su per un paio di
+// minuti, poi simmetricamente si sfilano i vari strumenti fino a tornare
+// alla situazione di partenza"] Il brano 4 non segue la partita: a ogni giro
+// del loop (SEQ4_LOOP, 16,41 s) suonano le prime SEQ4[n] parti di SEQ4_ORDER.
+// L'organ da solo un giro; poi entra una parte a giro; tutte e sei per 7
+// giri (dall'ingresso delle percussioni: 1'55"); poi escono una a giro,
+// all'inverso, fino all'organ da solo, e il ciclo ricomincia (16 giri,
+// 4'23"). Le parti entrano al pieno sul primo battito del giro: il volume si
+// legge SEQ4_LEAD s avanti (musicLevels si aggiorna ogni 10 passi, 1/6 di s),
+// cosi' la parte e' su quando il giro comincia; escono dal primo battito.
+export const SEQ4_ORDER = ["musica4_organ", "musica4_string1", "musica4_evil", "musica4_sub", "musica4_string2", "musica4_drums"];
+export const SEQ4 = [1, 2, 3, 4, 5, 6, 6, 6, 6, 6, 6, 6, 5, 4, 3, 2];
+export const SEQ4_LOOP = 16.41028125; // s: 525129 campioni a 32 kHz
+export const SEQ4_LEAD = 0.2;
+// le parti che suonano nel giro del secondo t (t: tutto il tempo suonato)
+const seq4Count = (t) => (t >= 0 ? SEQ4[Math.floor(t / SEQ4_LOOP) % SEQ4.length] : SEQ4[0]);
+export function seq4Levels(t) {
+  const now = seq4Count(t), soon = seq4Count(t + SEQ4_LEAD);
+  return Object.fromEntries(SEQ4_ORDER.map((name, k) => [name, k < Math.max(now, soon) ? 1 : 0]));
+}
+
 const turn = (b) => Math.max(1, Math.round(MUSIC.segment / BRANI[b].cycle)) * BRANI[b].cycle;
 // la scaletta di una room: segs [brano, durata s] a turno (una durata
 // Infinity: un brano solo); full: il primo turno parte al pieno
@@ -131,10 +166,9 @@ export function musicPlan(room, only = null) {
   // il 7 era gia' col solo brano 2)
   if (room === "lvl05") return { segs: ["loop2", "loop3", "loop1"].map((b) => [b, turn(b)]), full: true, brani: BRANI, tau: PART_TAU };
   if (room === "lvl06") return alt("loop3", "loop1");
-  // ([§9.282, richiesta dell'autore: "facciamo iniziare il loop 3 a 7.39 (il
-  // basso inizia a rientrare)"] il menu entra nella sequenza dal soundscape
-  // da solo, quando rientrano i bassi: seqOffset, i secondi gia' "suonati")
-  if (room === "menu") return { ...one("loop3"), seqOffset: seq3At(SEQ3.findIndex((s) => s.mix.S && s.mix.B && !s.mix.P)) };
+  // ([§9.282] il menu entrava nel brano 3 a 7'39"; [§9.287, richiesta
+  // dell'autore] ora il brano 4, dall'inizio: l'organ da solo)
+  if (room === "menu") return one("loop4");
   // ([§9.277] le schermaglie: i tre brani a turno)
   if (typeof room === "string" && room.startsWith("sk_")) return { segs: ["loop1", "loop2", "loop3"].map((b) => [b, turn(b)]), full: false, brani: BRANI, tau: PART_TAU };
   return one("loop1");
@@ -206,6 +240,8 @@ export function musicLevels(m, g, info = null, w = null) {
   // [§9.277] il brano 3: [§9.278] la sequenza delle combinazioni (SEQ3), dal
   // tempo che ha suonato in tutto (i turni prima, played, e questo)
   if (info && info.brano === "loop3") Object.assign(out, seq3Levels((info.offset || 0) + (info.played || 0) + info.elapsed)); // (§9.282: offset)
+  // [§9.287] il brano 4: la sequenza degli ingressi (SEQ4)
+  if (info && info.brano === "loop4") Object.assign(out, seq4Levels((info.offset || 0) + (info.played || 0) + info.elapsed));
   if (info && info.brano === "loop2") {
     const d = drums(m, w, info);
     Object.assign(out, {

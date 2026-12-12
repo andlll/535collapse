@@ -131,7 +131,7 @@ test("§9.161 il brano 2: piano costante, basso in 10 s, percussioni col combatt
 // [§9.279] il piano da solo solo all'inizio, e al piu' 30 s (gli altri sotto
 // il 10%, -20 dB); il ciclo non ci ripassa
 test("§9.278-§9.279 la sequenza delle combinazioni del brano 3", async () => {
-  const { SEQ3, SEQ3_INTRO, SEQ3_PARTS, seq3Levels, musicLevels } = await import("../src/music.js");
+  const { SEQ3, SEQ3_INTRO, SEQ3_PARTS, seq3Levels, seq3At, musicLevels } = await import("../src/music.js");
   const key = (mix) => ["P", "B", "S"].filter((k) => mix[k]).join("");
   assert.equal(key(SEQ3_INTRO.mix), "P");
   assert.deepEqual(SEQ3.map((s) => key(s.mix)), ["PB", "PBS", "PS", "S", "BS", "PBS"]);
@@ -166,14 +166,41 @@ test("§9.278-§9.279 la sequenza delle combinazioni del brano 3", async () => {
   assert.deepEqual(musicPlan("lvl05").segs, [["loop2", 320], ["loop3", 306], ["loop1", 294]]);
   assert.equal(musicPlan("lvl05").full, true);
   assert.deepEqual(musicPlan("lvl06").segs, [["loop3", 306], ["loop1", 294]]);
-  assert.deepEqual(musicPlan("menu").segs, [["loop3", Infinity]]);
-  // [§9.282] il menu entra nella sequenza a 7'39": il soundscape da solo, rientrano i bassi
-  const { musicLevels: ML } = await import("../src/music.js");
-  assert.equal(musicPlan("menu").seqOffset, 459);
-  const m0 = ML({ al: { get: () => -1 }, dayLen: 4000 }, { night: 0, pop: 0 }, { brano: "loop3", elapsed: 0, offset: 459 }, null);
-  assert.deepEqual([m0.musica3_1, m0.musica3_2, m0.musica3_3], [0, 0, 1]);
-  const m1 = seq3Levels(459 + 34 + 1);
-  assert.ok(m1.musica3_1 > 0.99 && m1.musica3_3 > 0.99 && m1.musica3_2 < 0.01);
+  // [§9.287] il menu col brano 4 (prima il 3 da 7'39", §9.282: la sequenza
+  // del 3 sa ancora partire da un punto, seq3At)
+  assert.deepEqual(musicPlan("menu").segs, [["loop4", Infinity]]);
+  assert.equal(seq3At(SEQ3.findIndex((s) => s.mix.S && s.mix.B && !s.mix.P)), 459);
   assert.deepEqual(musicPlan("lvl07").segs, [["loop2", Infinity]]);
   assert.deepEqual(musicPlan("lvl08").segs, [["loop1", 294], ["loop2", 320], ["loop3", 306]]); // §9.281
 });
+
+// [§9.287] il brano 4: l'organ da solo, poi una parte in piu' a ogni giro
+// nell'ordine dell'autore, tutte per 7 giri, poi fuori una a giro
+// all'inverso fino all'organ da solo; gli ingressi un po' prima del giro
+test("§9.287 la sequenza del brano 4", async () => {
+  const { SEQ4, SEQ4_ORDER, SEQ4_LOOP, SEQ4_LEAD, seq4Levels, musicLevels, musicPlan, BRANI } = await import("../src/music.js");
+  assert.deepEqual(SEQ4_ORDER, ["musica4_organ", "musica4_string1", "musica4_evil", "musica4_sub", "musica4_string2", "musica4_drums"]);
+  assert.deepEqual(BRANI.loop4.parts, SEQ4_ORDER);
+  const on = (t) => SEQ4_ORDER.filter((n) => seq4Levels(t)[n] === 1).map((n) => SEQ4_ORDER.indexOf(n));
+  const mid = (n) => (n + 0.5) * SEQ4_LOOP;
+  const counts = SEQ4.map((_, n) => on(mid(n)).length);
+  assert.deepEqual(counts, [1, 2, 3, 4, 5, 6, 6, 6, 6, 6, 6, 6, 5, 4, 3, 2]);
+  // sempre le prime k parti: entrano nell'ordine, escono all'inverso
+  SEQ4.forEach((k, n) => assert.deepEqual(on(mid(n)), [...Array(k).keys()]));
+  // tutte e sei per circa due minuti
+  assert.ok(Math.abs(7 * SEQ4_LOOP - 115) < 1);
+  // il ciclo ricomincia dall'organ da solo (un giro solo: 16 s, non 32)
+  assert.deepEqual(on(mid(SEQ4.length)), [0]);
+  assert.deepEqual(on(mid(SEQ4.length - 1)), [0, 1]);
+  // gli ingressi: SEQ4_LEAD s prima del giro la parte nuova e' gia' su; le
+  // uscite dal primo battito
+  assert.deepEqual(on(SEQ4_LOOP - SEQ4_LEAD / 2), [0, 1]);
+  assert.deepEqual(on(SEQ4_LOOP - SEQ4_LEAD * 2), [0]);
+  assert.deepEqual(on(12 * SEQ4_LOOP - 0.01), [0, 1, 2, 3, 4, 5]);
+  assert.deepEqual(on(12 * SEQ4_LOOP + 0.01), [0, 1, 2, 3, 4]);
+  // all'inizio del menu l'organ da solo; dal manager
+  const L = musicLevels({ al: { get: () => -1 }, dayLen: 4000 }, { night: 0, pop: 0 }, { brano: "loop4", elapsed: 0 }, null);
+  assert.deepEqual(SEQ4_ORDER.map((n) => L[n]), [1, 0, 0, 0, 0, 0]);
+  assert.deepEqual(musicPlan("x", "loop4").segs, [["loop4", Infinity]]);
+});
+

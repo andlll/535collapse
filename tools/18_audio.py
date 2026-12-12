@@ -92,6 +92,8 @@ def main():
                 # da Ableton): solo il taglio, al campione (ms con decimali)
                 ffmpeg("-i", src, "-af", "atrim=start=%.6f:end=%.6f,asetpts=PTS-STARTPTS%s"
                        % (a / 1000, b / 1000, ("," + mono[:-1]) if mono else ""), "-c:a", "pcm_f32le", tmp)
+                if loop.get("raccordo_ms"):  # [§9.287] il salto al giro, raccordato
+                    _seam(tmp, loop["raccordo_ms"])
             elif loop:
                 # [§9.141] un loop (la pioggia): il tratto [a, b] e i `incrocio_ms`
                 # dopo b, dissolti (a potenza costante, qsin) sull'inizio: l'ultimo
@@ -186,6 +188,30 @@ def _layers(layers, filt, fin, fout, out):
     ffmpeg(*args, "-filter_complex", ";".join(chains) + ";%samix=inputs=%d:duration=longest:normalize=0,%s"
            % ("".join(labels), len(layers), post), "-ac", "1", "-c:a", "pcm_f32le", out)
     return dur
+
+
+def _seam(path, ms):
+    """[§9.287] Un loop gia' pronto che al giro salta (l'ultimo campione non
+    continua nel primo: un "tic" a ogni giro): i primi `ms` ms, per canale,
+    spostati di quanto manca fra il primo campione e dove sarebbe arrivata
+    la fine (l'ultimo campione piu' l'ultimo passo), con una curva coseno che
+    va a zero. Durata, tempo e attacchi restano: cambia solo l'andamento
+    lento dei primi millisecondi."""
+    import math
+    from array import array
+    rate, ch = _rate(path), _channels(path)
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-f", "f32le", "-"], capture_output=True, check=True).stdout
+    x = array("f")
+    x.frombytes(raw)
+    frames, n = len(x) // ch, max(1, round(rate * ms / 1000))
+    for c in range(ch):
+        end, prev, first = x[(frames - 1) * ch + c], x[(frames - 2) * ch + c], x[c]
+        d = (2 * end - prev) - first
+        for i in range(min(n, frames)):
+            x[i * ch + c] += d * 0.5 * (1 + math.cos(math.pi * i / n))
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(rate), "-ac", str(ch), "-i", "-",
+                    "-c:a", "pcm_f32le", path + ".tmp.wav"], input=x.tobytes(), check=True)
+    os.replace(path + ".tmp.wav", path)
 
 
 def _rate(path):

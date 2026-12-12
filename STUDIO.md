@@ -37,7 +37,8 @@ La lista di prima, ferma al 20 ottobre, resta qui sotto come storico.
   (§9.164).
 
 **Musica e suoni**
-- [ ] *Autore*: una o due tracce nuove della colonna sonora.
+- [x] Il brano 4, "Hot Chocolate", nel menu principale (§9.287).
+- [ ] *Autore*: eventualmente un'altra traccia della colonna sonora.
   *Claude* poi le divide in parti, le mette nelle scalette di `music.js`
   e le registra in `nuovi/audio/CREDITI.md`.
 - [ ] *Autore*: nuove animazioni ed effetti sonori per la vittoria e la
@@ -17482,3 +17483,57 @@ spunta verde, omino col "+") e: "ok per il valore a caso".
 - Prove: test di unita'; nel browser a 1280 x 720: la schermaglia (il dado,
   il sole, il sole con la luna), gli obiettivi del livello 2 con la spunta,
   la colonna dell'editor; senza errori.
+
+### 9.287 Il brano 4, "Hot Chocolate", nel menu principale
+
+Richiesta dell'autore (12 dicembre 2026, stessa PR di §9.283, 0.2622), con
+sei WAV: "parte con l'organ poi si aggiunge a ogni loop uno strumento,
+nell'ordine organ > string1 > evil bass > sub bass > string2 > drums, poi
+rimane con tutti gli strumenti su per un paio di minuti, poi simmetricamente
+si sfilano i vari strumenti fino a tornare alla situazione di partenza. Per
+ora la usiamo solo per il menu principale in sostituzione di quella che
+avevamo messo" (il brano 3 da 7'39", §9.282).
+
+- **I file** (`nuovi/audio/loop4_*.wav`, Ableton, WAV 16 bit, 32 kHz
+  stereo): cinque parti da 525129 campioni (16,410 s: 8 battute a 117 bpm)
+  e le percussioni da 65641 (2,051 s, una battuta: 8 giri in uno delle
+  altre). Le prime cinque arrivate erano gli `.asd` di Ableton (l'analisi
+  del campione, senza audio), poi i WAV; string2 per ultimo.
+- **La sequenza** (music.js SEQ4, seq4Levels): a ogni giro di 16,41 s
+  suonano le prime SEQ4[n] parti di SEQ4_ORDER:
+  1, 2, 3, 4, 5, 6, poi 6 per sette giri in tutto (1'55" con tutte),
+  poi 5, 4, 3, 2 e il ciclo ricomincia dall'organ da solo (16 giri, 4'23";
+  l'organ da solo un giro, 16 s, anche al ritorno). Una parte entra al
+  pieno sul primo battito del giro: il volume si legge SEQ4_LEAD (0,2 s)
+  avanti, perche' il manager aggiorna la musica ogni 10 passi (1/6 di s) e
+  la parte sale in 0,05 s (PART_TAU). Esce dal primo battito, con una coda
+  di 0,4 s. BRANI.loop4, `?musica=loop4` per ascoltarlo in qualunque room.
+- **Il menu** (musicPlan "menu"): il brano 4 dall'inizio, al posto del 3.
+  Il brano 3 resta nei livelli 4, 5, 6, 8, 9 e nelle schermaglie (seq3At
+  resta: il 3 sa ancora entrare da un punto della sua sequenza).
+- **I volumi** (audio.json, gain 0,29 uguale per le sei parti, -10,8 dB):
+  il brano al pieno, a guadagno 1, era a -9,9 LUFS, quasi 11 dB sopra il
+  brano 3 (-20,8): il sub bass da solo e' a -10,7 LUFS (picco a 0 dBFS).
+  Con 0,29 il brano al pieno e' a -20,6 LUFS, alla pari col 3, picco
+  -8 dB; l'equilibrio fra le parti resta quello dell'autore. Di
+  conseguenza l'organ da solo, all'inizio, e' a -37,5 LUFS: molto tenue.
+  Da sentire con l'autore (e il sub bass, che sugli altoparlanti di un
+  portatile quasi non si sente e in cuffia domina).
+- **Il giro** (tools/18 `raccordo_ms`, _seam): l'organ e il sub bass al
+  giro saltavano (passo 0,078 e 0,072: 3,5 e 9 volte il piu' grande dei
+  passi vicini), un possibile "tic" ogni 16 s. I primi 4 ms del loop sono
+  spostati, con una curva coseno che va a zero, di quanto manca fra il
+  primo campione e dove sarebbe arrivata la fine; durata e attacchi
+  restano. Negli MP3: l'organ 0,26 volte il passo vicino, il sub bass 1,9
+  (prima 9). Le altre quattro parti non saltano. Se l'autore riesporta con
+  "Render as Loop", `raccordo_ms` si toglie.
+- **Il peso**: +2,6 MB di MP3 (sei parti a 256 kbit/s), gli audio da 12,0 a
+  14,6 MB; lo zip verso i 29 MB (sotto i 50 di CrazyGames senza SDK).
+- CREDITI.md: il brano 4 dell'autore. README: `?musica=loop4`.
+- Prove: test di unita' (la sequenza: l'ordine, le prime k parti, i sette
+  giri pieni, il ritorno all'organ da solo dopo un giro, gli ingressi in
+  anticipo e le uscite sul battito; il menu col brano 4); nel browser il
+  menu: le sei parti decodificate, l'organ da solo, string1 a 16 s,
+  l'evil bass a 33 s, senza errori. Un'anteprima del ciclo intero, mixata
+  coi volumi del gioco, per l'autore.
+
