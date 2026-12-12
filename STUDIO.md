@@ -17587,3 +17587,44 @@ dovrebbe partire con la prima".
   4, l'evil bass escluso dagli ingressi ma non dalle uscite, le percussioni
   per prime ad uscire, string1 ultima); nel browser il guadagno vero di
   string1 attorno al primo giro: 0 fino al giro, al pieno 40 ms dopo.
+
+### 9.290 La musica della room nella barra di caricamento
+
+Domanda dell'autore (12 dicembre 2026, stessa PR #32, 0.2622): "al
+caricamento del gioco quindi questa e' l'unica traccia che viene caricata
+giusto? le altre si caricano quando si aprono i vari livelli?". No: audio.js
+load() scaricava all'apertura di ogni pagina tutti gli 84 file (15 MB: i
+quattro brani e gli effetti) e al primo gesto li decodificava tutti (~240 MB
+di memoria, stimati a 48 kHz stereo: il brano 1 da solo ~134 MB). E ogni
+room e' una pagina nuova (roomGoto cambia l'indirizzo): tutto da capo a
+ogni livello. Proposta di Claude: caricare la musica per room. Proposta
+dell'autore, migliore: "includiamo nella barra dei caricamenti dei livelli
+anche il caricamento della traccia o delle tracce del livello cosi' appena
+parte il livello in contemporanea parte la musica".
+
+- **audio.js.** load() scarica solo gli effetti (i suoni senza "music" nel
+  manifest). loadMusic(nomi, onProgress) scarica e decodifica le parti
+  chieste (una tacca per parte) e si risolve quando ci sono tutte, o dopo
+  MUSIC_WAIT (20 s: una rete lenta non ferma il gioco, le parti arrivate
+  dopo entrano quando ci sono). Per decodificare serve l'AudioContext:
+  _ensureCtx lo crea anche prima del primo gesto (il browser lo tiene
+  sospeso, unlock lo riprende); musica, effetti e suoni continui suonano
+  solo col contesto "running", come prima.
+- **music.js** musicParts(plan): le parti dei brani della scaletta.
+- **app.js.** La scaletta della room si calcola prima di caricare; la barra
+  di caricamento somma l'atlas e la musica (barPart), e la room parte
+  quando ci sono tutte e due.
+- **Cosa si scarica ora** (prova nel browser): il menu le 6 parti del brano
+  4 (2,7 MB, ~32 MB decodificati); il livello 2 le 7 dei brani 1 e 2; il 9
+  le 10 dei brani 3, 1 e 2; sempre i 27 effetti. Alla fine della barra le
+  parti sono decodificate e la musica parte con la room.
+- **Il limite del browser.** Al primo ingresso nel sito l'audio parte solo
+  dopo il primo clic o tasto (la regola dei browser, com'era). Nelle room
+  dopo, raggiunte con un clic, dipende dal browser: se lo permette la
+  musica parte subito; se no al primo clic, come prima (prima l'AudioContext
+  nasceva comunque solo al primo gesto della pagina). Il Chromium delle
+  prove ignora questa regola: da verificare sul computer dell'autore
+  (Chrome, Firefox, Safari).
+- Prove: test di unita'; nel browser menu, livello 2 e livello 9: i file di
+  musica scaricati, le parti decodificate alla fine della barra, il brano
+  che suona subito, la barra nascosta, senza errori.

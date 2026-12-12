@@ -24,6 +24,7 @@ const MIN_GAP = 45;   // ms minimi fra due suoni dello stesso nome
 const PITCH = 0.07;   // +- velocita' di riproduzione (altezza)
 const GAIN_VAR = 0.15; // +- volume
 const FADE_TAU = 1;   // [§9.141] s: costante di tempo con cui un suono continuo segue il suo livello
+const MUSIC_WAIT = 20; // [§9.290] s: quanto la barra di caricamento aspetta al piu' la musica
 const MUSIC_TAU = 2.5; // [§9.143] s: con cui una parte della musica segue il suo volume
 const MUSIC_OUT = 1.5; // [§9.161] s: con cui sfumano le parti del brano che ha finito il turno
 // [§9.175, richiesta dell'autore] i suoni "lontani" (play con far: i crolli
@@ -81,14 +82,21 @@ export class SoundBank {
   }
 
   // Le varianti di ogni suono (audio.json); si decodificano quando c'e'
-  // l'AudioContext (dopo il primo gesto)
-  async load() {
+  // l'AudioContext (dopo il primo gesto).
+  // [§9.290] Solo gli effetti: le parti della musica le carica loadMusic,
+  // quelle della room, durante la barra di caricamento
+  load() {
+    if (!this._loading) this._loading = this._load();
+    return this._loading;
+  }
+
+  async _load() {
     try {
       const r = await fetch(this.base + "audio.json");
       if (!r.ok) return;
       this._manifest = await r.json();
       this._raw = new Map();
-      await Promise.all(Object.entries(this._manifest.sounds || {}).map(async ([name, s]) => {
+      await Promise.all(Object.entries(this._manifest.sounds || {}).filter(([, s]) => !s.music).map(async ([name, s]) => {
         const files = await Promise.all(s.files.map(async (f) => {
           try { const q = await fetch(this.base + f); return q.ok ? await q.arrayBuffer() : null; } catch (e) { return null; }
         }));
@@ -111,20 +119,62 @@ export class SoundBank {
     }
   }
 
+  // [§9.290, proposta dell'autore: "includiamo nella barra dei caricamenti
+  // dei livelli anche il caricamento della traccia o delle tracce del
+  // livello cosi' appena parte il livello in contemporanea parte la musica"]
+  // Le parti della musica della room (music.js musicParts): scaricate e
+  // decodificate (onProgress(fatte, tutte), una per parte), poi la promessa
+  // si risolve; al piu' MUSIC_WAIT s (una rete lenta non ferma il gioco: le
+  // parti arrivate dopo entrano quando ci sono). Ogni room e' una pagina:
+  // gli altri brani non si scaricano ne' occupano memoria.
+  async loadMusic(names, onProgress = () => {}) {
+    const want = [...new Set(names)];
+    let done = 0;
+    onProgress(0, want.length);
+    if (!want.length) return;
+    const one = async (name) => {
+      try {
+        await this.load();
+        const s = this._manifest && this._manifest.sounds && this._manifest.sounds[name];
+        if (!s || this.sounds.has(name) || !this._ensureCtx()) return;
+        const bufs = await Promise.all(s.files.map(async (f) => {
+          try {
+            const q = await fetch(this.base + f);
+            return q.ok ? await this.ctx.decodeAudioData(await q.arrayBuffer()) : null;
+          } catch (e) { return null; }
+        }));
+        this.sounds.set(name, { buffers: bufs.filter(Boolean), gain: s.gain ?? 1, pitch: s.pitch ?? PITCH, last: -1, playing: 0, at: -1e9 });
+      } finally { onProgress(++done, want.length); }
+    };
+    let timer;
+    await Promise.race([Promise.all(want.map(one)), new Promise((r) => { timer = setTimeout(r, MUSIC_WAIT * 1000); })]);
+    clearTimeout(timer);
+  }
+
+  // L'AudioContext: [§9.290] creato anche prima del primo gesto (per
+  // decodificare la musica durante la barra di caricamento): il browser lo
+  // tiene sospeso finche' non lo permette, unlock lo riprende. Niente suona
+  // finche' non e' "running" (music, play, ambient).
+  _ensureCtx() {
+    if (this.ctx) return this.ctx;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = this.volume;
+      this.master.connect(this.ctx.destination);
+      this._decode();
+    } catch (e) { this.ctx = null; }
+    return this.ctx;
+  }
+
   // Al primo gesto del giocatore (input.js lo chiama a ogni clic o tasto)
   unlock() {
     try {
-      if (!this.ctx) {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return;
-        this.ctx = new AC();
-        this.master = this.ctx.createGain();
-        this.master.gain.value = this.volume;
-        this.master.connect(this.ctx.destination);
-        this._decode();
-      }
+      if (!this._ensureCtx()) return;
       if (this.ctx.state === "suspended") this.ctx.resume();
-    } catch (e) { this.ctx = null; }
+    } catch (e) { /* niente audio */ }
   }
 
   // (spenti: i suoni continui si spengono subito, anche a gioco in pausa,

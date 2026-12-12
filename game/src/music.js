@@ -209,6 +209,12 @@ export function musicPlan(room, only = null) {
   return one("loop1");
 }
 
+// [§9.290] le parti dei brani della scaletta di una room (per caricarle con
+// la room: audio.js loadMusic)
+export function musicParts(plan) {
+  return [...new Set(plan.segs.flatMap(([b]) => (plan.brani[b] ? plan.brani[b].parts : [])))];
+}
+
 // Il field secondo l'ora: global.night 0 di giorno, 1 di notte, in mezzo al
 // tramonto (alarm 0 a 1 a ogni passo) e all'alba (alarm 1 a 1 a ogni passo).
 // Il giorno dura dayLen passi (manager.js: 6000 il primo, 4000 dopo ogni
