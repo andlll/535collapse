@@ -192,12 +192,26 @@ test("§9.287 la sequenza del brano 4", async () => {
   // il ciclo ricomincia dall'organ da solo (un giro solo: 16 s, non 32)
   assert.deepEqual(on(mid(SEQ4.length)), [0]);
   assert.deepEqual(on(mid(SEQ4.length - 1)), [0, 1]);
-  // gli ingressi: SEQ4_LEAD s prima del giro la parte nuova e' gia' su; le
-  // uscite dal primo battito
-  assert.deepEqual(on(SEQ4_LOOP - SEQ4_LEAD / 2), [0, 1]);
-  assert.deepEqual(on(SEQ4_LOOP - SEQ4_LEAD * 2), [0]);
+  // [§9.289] ingressi e uscite sul primo campione del giro: fino al giro
+  // la parte nuova e' spenta (niente coda del giro prima); a meno di
+  // SEQ4_LEAD s dal giro, seq4Next da' il cambio e fra quanto
+  assert.deepEqual(on(SEQ4_LOOP - 0.001), [0]);
+  assert.deepEqual(on(SEQ4_LOOP + 0.001), [0, 1]);
   assert.deepEqual(on(12 * SEQ4_LOOP - 0.01), [0, 1, 2, 3, 4, 5]);
   assert.deepEqual(on(12 * SEQ4_LOOP + 0.01), [0, 1, 2, 3, 4]);
+  const { seq4Next } = await import("../src/music.js");
+  assert.deepEqual(seq4Next(SEQ4_LOOP - SEQ4_LEAD * 2), {});
+  const nx = seq4Next(SEQ4_LOOP - 0.05);
+  assert.deepEqual(Object.keys(nx), ["musica4_string1"]);
+  assert.equal(nx.musica4_string1[0], 1);
+  assert.ok(Math.abs(nx.musica4_string1[1] - 0.05) < 1e-9);
+  assert.deepEqual(Object.keys(seq4Next(4 * SEQ4_LOOP - 0.1)), ["musica4_string2"]); // string2 al giro 4
+  assert.deepEqual(seq4Next(2 * SEQ4_LOOP - 0.1), {}); // l'evil bass sale da solo dal battito
+  const out = seq4Next(12 * SEQ4_LOOP - 0.1); // la prima uscita: le percussioni
+  assert.deepEqual(Object.keys(out), ["musica4_drums"]);
+  assert.equal(out.musica4_drums[0], 0);
+  assert.deepEqual(Object.keys(seq4Next(15 * SEQ4_LOOP - 0.1)), ["musica4_evil"]); // l'uscita dell'evil bass, programmata
+  assert.deepEqual(Object.keys(seq4Next(16 * SEQ4_LOOP - 0.1)), ["musica4_string1"]); // e al ciclo dopo l'organ resta da solo
   // all'inizio del menu l'organ da solo; dal manager
   const L = musicLevels({ al: { get: () => -1 }, dayLen: 4000 }, { night: 0, pop: 0 }, { brano: "loop4", elapsed: 0 }, null);
   assert.deepEqual(SEQ4_ORDER.map((n) => L[n]), [1, 0, 0, 0, 0, 0]);

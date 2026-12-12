@@ -54,13 +54,14 @@ export const BRANI = {
 // in discesa (audio.js); le altre MUSIC_TAU di audio.js
 export const PART_TAU = {
   // ([§9.287] il brano 4: le parti entrano a tempo, sul primo battito del
-  // loop (SEQ4_LEAD), ed escono con una coda breve)
-  musica4_organ: [0.05, 0.4],
-  musica4_string1: [0.05, 0.4],
+  // loop, ed escono con una coda breve; [§9.289] l'ingresso programmato sul
+  // primo campione (seq4Next): su in pochi ms, senza scatto)
+  musica4_organ: [0.008, 0.4],
+  musica4_string1: [0.008, 0.4],
   musica4_evil: [0.2, 0.4],   // (§9.288: insegue da vicino la sua salita, SEQ4_RAMP)
-  musica4_sub: [0.05, 0.4],
-  musica4_string2: [0.05, 0.4],
-  musica4_drums: [0.05, 0.4],
+  musica4_sub: [0.008, 0.4],
+  musica4_string2: [0.008, 0.4],
+  musica4_drums: [0.008, 0.4],
   // ([§9.278] la sequenza del brano 3 sale e scende da sola, in giri interi:
   // la parte la segue da vicino; 2 s per entrare dolce all'inizio di un turno)
   musica3_1: [2, 2],
@@ -131,9 +132,14 @@ export function seq3Levels(t) {
 // L'organ da solo un giro; poi entra una parte a giro; tutte e sei per 7
 // giri (dall'ingresso delle percussioni: 1'55"); poi escono una a giro,
 // all'inverso, fino all'organ da solo, e il ciclo ricomincia (16 giri,
-// 4'23"). Le parti entrano al pieno sul primo battito del giro: il volume si
-// legge SEQ4_LEAD s avanti (musicLevels si aggiorna ogni 10 passi, 1/6 di s),
-// cosi' la parte e' su quando il giro comincia; escono dal primo battito.
+// 4'23"). Le parti entrano al pieno sul primo battito del giro ed escono
+// dal primo battito. [§9.289, segnalazione dell'autore: "nei due strings
+// quando entrano si sente la nota finale del loop, dovrebbe partire con la
+// prima"] Prima il volume si leggeva 0,2 s avanti (musicLevels si aggiorna
+// ogni 10 passi, 1/6 di s), e la parte si accendeva sulla coda del giro
+// prima. Ora il cambio si programma nell'orologio audio (seq4Next, audio.js
+// `_at`): quando il giro dopo e' a meno di SEQ4_LEAD s, il volume nuovo parte
+// esattamente sul suo primo campione.
 export const SEQ4_ORDER = ["musica4_organ", "musica4_string1", "musica4_evil", "musica4_sub", "musica4_string2", "musica4_drums"];
 export const SEQ4 = [1, 2, 3, 4, 5, 6, 6, 6, 6, 6, 6, 6, 5, 4, 3, 2];
 export const SEQ4_LOOP = 16.41028125; // s: 525129 campioni a 32 kHz
@@ -149,13 +155,29 @@ const seq4N = (n) => SEQ4[((n % SEQ4.length) + SEQ4.length) % SEQ4.length];
 const seq4Count = (t) => (t >= 0 ? seq4N(Math.floor(t / SEQ4_LOOP)) : SEQ4[0]);
 export function seq4Levels(t) {
   const n = t >= 0 ? Math.floor(t / SEQ4_LOOP) : 0, u = t >= 0 ? t - n * SEQ4_LOOP : 0;
-  const now = seq4Count(t), soon = seq4Count(t + SEQ4_LEAD), before = n > 0 ? seq4N(n - 1) : 0;
+  const now = seq4Count(t), before = n > 0 ? seq4N(n - 1) : 0;
   return Object.fromEntries(SEQ4_ORDER.map((name, k) => {
     const ramp = SEQ4_RAMP[name];
-    if (!ramp) return [name, k < Math.max(now, soon) ? 1 : 0];
     if (k >= now) return [name, 0];
+    if (!ramp) return [name, 1];
     return [name, k >= before ? smooth01(u / ramp) : 1]; // entrata in questo giro: la salita
   }));
+}
+// [§9.289] i cambi del giro dopo, se comincia entro SEQ4_LEAD s: { nome:
+// [volume, fra quanti s] } per audio.js (`_at`), che li programma sul primo
+// campione del giro. Le parti con la salita (SEQ4_RAMP) entrano da sole dal
+// battito (seq4Levels); le loro uscite si programmano come le altre.
+export function seq4Next(t) {
+  if (!(t >= 0)) return {};
+  const n = Math.floor(t / SEQ4_LOOP), dt = (n + 1) * SEQ4_LOOP - t;
+  if (dt > SEQ4_LEAD) return {};
+  const now = seq4N(n), next = seq4N(n + 1), out = {};
+  SEQ4_ORDER.forEach((name, k) => {
+    const on = k < now, will = k < next;
+    if (on && !will) out[name] = [0, dt];
+    else if (!on && will && !SEQ4_RAMP[name]) out[name] = [1, dt];
+  });
+  return out;
 }
 
 const turn = (b) => Math.max(1, Math.round(MUSIC.segment / BRANI[b].cycle)) * BRANI[b].cycle;
@@ -254,7 +276,11 @@ export function musicLevels(m, g, info = null, w = null) {
   // tempo che ha suonato in tutto (i turni prima, played, e questo)
   if (info && info.brano === "loop3") Object.assign(out, seq3Levels((info.offset || 0) + (info.played || 0) + info.elapsed)); // (§9.282: offset)
   // [§9.287] il brano 4: la sequenza degli ingressi (SEQ4)
-  if (info && info.brano === "loop4") Object.assign(out, seq4Levels((info.offset || 0) + (info.played || 0) + info.elapsed));
+  if (info && info.brano === "loop4") {
+    const t = (info.offset || 0) + (info.played || 0) + info.elapsed;
+    Object.assign(out, seq4Levels(t));
+    out._at = seq4Next(t); // §9.289: i cambi sul primo campione del giro dopo
+  }
   if (info && info.brano === "loop2") {
     const d = drums(m, w, info);
     Object.assign(out, {

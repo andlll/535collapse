@@ -17558,3 +17558,32 @@ e il suo volume in generale mi sembra un po' troppo alto".
 - Prove: test di unita' (la salita: zero sul battito, meta' a una battuta,
   il pieno a due; nessuna seconda salita al giro dopo; di nuovo al ciclo
   dopo). Una seconda anteprima del ciclo intero per l'autore.
+
+### 9.289 Il brano 4: gli ingressi sul primo campione del giro
+
+Segnalazione dell'autore (12 dicembre 2026, stessa PR di §9.283, 0.2622):
+"nei due strings invece quando entrano si sente la nota finale del loop,
+dovrebbe partire con la prima".
+
+- **La causa.** Per entrare sul battito, il volume di una parte si leggeva
+  0,2 s avanti (SEQ4_LEAD, §9.287): il manager aggiorna la musica ogni 10
+  passi (1/6 di s) e cosi' la parte era gia' su quando il giro cominciava.
+  Ma si accendeva 30-200 ms prima, sull'ultima nota del giro prima: negli
+  archi, che hanno una nota lunga in fondo al loop, si sentiva. (Nelle
+  anteprime di §9.287-§9.288, fatte con ffmpeg, i cambi erano gia' esatti:
+  il difetto era solo nel gioco.)
+- **La correzione.** I cambi del brano 4 si programmano nell'orologio
+  audio. music.js seq4Next(t): se il giro dopo comincia entro SEQ4_LEAD s,
+  per ogni parte che entra o esce il volume nuovo e fra quanti secondi;
+  musicLevels li passa ad audio.js in `_at`, che li programma
+  (setTargetAtTime con l'istante del primo campione del giro). Gli
+  aggiornamenti dopo, prima del giro, trovano lo stesso volume e non
+  toccano niente. seq4Levels non anticipa piu'. Le parti che entrano di
+  colpo salgono in pochi ms (PART_TAU 0,008 s, senza scatto); l'evil bass
+  sale ancora in due battute dal battito (§9.288); le uscite, di tutte,
+  cominciano esattamente sul battito, con la coda di 0,4 s.
+- Prove: test di unita' (prima del giro la parte nuova spenta, subito dopo
+  accesa; seq4Next: niente oltre SEQ4_LEAD, string1 al giro 1, string2 al
+  4, l'evil bass escluso dagli ingressi ma non dalle uscite, le percussioni
+  per prime ad uscire, string1 ultima); nel browser il guadagno vero di
+  string1 attorno al primo giro: 0 fino al giro, al pieno 40 ms dopo.

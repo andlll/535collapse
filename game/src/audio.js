@@ -220,8 +220,12 @@ export class SoundBank {
     const B = this.brano, info = { brano: B.name, elapsed: now - B.t0, full: B.full, played: B.played || 0, offset: plan.seqOffset || 0 }; // (§9.282: offset)
     const lv = typeof levels === "function" ? levels(info) : levels;
     const parts = plan.brani[B.name] ? plan.brani[B.name].parts : Object.keys(lv);
+    // [§9.289] i cambi programmati (music.js seq4Next): { nome: [volume, fra
+    // quanti s] }, il volume nuovo dal primo campione del giro dopo
+    const at = (lv && lv._at) || {};
     for (const name of parts) {
-      const level = lv[name];
+      const level = at[name] ? at[name][0] : lv[name];
+      const delay = at[name] ? Math.max(0, at[name][1]) : 0;
       if (level === undefined) continue;
       const s = this.sounds.get(name);
       if (!s || !s.buffers.length) continue; // non ancora decodificata (o non c'e')
@@ -243,7 +247,7 @@ export class SoundBank {
         const [up, down] = (plan.tau && plan.tau[name]) || [MUSIC_TAU, MUSIC_TAU];
         // (il primo turno al pieno: le parti entrano gia' al loro volume)
         if (B.full && L.target === 0 && now - B.t0 < 1) L.g.gain.setValueAtTime(target, ctx.currentTime);
-        else L.g.gain.setTargetAtTime(target, ctx.currentTime, target > L.target ? up : down);
+        else L.g.gain.setTargetAtTime(target, ctx.currentTime + delay, target > L.target ? up : down);
         L.target = target;
       }
     }
