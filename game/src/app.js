@@ -65,7 +65,7 @@ import { saveSlot, loadSlot, loadSlotIndex, takePending, setPending, saveFile, o
 import { toggleFullscreen } from "./fullscreen.js";
 import { loadDomFont, setDomText } from "./domtext.js";
 import { audio } from "./audio.js"; // §9.137
-import { musicPlan } from "./music.js"; // §9.161
+import { musicPlan, musicParts } from "./music.js"; // §9.161, §9.290
 import { meadowFlat } from "./meadows.js"; // §9.224
 import { MM } from "./minimap.js"; // §9.239: le prove della minimappa (window.__game.mm)
 import { MOD_PIECES, modCells, modWalk, clearWalk, expandModItems, ALL_RAILS as BRIDGE_RAILS } from "./modbridge.js"; // §9.245
@@ -114,6 +114,37 @@ function toast(text, kind = "info") {
   el.hidden = false;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { el.hidden = true; }, 2500);
+}
+
+// [§9.291, decisione dell'autore] A fine caricamento un livello non parte
+// da solo ("anche per evitare che il giocatore si metta a fare altro
+// durante il caricamento e il livello parta da solo"): "Clicca o premi un
+// tasto per iniziare" al posto della barra. Quel gesto sblocca anche l'audio
+// (unlock, sopra: il browser lo lascia suonare solo dopo un gesto nella
+// pagina), cosi' livello e musica partono insieme. Il gesto non arriva al
+// gioco (fermato alla finestra, in cattura: non diventa un ordine ne' apre
+// la pausa); il livello parte quando il tasto o il pulsante si rilascia.
+function waitToStart() {
+  return new Promise((resolve) => {
+    const el = $("loading");
+    el.classList.add("gate");
+    setDomText($("loading-text"), t("clickToStart"), { font: "GUI_1", colour: "#e8e2d0" });
+    el.hidden = false;
+    const evs = ["pointerdown", "pointerup", "mousedown", "mouseup", "click", "contextmenu", "keydown", "keyup", "wheel"];
+    const stop = (e) => {
+      e.stopPropagation();
+      if (e.type === "contextmenu") e.preventDefault();
+      if (e.type === "pointerup" || e.type === "keyup") done();
+    };
+    const done = () => {
+      for (const ev of evs) window.removeEventListener(ev, stop, true);
+      el.hidden = true;
+      el.classList.remove("gate");
+      setDomText($("loading-text"), t("loading"), { font: "GUI_1", colour: "#e8e2d0" });
+      resolve();
+    };
+    for (const ev of evs) window.addEventListener(ev, stop, true);
+  });
 }
 
 function progress(done, total) {
@@ -228,9 +259,16 @@ async function main() {
   const room = custom ? JSON.parse(JSON.stringify(custom.room)) : await (await fetch(`assets/rooms/${roomName}.json`)).json();
   expandModItems(room); // §9.253: le caselle dei ponti modulari dei livelli (Tiled) diventano i pezzi
   setDomText($("loading-text"), t("loading"), { font: "GUI_1", colour: "#e8e2d0" });
-  await assets.load(assets.groupsOfTier(...TIERS[roomName]),
+  // [§9.290, proposta dell'autore] nella barra anche la musica della room
+  // (le parti dei suoi brani, scaricate e decodificate: la musica parte col
+  // livello); la barra somma le due cose
+  const plan = musicPlan(roomName, params.get("musica"));
+  const bar = { a: [0, 1], m: [0, 0] };
+  const barPart = (k) => (d, n) => { bar[k] = [d, n]; progress(bar.a[0] + bar.m[0], bar.a[1] + bar.m[1]); };
+  const musicReady = audio.loadMusic(musicParts(plan), barPart("m"));
+  await Promise.all([assets.load(assets.groupsOfTier(...TIERS[roomName]),
                     [...room.backgrounds.map((b) => b.name), "fiume_acqua", "fiume_sassi", "fiume_carta", ...(room.mountains ? ["monte_roccia", ...room.mountains.map((m) => SKIN_BG[m.skin]).filter(Boolean)] : []), // (§9.237: colline e dune)
-                     ...(room.patches || []).map((p) => p.bg || "city2")], progress); // §9.97, §9.99
+                     ...(room.patches || []).map((p) => p.bg || "city2")], barPart("a")), musicReady]); // §9.97, §9.99
 
   const [objects, masks] = await Promise.all(
     ["objects.json", "masks.json"].map(async (f) => (await fetch("assets/" + f)).json()));
@@ -252,7 +290,7 @@ async function main() {
   audio.cam = cam; // §9.137: il volume secondo la distanza dalla vista
   audio.world = roomName !== "menu"; // §9.139: la battaglia di sfondo del menu e' muta
   audio.musicRoom = true; // §9.143: la musica in partita; [§9.280] anche nel menu principale (il brano 3)
-  audio.musicPlan = musicPlan(roomName, params.get("musica")); // §9.161: i brani della room, a turno (§9.277: ?musica=loop3, un brano solo)
+  audio.musicPlan = plan; // §9.161: i brani della room, a turno (§9.277: ?musica=loop3, un brano solo; §9.290: caricati con la room)
   const input = new Input(canvas);
   input.wantLock = settings.lockMouse && roomName !== "menu";
   const rscale = new RenderScale();
@@ -1137,8 +1175,12 @@ async function main() {
                          dump: () => stateDump({ world, g, manager, path }), toMenu,
                          pre: netPre, mapData: netMap && net.local === 0 ? netMap.map : null }); // §9.192
   }
-  // ?nostart=1: per i test, il mondo resta fermo finche' non lo si avanza
-  if (!params.has("nostart")) loop.start();
+  // ?nostart=1: per i test, il mondo resta fermo finche' non lo si avanza.
+  // [§9.291] Un livello (non il menu, ne' la partita in rete, che ha la sua
+  // sala d'attesa) aspetta il giocatore (waitToStart). Le prove automatiche
+  // (navigator.webdriver) partono subito, se non chiedono l'attesa (?attesa=1)
+  const waitGate = roomName !== "menu" && !net && (!navigator.webdriver || params.has("attesa"));
+  if (!params.has("nostart")) { if (waitGate) waitToStart().then(() => loop.start()); else loop.start(); }
   // Per i test automatici (Playwright): stato leggibile dalla pagina.
   window.__pause = pause;
   window.__game = { r, assets, world, path, cam, input, loop, diag, g, manager, fog, pause, capture, settings, eco: ECO, ground, audio, mm: MM, mod: { modWalk, modCells }, ready: true, // (mm: §9.239, le prove della minimappa; mod: §9.245)

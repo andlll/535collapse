@@ -29,6 +29,10 @@
              font: 16px/1.4 system-ui, sans-serif; text-align: center; }
   #loading-track { height: 8px; margin-top: 10px; background: #3a3d33; border-radius: 4px; overflow: hidden; }
   #loading-bar { height: 100%; width: 0; background: #c8b98a; transition: width .15s; }
+  /* [§9.291] a fine caricamento: "Clicca o premi un tasto per iniziare", che pulsa piano */
+  #loading.gate #loading-track { display: none; }
+  #loading.gate #loading-text { animation: gate 1.8s ease-in-out infinite; }
+  @keyframes gate { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
   #message { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%);
              max-width: min(90vw, 720px); padding: 10px 16px; border-radius: 8px;
              font: 15px/1.4 system-ui, sans-serif; color: #fff; background: #4a4f3c;

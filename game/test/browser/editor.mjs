@@ -87,7 +87,7 @@ const check = (name, v) => { res[name] = v; if (!v) ok = false; };
 await page.goto(`${base}/index.html?room=menu`);
 await page.waitForFunction(() => window.__game && window.__game.ready, null, { timeout: 120000 });
 const colTop = (n) => H - 100 - n * 70 - (n - 1) * 20;
-await click(W / 2, colTop(4) + 270 + 35); // "Map editor" (§9.208: il quarto del titolo)
+await click(W / 2, colTop(5) + 270 + 35); // "Map editor" (§9.208: il quarto del titolo)
 await page.waitForURL(/room=editor/, { timeout: 20000 });
 await page.waitForFunction(() => window.__editor && window.__editor.ready, null, { timeout: 120000 });
 check("aperto dal menu", true);
@@ -665,11 +665,20 @@ const sc2 = await page.evaluate(() => window.__editor.ed.colScroll);
 check("la rotella e la freccia su", sc1 > 0 && sc2 < sc1);
 await page.setViewportSize({ width: W, height: H }); await page.waitForTimeout(400);
 
-// Indietro, Non salvare: il menu
+// Indietro, Non salvare: il menu. [§9.285] In CI (grafica emulata) un clic
+// poteva andare perso (la CI su main del 2 dicembre: la pagina restava
+// nell'editor): si aspetta la conferma prima di cliccare e, se dopo un po'
+// si e' ancora nell'editor, si riprova (al piu' tre volte)
 const L5 = await page.evaluate(() => window.__editor.layout());
-await click(L5.back[0], L5.back[1]);
-const C5 = await page.evaluate(() => window.__editor.confirmLayout());
-await click(...at(C5.buttons[1]));
+for (let n = 0; n < 3 && !/room=menu/.test(page.url()); n++) {
+  if (!(await page.evaluate(() => !!(window.__editor && window.__editor.ed.confirm)).catch(() => false))) {
+    await click(L5.back[0], L5.back[1]);
+    await page.waitForFunction(() => window.__editor && !!window.__editor.ed.confirm, null, { timeout: 5000 }).catch(() => {});
+  }
+  const C5 = await page.evaluate(() => window.__editor && window.__editor.ed.confirm ? window.__editor.confirmLayout() : null).catch(() => null);
+  if (C5) await click(...at(C5.buttons[1]));
+  await page.waitForURL(/room=menu/, { timeout: 8000 }).catch(() => {});
+}
 await page.waitForURL(/room=menu/, { timeout: 20000 });
 check("Non salvare: il menu", true);
 

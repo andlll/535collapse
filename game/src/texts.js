@@ -1384,6 +1384,16 @@ export const TEXTS = {
   // [§9.180] l'editor di mappe (editor.js): il pulsante del menu, gli
   // strumenti e le azioni della colonna, il riquadro dello strumento
   "Map editor": { it: "Editor di mappe", es: "Editor de mapas", pt: "Editor de mapas", de: "Karteneditor", fr: "Éditeur de cartes" },
+  // [§9.284] i crediti (menu.js CREDITS): il pulsante e le voci
+  "Credits": { it: "Crediti", es: "Créditos", pt: "Créditos", de: "Mitwirkende", fr: "Crédits" },
+  "Game, art and music": { it: "Gioco, grafica e musica", es: "Juego, arte y música", pt: "Jogo, arte e música",
+    de: "Spiel, Grafik und Musik", fr: "Jeu, graphismes et musique" },
+  "Sound effects": { it: "Effetti sonori", es: "Efectos de sonido", pt: "Efeitos sonoros", de: "Soundeffekte", fr: "Effets sonores" },
+  "War horn": { it: "Corno di guerra", es: "Cuerno de guerra", pt: "Corneta de guerra", de: "Kriegshorn", fr: "Cor de guerre" },
+  "Other sound effects": { it: "Altri effetti sonori", es: "Otros efectos de sonido", pt: "Outros efeitos sonoros",
+    de: "Weitere Soundeffekte", fr: "Autres effets sonores" },
+  "Icons": { it: "Icone", es: "Iconos", pt: "Ícones", de: "Symbole", fr: "Icônes" },
+  "Fonts": { it: "Caratteri", es: "Tipografías", pt: "Fontes", de: "Schriftarten", fr: "Polices" },
   "Move, copy and paste, mirror, delete": { it: "Sposta, copia e incolla, specchia, elimina",
     es: "Mover, copiar y pegar, reflejar, eliminar", pt: "Mover, copiar e colar, espelhar, excluir",
     de: "Verschieben, kopieren und einfügen, spiegeln, löschen", fr: "Déplacer, copier-coller, retourner, supprimer" },

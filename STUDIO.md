@@ -12,7 +12,125 @@ progetto GameMaker in HTML5/WebGL2. Metodo e convenzioni da
 
 ---
 
-## Cose da fare (lista aggiornata a ogni passo)
+## Lista di chiusura (aggiornata al 3 dicembre 2026, §9.283)
+
+Quello che manca per chiudere il gioco e farlo uscire. Ogni voce dice di
+chi e'. Le voci si spuntano qui, con la sezione del diario che le chiude.
+La lista di prima, ferma al 20 ottobre, resta qui sotto come storico.
+
+**Livelli e campagna**
+- [ ] *Autore*: il livello 10, tutto: mappa `.dvmap`, idea, dialoghi,
+  segnalino sulla mappa della campagna.
+  *Claude* poi fa regia, numeri dell'economia (`ECO.lvl10`), obiettivi,
+  testi nelle sei lingue, segnalino, codice del lucchetto,
+  `game/test/browser/lvl10.mjs` in CI.
+- [ ] *Autore*: il livello 1 rifatto (restyling della mappa).
+  *Claude* poi riconverte la mappa (`tools/24`) e ricontrolla regia e prove.
+- [ ] *Autore, da decidere*: un inizio e una fine della campagna (oggi la
+  campagna parte dalla mappa e, vinto il 9, la vittoria rimanda al
+  "livello dopo", `endgame.js`). Che cosa succede vinto il 10.
+- [ ] *Claude*, prima dell'uscita: `UNLOCK_ALL` di nuovo a 1 in
+  `progress.js` (ora 9, provvisorio per le prove, §9.53, §9.274). Insieme:
+  le prove nel browser che aprono un livello dall'indirizzo (`?room=lvl05`...)
+  devono scrivere prima lo sblocco in localStorage (`535.progress`,
+  `{ v: 1, unlock: N }`, con addInitScript), altrimenti finiscono nel menu
+  (§9.164).
+
+**Musica e suoni**
+- [x] Il brano 4, "Hot Chocolate", nel menu principale (§9.287).
+- [ ] *Autore*: eventualmente un'altra traccia della colonna sonora.
+  *Claude* poi le divide in parti, le mette nelle scalette di `music.js`
+  e le registra in `nuovi/audio/CREDITI.md`.
+- [ ] *Autore*: nuove animazioni ed effetti sonori per la vittoria e la
+  sconfitta.
+  *Claude* poi li collega in `endgame.js`.
+- [x] Licenze dei 9 effetti caricati il 21 novembre (fuoco, passi_erba,
+  catapulta, clic, roccia, fiume, cavalli, crolli, chain_door): CC0,
+  confermato dall'autore il 3 dicembre 2026 (§9.283, CREDITI.md).
+  Facoltativo: il link della fonte di ciascuno, utile se un portale
+  contesta un suono.
+
+**Crediti**
+- [x] *Claude*: la pagina "Crediti" nel menu principale, col pulsante
+  sotto l'editor (§9.284). Contiene:
+  - l'autore;
+  - il corno dell'allarme, "BIG-REVERB-WARHORN" di newagesoup
+    (Freesound 348862, CC BY 4.0: l'attribuzione e' obbligatoria, §9.170);
+  - Icons8, per le 9 icone `nuovi/sprites/icons8-*.png` (ponte,
+    sposta, polilinea, pennello, file, cartella, salva, prova, impostazioni:
+    editor e comandi, §9.198). La licenza gratuita di Icons8 chiede il
+    link "Icons by Icons8" (icons8.com);
+  - i font Cinzel e Cinzel Decorative (SIL OFL, `nuovi/font/`, §9.47).
+  
+  Gli stessi crediti vanno anche nelle pagine dei portali. Se si
+  aggiungono suoni, icone o font con attribuzione, vanno in `CREDITS`
+  (`menu.js`) e in CREDITI.md.
+
+**Traduzioni**
+- [ ] *Autore*: revisione delle sei lingue (EN, IT, ES, PT, DE, FR),
+  scritte da Claude (§3.19 e i testi di ogni livello). Prima l'autore
+  (italiano e inglese), poi una revisione esterna (outsourcing).
+  *Claude* prepara per i revisori l'elenco dei testi lingua per lingua
+  (da `texts.js` e `nuovi.json`) e poi riporta le correzioni.
+
+**Pubblicazione**
+
+Decisioni dell'autore (3 dicembre 2026, §9.284):
+- La monetizzazione non serve.
+- Solo computer: desktop, portatili e Mac sì, telefoni e tablet no.
+- Più gente possibile, ma senza inseguire ogni piattaforma.
+
+I limiti dei portali per i giochi nel browser (letti il 3 dicembre 2026):
+- *itch.io*: fino a 1.000 file, 500 MB estratti, 200 MB per singolo
+  file.
+- *CrazyGames*: senza SDK ("Basic Launch", niente pubblicità) fino a
+  1.500 file e 50 MB in tutto.
+- *Newgrounds* e *Game Jolt*: nessun limite ufficiale trovato; si vede
+  al caricamento.
+
+Lo zip oggi: 26,5 MB, 146 file, 28,7 MB estratti. Il margine c'è anche
+con altri brani e sprite.
+
+- [ ] *Autore*: l'acquisto del dominio web.
+- [ ] *Claude*: il dominio su GitHub Pages: il file `CNAME` nella
+  pubblicazione (`.github/workflows/build.yml`), il README e i link.
+  *Autore*: i record DNS presso il registrar e, in Settings → Pages, il
+  dominio personalizzato ed "Enforce HTTPS".
+- [ ] *Claude, da decidere*: rinominare lo zip per i portali,
+  `build/535-collapse-web.zip` (`tools/10_zip.py`, `portal.mjs`, la CI),
+  col nome del gioco.
+- [ ] *Tutti e due*: i materiali per i portali (itch.io, Newgrounds,
+  Game Jolt, CrazyGames): copertina, screenshot (li puo' fare Claude dal
+  gioco), descrizione, crediti. Su CrazyGames il "Basic Launch", senza
+  SDK. Nelle pagine va scritto che il gioco e' per computer (mouse e
+  tastiera).
+
+**Prove finali** (quando tutti i livelli ci sono, compresi l'eventuale
+inizio e la fine della campagna)
+- [ ] *Autore*: la taratura dei livelli giocandoli in fila, soprattutto
+  l'8 e il 9 (forza e cadenza delle ondate, risorse di partenza, quanto in
+  fretta il nemico rifa' le torri: §9.260, §9.274) e il 10. Nello stesso
+  giro, i volumi di musica ed effetti a orecchio.
+- [ ] *Autore*: prestazioni su una GPU vera (pannello F3, riga "GPU per
+  frame" in qualita' Alta e Bassa); Firefox e Safari; uno schermo ad alta
+  densita'.
+- [x] Multigiocatore fra due reti diverse: funziona anche a centinaia di
+  km (confermato dall'autore il 3 dicembre 2026, §9.283).
+
+**Dopo l'uscita** (non bloccano)
+- Multigiocatore: un server TURN per le reti che non si collegano, il
+  ritardo adattivo, la riconnessione dopo una caduta breve (§9.156 "Come
+  riprendere"); la campagna in due (§9.154 "Cosa resta").
+- Movimento: la mischia e i posti di lavoro dei civili col campo fine
+  (§9.147); l'indice spaziale per `instance_nearest` (N4, §6.3).
+- Editor: la scheda "Regia" per gli scenari (per ora no, §9.198).
+
+---
+
+## Cose da fare: la lista di prima (storica, ferma al 20 ottobre 2026)
+
+Superata dalla "Lista di chiusura" qui sopra; resta per la storia del
+progetto.
 
 **Stato al 20 ottobre 2026** (branch `claude/festive-volta-f68pca`, §9.38-§9.50):
 economia nemica completa nei livelli con un centro nemico (raccolta,
@@ -17228,3 +17346,324 @@ Richiesta dell'autore (2 dicembre 2026, stessa PR di §9.270, 0.2621):
 - Prove: test di unita' (459 s; all'inizio il soundscape solo, un giro
   dopo soundscape e bassi); nel browser, dopo 20 s nel menu, il soundscape
   al pieno, il piano spento, i bassi che salgono.
+
+### 9.283 La lista di chiusura; i 9 effetti sonori in CC0
+
+Richiesta dell'autore (3 dicembre 2026, versione 0.2622): fare il punto di
+quello che manca per chiudere il progetto. Le sue voci: il livello 10
+(tutto), il livello 1 (restyling), una o due tracce nuove della colonna
+sonora, nuove animazioni ed effetti per la sconfitta e la vittoria,
+l'acquisto del dominio web e il collegamento con GitHub. Poi: "Intanto
+riscrivi la lista di chiusura".
+
+- **La lista di chiusura** in cima a questo file, al posto di "Cose da
+  fare", ferma al 20 ottobre (ancora Tiled, chiazza01, il nome provvisorio,
+  le parti della musica da riesportare: cose fatte o superate). La lista
+  vecchia resta sotto come storico. Ogni voce dice di chi e' (autore o
+  Claude). Le voci aggiunte da Claude: `UNLOCK_ALL` di nuovo a 1 prima
+  dell'uscita, insieme alle prove che aprono un livello dall'indirizzo
+  (§9.164); una schermata dei crediti; il nome dello zip per i portali; i
+  materiali e i requisiti dei portali; prestazioni, Firefox e Safari.
+- **Licenze.** L'autore conferma che i 9 effetti caricati il 21 novembre
+  (fuoco, passi_erba, catapulta, clic, roccia, fiume, cavalli, crolli,
+  chain_door; §9.167-§9.171) sono CC0. In `nuovi/audio/CREDITI.md` non
+  resta nessun "da verificare". Resta il corno (newagesoup, CC BY 4.0,
+  §9.170), che va citato nel gioco.
+- **Crediti.** Da citare anche Icons8 per le 9 icone
+  `nuovi/sprites/icons8-*.png` (§9.198: la licenza gratuita chiede il link
+  "Icons by Icons8"). I crediti vanno in una schermata "Crediti" dal menu
+  principale e nelle pagine dei portali.
+- **Traduzioni.** L'autore le rivede e poi le fa rivedere fuori
+  (outsourcing): voce nella lista, con l'elenco dei testi per i revisori.
+- **Multigiocatore.** L'autore conferma che fra reti diverse funziona
+  anche a centinaia di km: la prova che mancava (§9.156 "Come riprendere",
+  punto 1). TURN, ritardo adattivo e riconnessione vanno a dopo l'uscita.
+- **Taratura.** Si fa con le prove finali, quando ci sono tutti i livelli
+  e l'eventuale inizio e fine della campagna.
+- Versione 0.2622 (nuova PR).
+
+### 9.284 I crediti nel menu principale; le decisioni sull'uscita
+
+Richiesta dell'autore (3 dicembre 2026, stessa PR di §9.283, 0.2622): "La
+schermata crediti la metterei sotto l'editor come pulsante e farei del
+testo abbastanza semplice senza uscire dal menu principale". Nella stessa
+risposta, le decisioni sull'uscita: la monetizzazione "non e'
+indispensabile, anzi"; niente telefoni e tablet ("si' Mac, si' portatili,
+ma no telefono o tablet"); "piu' gente possibile ha senso, ma senza
+diventare pazzo per accontentare tutti".
+
+- **Il pulsante.** "Credits" (Crediti, Créditos, Mitwirkende, Crédits) e'
+  il quinto della colonna del titolo, sotto "Map editor" (menu.js
+  MENU_PAGES). La colonna cresce verso l'alto come sempre, l'ultimo
+  pulsante resta a 100 px dal fondo; il logo si adatta allo spazio sopra
+  (LOGO_MARGIN, §9.72).
+- **La pagina.** Una pagina della colonna come "Single player" e
+  "Multiplayer" (§9.157), ma senza pulsanti: fra il logo e la firma il
+  titolo "Crediti" e quattro voci, nero con l'alone bianco come la
+  schermaglia (glowText). Si torna indietro col cerchio in alto a destra o
+  con Esc. Le voci (menu.js CREDITS):
+  - Gioco, grafica e musica: Mount Fuji Software (la firma del menu);
+  - Effetti sonori: Mount Fuji Software; il corno di guerra
+    "BIG-REVERB-WARHORN" di newagesoup (freesound.org), CC BY 4.0
+    (§9.170); gli altri effetti CC0 (§9.283);
+  - Icone: "Icons by Icons8", icons8.com (§9.198);
+  - Caratteri: Cinzel e Cinzel Decorative, Natanael Gama (SIL Open Font
+    License, §9.47).
+  Si traducono solo le etichette; nomi, titoli e licenze restano come li
+  chiedono le attribuzioni.
+- **Le prove che contano i pulsanti** del titolo (editor.mjs, skcustom.mjs,
+  netmap.mjs, rtc.mjs) ora ne contano cinque; ui.mjs fotografa anche la
+  pagina dei crediti; i18n.test.mjs controlla le traduzioni delle voci
+  (CREDITS_LABELS).
+- **Le decisioni** sono nella lista di chiusura, in "Pubblicazione",
+  coi limiti dei portali letti oggi (itch.io: 1.000 file, 500 MB estratti,
+  200 MB per file; CrazyGames senza SDK: 1.500 file, 50 MB in tutto) e lo
+  zip di oggi (26,5 MB, 146 file, 28,7 MB estratti). Su CrazyGames il
+  "Basic Launch", senza SDK e senza pubblicita'.
+
+### 9.285 L'icona dello schermo intero dell'autore; la CI di main del 2 dicembre
+
+Richiesta dell'autore (4 dicembre 2026, stessa PR di §9.283, 0.2622), con un
+disegno (quattro angoli neri arrotondati, 1254 x 1254, sfondo trasparente):
+"menu principale: questa e' la nuova icona per lo schermo intero al posto di
+quella vettoriale fatta da te". E: "la 0.2621 e' online o la CI e' fallita
+da qualche parte? Se apro il sito vedo ancora la 0.2620".
+
+- **L'icona.** Il disegno e' `nuovi/sprites/schermo_intero.png`, ritagliato
+  e ridotto a 256 x 256. In nuovi.json "derivati" c'e' `ico_schermo_intero`
+  (lato 64, gruppo gui, nero come il disegno). menu.js drawFullButton: nel
+  cerchio di vetro l'icona, larga 26 px come il simbolo a linee di prima
+  (§9.119), al 75%. Il simbolo di prima cambiava dentro lo schermo intero
+  (gli angoli verso il centro); l'icona dell'autore e' la stessa nei due
+  stati.
+- **La CI.** La run su `main` dopo l'unione della PR #31 (merge 53f3d69, 2
+  dicembre) e' fallita nelle prove nel browser, in editor.mjs: dopo
+  "Indietro", il clic su "Non salvare" non ha riportato al menu entro 20 s
+  (waitForURL). Lo stesso codice era passato due volte sul branch della PR
+  (febd823), quindi e' un clic perso nella grafica emulata della CI, non un
+  errore del gioco. La pubblicazione su Pages e' stata saltata: online e'
+  rimasta la 0.2620. Decisione dell'autore: niente rilancio, si pubblica
+  direttamente la 0.2622 con questa PR.
+- **La prova resa robusta.** editor.mjs aspetta che la conferma sia aperta
+  prima di cliccare "Non salvare" e, se dopo 8 s la pagina e' ancora
+  nell'editor, riprova (al piu' tre volte), poi controlla come prima.
+- Prove: test di unita'; nel browser il menu a 1280 x 720, 1366 x 768 e
+  1920 x 1080 (l'icona nel cerchio, i crediti, Esc), senza errori.
+
+### 9.286 Il sole, la spunta, Inserisci e il dado: le icone dell'autore
+
+Domanda dell'autore (4 dicembre 2026, stessa PR di §9.283, 0.2622): "ti
+vengono in mente altri punti dove ci sono ancora icone vettoriali che hai
+messo tu e potremmo sostituirle con icone raster piu' carine?". La ricerca
+nel codice (i simboli disegnati con linee e forme) ha trovato sei punti:
+la spunta degli obiettivi, il sole della schermaglia, il "?" dello stile a
+caso, Inserisci nell'editor, la bandierina del punto di raccolta e i rombi
+degli obiettivi sulla minimappa. L'autore ha mandato tre disegni (sole,
+spunta verde, omino col "+") e: "ok per il valore a caso".
+
+- **I disegni** in `nuovi/sprites/`: `sole.png`, `spunta.png`,
+  `inserisci.png`. Ripuliti dai pixel quasi trasparenti (sotto alpha 50:
+  la spunta, un .webp, aveva una velatura su tutto il fondo), ritagliati e
+  ridotti a 256 x 256. In nuovi.json "derivati":
+  - `ico_sk_sole`: alto 44 come la luna, nero al 70%;
+  - `ico_spunta`: lato 64, col suo verde;
+  - `ico_ed_insert`: lato 64, bianco come le altre icone della colonna.
+- **Il sole** (menu.js sun): l'icona al posto del cerchio coi raggi, nel
+  giorno e in "Ciclo" accanto alla luna.
+- **Il dado** per lo stile della CPU "A caso" (menu.js drawOptIcon): il
+  dado dell'editor (`ico_ed_dice`, §9.228), tinto di scuro, al posto del
+  "?" scritto.
+- **La spunta** (endgame.js checkMark): l'icona larga 22 px al posto dei
+  due tratti verdi; i tratti restano solo se l'icona mancasse.
+- **Inserisci**: editor.js drawIcon usa da sola l'icona `ico_ed_insert`
+  quando c'e'. Il disegno a linee resta solo come riserva; ora nessuno
+  strumento della colonna e' piu' disegnato a linee.
+- Restano disegnati: la bandierina del punto di raccolta e i rombi degli
+  obiettivi sulla minimappa (piccoli segnalini, non icone).
+- Prove: test di unita'; nel browser a 1280 x 720: la schermaglia (il dado,
+  il sole, il sole con la luna), gli obiettivi del livello 2 con la spunta,
+  la colonna dell'editor; senza errori.
+
+### 9.287 Il brano 4, "Hot Chocolate", nel menu principale
+
+Richiesta dell'autore (12 dicembre 2026, stessa PR di §9.283, 0.2622), con
+sei WAV: "parte con l'organ poi si aggiunge a ogni loop uno strumento,
+nell'ordine organ > string1 > evil bass > sub bass > string2 > drums, poi
+rimane con tutti gli strumenti su per un paio di minuti, poi simmetricamente
+si sfilano i vari strumenti fino a tornare alla situazione di partenza. Per
+ora la usiamo solo per il menu principale in sostituzione di quella che
+avevamo messo" (il brano 3 da 7'39", §9.282).
+
+- **I file** (`nuovi/audio/loop4_*.wav`, Ableton, WAV 16 bit, 32 kHz
+  stereo): cinque parti da 525129 campioni (16,410 s: 8 battute a 117 bpm)
+  e le percussioni da 65641 (2,051 s, una battuta: 8 giri in uno delle
+  altre). Le prime cinque arrivate erano gli `.asd` di Ableton (l'analisi
+  del campione, senza audio), poi i WAV; string2 per ultimo.
+- **La sequenza** (music.js SEQ4, seq4Levels): a ogni giro di 16,41 s
+  suonano le prime SEQ4[n] parti di SEQ4_ORDER:
+  1, 2, 3, 4, 5, 6, poi 6 per sette giri in tutto (1'55" con tutte),
+  poi 5, 4, 3, 2 e il ciclo ricomincia dall'organ da solo (16 giri, 4'23";
+  l'organ da solo un giro, 16 s, anche al ritorno). Una parte entra al
+  pieno sul primo battito del giro: il volume si legge SEQ4_LEAD (0,2 s)
+  avanti, perche' il manager aggiorna la musica ogni 10 passi (1/6 di s) e
+  la parte sale in 0,05 s (PART_TAU). Esce dal primo battito, con una coda
+  di 0,4 s. BRANI.loop4, `?musica=loop4` per ascoltarlo in qualunque room.
+- **Il menu** (musicPlan "menu"): il brano 4 dall'inizio, al posto del 3.
+  Il brano 3 resta nei livelli 4, 5, 6, 8, 9 e nelle schermaglie (seq3At
+  resta: il 3 sa ancora entrare da un punto della sua sequenza).
+- **I volumi** (audio.json, gain 0,29 uguale per le sei parti, -10,8 dB):
+  il brano al pieno, a guadagno 1, era a -9,9 LUFS, quasi 11 dB sopra il
+  brano 3 (-20,8): il sub bass da solo e' a -10,7 LUFS (picco a 0 dBFS).
+  Con 0,29 il brano al pieno e' a -20,6 LUFS, alla pari col 3, picco
+  -8 dB; l'equilibrio fra le parti resta quello dell'autore. Di
+  conseguenza l'organ da solo, all'inizio, e' a -37,5 LUFS: molto tenue.
+  Da sentire con l'autore (e il sub bass, che sugli altoparlanti di un
+  portatile quasi non si sente e in cuffia domina).
+- **Il giro** (tools/18 `raccordo_ms`, _seam): l'organ e il sub bass al
+  giro saltavano (passo 0,078 e 0,072: 3,5 e 9 volte il piu' grande dei
+  passi vicini), un possibile "tic" ogni 16 s. I primi 4 ms del loop sono
+  spostati, con una curva coseno che va a zero, di quanto manca fra il
+  primo campione e dove sarebbe arrivata la fine; durata e attacchi
+  restano. Negli MP3: l'organ 0,26 volte il passo vicino, il sub bass 1,9
+  (prima 9). Le altre quattro parti non saltano. Se l'autore riesporta con
+  "Render as Loop", `raccordo_ms` si toglie.
+- **Il peso**: +2,6 MB di MP3 (sei parti a 256 kbit/s), gli audio da 12,0 a
+  14,6 MB; lo zip verso i 29 MB (sotto i 50 di CrazyGames senza SDK).
+- CREDITI.md: il brano 4 dell'autore. README: `?musica=loop4`.
+- Prove: test di unita' (la sequenza: l'ordine, le prime k parti, i sette
+  giri pieni, il ritorno all'organ da solo dopo un giro, gli ingressi in
+  anticipo e le uscite sul battito; il menu col brano 4); nel browser il
+  menu: le sei parti decodificate, l'organ da solo, string1 a 16 s,
+  l'evil bass a 33 s, senza errori. Un'anteprima del ciclo intero, mixata
+  coi volumi del gioco, per l'autore.
+
+
+### 9.288 Il brano 4: l'evil bass entra in due battute, 3 dB piu' basso
+
+Richiesta dell'autore (12 dicembre 2026, stessa PR di §9.283, 0.2622),
+dopo l'anteprima di §9.287: "il basso cattivo ha un ingresso molto violento
+e il suo volume in generale mi sembra un po' troppo alto".
+
+- **Perche' violento.** Il file dell'evil bass e' al pieno dal primo
+  campione (-18,8 dB nel primo quarto di secondo, come nel resto del
+  giro): entrando di colpo sul battito, come le altre parti (§9.287),
+  arrivava tutto insieme.
+- **L'ingresso** (music.js SEQ4_RAMP): l'evil bass sale dal primo battito
+  del giro in cui entra, in due battute (4,1 s, smoothstep), senza
+  l'anticipo delle altre parti; poi resta al pieno e, nella discesa, esce
+  sul battito come prima. La parte segue la salita da vicino (PART_TAU
+  0,2 s in salita). Le altre parti entrano ancora di colpo sul battito.
+- **Il volume** (audio.json): gain 0,205 invece di 0,29 (-3 dB rispetto
+  alle altre parti). Il brano al pieno passa da -20,6 a -20,7 LUFS.
+- Prove: test di unita' (la salita: zero sul battito, meta' a una battuta,
+  il pieno a due; nessuna seconda salita al giro dopo; di nuovo al ciclo
+  dopo). Una seconda anteprima del ciclo intero per l'autore.
+
+### 9.289 Il brano 4: gli ingressi sul primo campione del giro
+
+Segnalazione dell'autore (12 dicembre 2026, stessa PR di §9.283, 0.2622):
+"nei due strings invece quando entrano si sente la nota finale del loop,
+dovrebbe partire con la prima".
+
+- **La causa.** Per entrare sul battito, il volume di una parte si leggeva
+  0,2 s avanti (SEQ4_LEAD, §9.287): il manager aggiorna la musica ogni 10
+  passi (1/6 di s) e cosi' la parte era gia' su quando il giro cominciava.
+  Ma si accendeva 30-200 ms prima, sull'ultima nota del giro prima: negli
+  archi, che hanno una nota lunga in fondo al loop, si sentiva. (Nelle
+  anteprime di §9.287-§9.288, fatte con ffmpeg, i cambi erano gia' esatti:
+  il difetto era solo nel gioco.)
+- **La correzione.** I cambi del brano 4 si programmano nell'orologio
+  audio. music.js seq4Next(t): se il giro dopo comincia entro SEQ4_LEAD s,
+  per ogni parte che entra o esce il volume nuovo e fra quanti secondi;
+  musicLevels li passa ad audio.js in `_at`, che li programma
+  (setTargetAtTime con l'istante del primo campione del giro). Gli
+  aggiornamenti dopo, prima del giro, trovano lo stesso volume e non
+  toccano niente. seq4Levels non anticipa piu'. Le parti che entrano di
+  colpo salgono in pochi ms (PART_TAU 0,008 s, senza scatto); l'evil bass
+  sale ancora in due battute dal battito (§9.288); le uscite, di tutte,
+  cominciano esattamente sul battito, con la coda di 0,4 s.
+- Prove: test di unita' (prima del giro la parte nuova spenta, subito dopo
+  accesa; seq4Next: niente oltre SEQ4_LEAD, string1 al giro 1, string2 al
+  4, l'evil bass escluso dagli ingressi ma non dalle uscite, le percussioni
+  per prime ad uscire, string1 ultima); nel browser il guadagno vero di
+  string1 attorno al primo giro: 0 fino al giro, al pieno 40 ms dopo.
+
+### 9.290 La musica della room nella barra di caricamento
+
+Domanda dell'autore (12 dicembre 2026, stessa PR #32, 0.2622): "al
+caricamento del gioco quindi questa e' l'unica traccia che viene caricata
+giusto? le altre si caricano quando si aprono i vari livelli?". No: audio.js
+load() scaricava all'apertura di ogni pagina tutti gli 84 file (15 MB: i
+quattro brani e gli effetti) e al primo gesto li decodificava tutti (~240 MB
+di memoria, stimati a 48 kHz stereo: il brano 1 da solo ~134 MB). E ogni
+room e' una pagina nuova (roomGoto cambia l'indirizzo): tutto da capo a
+ogni livello. Proposta di Claude: caricare la musica per room. Proposta
+dell'autore, migliore: "includiamo nella barra dei caricamenti dei livelli
+anche il caricamento della traccia o delle tracce del livello cosi' appena
+parte il livello in contemporanea parte la musica".
+
+- **audio.js.** load() scarica solo gli effetti (i suoni senza "music" nel
+  manifest). loadMusic(nomi, onProgress) scarica e decodifica le parti
+  chieste (una tacca per parte) e si risolve quando ci sono tutte, o dopo
+  MUSIC_WAIT (20 s: una rete lenta non ferma il gioco, le parti arrivate
+  dopo entrano quando ci sono). Per decodificare serve l'AudioContext:
+  _ensureCtx lo crea anche prima del primo gesto (il browser lo tiene
+  sospeso, unlock lo riprende); musica, effetti e suoni continui suonano
+  solo col contesto "running", come prima.
+- **music.js** musicParts(plan): le parti dei brani della scaletta.
+- **app.js.** La scaletta della room si calcola prima di caricare; la barra
+  di caricamento somma l'atlas e la musica (barPart), e la room parte
+  quando ci sono tutte e due.
+- **Cosa si scarica ora** (prova nel browser): il menu le 6 parti del brano
+  4 (2,7 MB, ~32 MB decodificati); il livello 2 le 7 dei brani 1 e 2; il 9
+  le 10 dei brani 3, 1 e 2; sempre i 27 effetti. Alla fine della barra le
+  parti sono decodificate e la musica parte con la room.
+- **Il limite del browser.** Al primo ingresso nel sito l'audio parte solo
+  dopo il primo clic o tasto (la regola dei browser, com'era). Nelle room
+  dopo, raggiunte con un clic, dipende dal browser: se lo permette la
+  musica parte subito; se no al primo clic, come prima (prima l'AudioContext
+  nasceva comunque solo al primo gesto della pagina). Il Chromium delle
+  prove ignora questa regola: da verificare sul computer dell'autore
+  (Chrome, Firefox, Safari).
+- Prove: test di unita'; nel browser menu, livello 2 e livello 9: i file di
+  musica scaricati, le parti decodificate alla fine della barra, il brano
+  che suona subito, la barra nascosta, senza errori.
+
+### 9.291 A fine caricamento il livello aspetta il giocatore
+
+Decisione dell'autore (12 dicembre 2026, stessa PR #32, 0.2622), dopo la
+spiegazione del limite dei browser (l'audio di una pagina parte solo dopo
+un gesto in quella pagina, e ogni room e' una pagina nuova: la musica dei
+livelli partiva al primo clic). Fra tre strade (lasciare cosi'; un
+"Clicca per iniziare" a fine caricamento; non ricaricare piu' la pagina
+fra le room, rimandata a dopo l'uscita) l'autore sceglie la seconda,
+sempre e non solo quando l'audio e' bloccato: "anche per evitare che il
+giocatore si metta a fare altro durante il caricamento e il livello parta
+da solo".
+
+- **app.js waitToStart.** Finito il caricamento, al posto della barra
+  "Clicca o premi un tasto per iniziare" (i18n `clickToStart`, sei
+  lingue, col font del gioco; pulsa piano, index.html `#loading.gate`); il
+  ciclo di gioco non parte finche' il giocatore non clicca o preme un
+  tasto. Il gesto sblocca l'audio (il listener di unlock, prima in
+  cattura) e il livello parte al rilascio del tasto o del pulsante: musica
+  e livello insieme.
+- **Il gesto non arriva al gioco.** Durante l'attesa clic, tasti e rotella
+  si fermano alla finestra in cattura (stopPropagation): Esc non apre la
+  pausa, un clic o un riquadro non sceglie unita' ne' manda avanti un
+  dialogo.
+- **Chi aspetta:** i livelli, il tutorial, le schermaglie, una partita
+  caricata, la "Prova mappa" dell'editor. Non aspettano il menu (si clicca
+  comunque per scegliere) e la partita in rete (ha la sua sala d'attesa, e
+  il lockstep partirebbe sfasato). Le prove automatiche
+  (navigator.webdriver) partono subito come prima, se non chiedono
+  l'attesa con `?attesa=1`.
+- **Nota:** il primo nome della variabile, `gate`, copriva la funzione
+  `gate` delle porte delle mura importata in app.js (TDZ: i livelli non si
+  caricavano piu'); ora e' `waitGate`.
+- Prove: `game/test/browser/startgate.mjs` (in CI): col cartello il mondo
+  resta al passo 0; Esc avvia e non apre la pausa; la musica del livello
+  suona; un riquadro trascinato attorno a un'unita' avvia il livello, non
+  la sceglie e non manda avanti il dialogo d'apertura del livello 2, mentre
+  a livello partito lo stesso riquadro la sceglie (la controprova); il menu
+  e le prove senza `?attesa=1` partono subito. Test di unita'.

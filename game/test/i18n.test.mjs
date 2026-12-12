@@ -36,9 +36,10 @@ test("tr: lingua scelta, segnaposto, ricaduta sull'inglese", () => {
 });
 
 test("menu principale tradotto (livelli e storie)", async () => {
-  const { LEVELS, STORY, MENU_LABELS } = await import("../src/menu.js");
-  // (MENU_LABELS, §9.157: i pulsanti delle tre pagine della colonna)
-  for (const s of [...LEVELS, ...Object.values(STORY), ...MENU_LABELS, "Coming soon", "Unlock level"]) {
+  const { LEVELS, STORY, MENU_LABELS, CREDITS_LABELS } = await import("../src/menu.js");
+  // (MENU_LABELS, §9.157: i pulsanti delle tre pagine della colonna;
+  // CREDITS_LABELS, §9.284: le voci dei crediti)
+  for (const s of [...LEVELS, ...Object.values(STORY), ...MENU_LABELS, ...CREDITS_LABELS, "Coming soon", "Unlock level"]) {
     assert.ok(TEXTS[s], s);
   }
 });

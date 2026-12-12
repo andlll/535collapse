@@ -38,7 +38,7 @@
 import { c, makeColourRgb, mergeColour } from "./colours.js";
 import { tr, getLanguage } from "./i18n.js";
 import { slotInfo, SAVE_ROOMS } from "./save.js";
-import { fullscreenAvailable, isFullscreen } from "./fullscreen.js";
+import { fullscreenAvailable } from "./fullscreen.js";
 import { saveUnlock } from "./progress.js";
 import { audio } from "./audio.js"; // §9.168
 import { irandomRange } from "./gm.js";
@@ -105,13 +105,16 @@ const BTN_W = 400, BTN_H = 70, BTN_GAP = 20;
 const FULL_BTN = [50, 50, 30]; // dal bordo destro, dall'alto, raggio
 // [§9.208, richiesta dell'autore] il tutorial e' in "Single player", primo,
 // sopra la campagna; l'editor di mappe e' nella colonna del titolo, in fondo
+// [§9.284, richiesta dell'autore] "Credits" sotto l'editor: la sua pagina
+// non ha pulsanti, solo il testo dei crediti (drawCredits) e "Indietro"
 const MENU_PAGES = {
-  title: ["single", "multi", "load", "editor"],
+  title: ["single", "multi", "load", "editor", "credits"],
+  credits: [],
   single: ["tutorial", "campaign", "skirmish"],
   multi: ["create", "join"],
 };
 const BTN_LABEL = { tutorial: "Play the tutorial", single: "Single player", multi: "Multiplayer", load: "Load game",
-                    campaign: "Campaign - Collapse", skirmish: "Skirmish", editor: "Map editor",
+                    campaign: "Campaign - Collapse", skirmish: "Skirmish", editor: "Map editor", credits: "Credits",
                     create: "Create game", join: "Join game" };
 export const MENU_LABELS = Object.values(BTN_LABEL); // (per la prova delle traduzioni)
 const colTop = (H, n) => H - 100 - n * BTN_H - (n - 1) * BTN_GAP;
@@ -453,7 +456,7 @@ export function enemyManagerMenu() {
         if (k) clic();
         if (k === "tutorial") w.gotoRoom("match");
         else if (k === "editor") w.gotoRoom("editor"); // §9.180 (editor.js)
-        else if (k === "single" || k === "multi") i.page = k; // §9.157
+        else if (k === "single" || k === "multi" || k === "credits") i.page = k; // §9.157, §9.284
         else if (k === "back") i.page = "title";
         else if (k === "load") i.loadmenu = 1;
         else if (k === "campaign") g.campagna = 1;
@@ -507,7 +510,7 @@ export function enemyManagerMenu() {
 
 // [Richiesta dell'autore, §9.73] la versione in basso a sinistra: 0.AANN,
 // AA l'anno e NN un progressivo, che sale di 1 a ogni nuova PR (CLAUDE.md)
-export const VERSION = "0.2621";
+export const VERSION = "0.2622";
 const LOGO_MARGIN = 40; // §9.72
 function drawTitle(i, d, W, H) {
   const b = titleButtons(W, H, i.page); // §9.157: la pagina della colonna
@@ -522,7 +525,8 @@ function drawTitle(i, d, W, H) {
     d.setAlpha(0.75);
     d.text(W / 2, (y1 + y2) / 2, label);
   }
-  if (b.full) drawFullButton(d, ...b.full, i.fullhover, isFullscreen()); // §9.119
+  if (i.page === "credits") drawCredits(d, W, H, b.top); // §9.284
+  if (b.full) drawFullButton(d, ...b.full, i.fullhover); // §9.119
   if (b.back) { // §9.158: il cerchio di "Indietro", come nella campagna
     d.setAlpha(i.btnhover === "back" ? 0.99 : 0.69);
     d.circleColour(b.back[0], b.back[1], b.back[2], c.white, c.white, false);
@@ -550,21 +554,56 @@ function drawTitle(i, d, W, H) {
   d.spriteExt("logo_dustveil", 0, W / 2, Math.min(350, b.top / 2), s, s, 0, c.white, 1);
 }
 
+// [§9.284, richiesta dell'autore] I crediti: testo semplice nel menu
+// principale, al posto dei pulsanti della colonna (fra il logo e la firma),
+// nero con l'alone bianco come la schermaglia (glowText). Le voci: chi e
+// che cosa; i nomi e le attribuzioni restano come le chiedono le licenze
+// (il corno CC BY 4.0, Icons8 "Icons by Icons8"; nuovi/audio/CREDITI.md).
+export const CREDITS = [
+  ["Game, art and music", ["Mount Fuji Software"]],
+  ["Sound effects", ["Mount Fuji Software",
+    ["War horn", ": \u201cBIG-REVERB-WARHORN\u201d \u2013 newagesoup (freesound.org), CC BY 4.0"],
+    ["Other sound effects", ": CC0"]]],
+  ["Icons", ["Icons by Icons8 \u2013 icons8.com"]],
+  ["Fonts", ["Cinzel, Cinzel Decorative \u2013 Natanael Gama (SIL Open Font License)"]],
+];
+export const CREDITS_LABELS = ["Credits", ...CREDITS.flatMap(([h, rows]) => [h, ...rows.filter(Array.isArray).map((r) => r[0])])];
+const CR_TITLE = 64, CR_HEAD = 30, CR_ROW = 26, CR_GAP = 18;
+function drawCredits(d, W, H, top) {
+  const rows = CREDITS.reduce((n, [, r]) => n + r.length, 0);
+  const h = CR_TITLE + CREDITS.length * CR_HEAD + rows * CR_ROW + (CREDITS.length - 1) * CR_GAP;
+  let y = Math.max(top, top + (H - 100 - top - h) / 2);
+  d.setHalign("center");
+  d.setValign("top");
+  d.setFont("gui_sblocco");
+  glowText(d, W / 2, y, tr("Credits"));
+  y += CR_TITLE;
+  CREDITS.forEach(([head, list], k) => {
+    if (k) y += CR_GAP;
+    d.setFont("GUI_1");
+    glowText(d, W / 2, y, tr(head));
+    y += CR_HEAD;
+    d.setFont("overdue");
+    for (const r of list) {
+      glowText(d, W / 2, y, Array.isArray(r) ? tr(r[0]) + r[1] : r);
+      y += CR_ROW;
+    }
+  });
+  d.setValign("middle");
+  d.setAlpha(1);
+}
+
 // [§9.119] Il pulsante tondo dello schermo intero: il cerchio di vetro dei
-// pulsanti della campagna e il simbolo di sempre, quattro angoli verso
-// l'esterno (entra) o verso il centro (esci)
-function drawFullButton(d, x, y, r, hover, on) {
+// pulsanti della campagna e, [§9.285, richiesta dell'autore] al posto del
+// simbolo disegnato a linee, l'icona dell'autore (ico_schermo_intero, nera,
+// i quattro angoli), larga 26 px come il simbolo di prima. La stessa dentro
+// e fuori dallo schermo intero.
+const FULL_ICON = 26;
+function drawFullButton(d, x, y, r, hover) {
   d.setAlpha(hover ? 0.99 : 0.69);
   d.circleColour(x, y, r, c.white, c.white, false);
-  d.setAlpha(0.75);
-  const S = 11, L = 7, IN = 4;
-  for (const sx of [-1, 1]) {
-    for (const sy of [-1, 1]) {
-      const [px, py, dir] = on ? [x + sx * IN, y + sy * IN, 1] : [x + sx * S, y + sy * S, -1];
-      d.lineWidthColour(px, py, px + dir * sx * L, py, 3, c.black, c.black);
-      d.lineWidthColour(px, py, px, py + dir * sy * L, 3, c.black, c.black);
-    }
-  }
+  const s = FULL_ICON / 64;
+  d.spriteExt("ico_schermo_intero", 0, x, y, s, s, 0, c.white, 0.75);
   d.setAlpha(1);
 }
 
@@ -768,7 +807,10 @@ function drawOptIcon(d, key, v, x, y, i) {
     const n = { easy: 1, normal: 2, hard: 3, rigged: 4 }[v] || 1;
     for (let k = 0; k < n; k++) icon(d, "ico_attacco", x + (k - (n - 1) / 2) * 26, y, 0.62, v === "rigged" ? 1 : 0.85);
   } else if (key === "style") {
-    if (v === "random") { d.setFont("gui_sblocco"); d.setColour(DARK); d.setAlpha(0.85 * iconFade); d.text(x, y, "?"); }
+    // [§9.286, richiesta dell'autore] lo stile a caso: il dado dell'editor
+    // (ico_ed_dice, bianco: tinto di scuro, al 70% come le altre icone) al
+    // posto del "?" scritto
+    if (v === "random") d.spriteExt("ico_ed_dice", 0, x, y, 0.66, 0.66, 0, DARK, 0.7 * 0.85 * iconFade);
     else if (v === "static") icon(d, "ico_idle", x, y, 0.95); // §9.190: la CPU statica (dall'editor), il letto
     else icon(d, { balanced: "ico_sk_equilibrio", aggressive: "ico_spade", defensive: "ico_difesa", economic: "ico_sk_oro",
                    raider: "ico_cavaliere" }[v], x, y, { balanced: 0.85, aggressive: 0.8, defensive: 0.75, economic: 0.9, raider: 0.75 }[v]);
@@ -791,14 +833,9 @@ function drawOptIcon(d, key, v, x, y, i) {
     else { sun(d, x - 16, y, 0.75); moon(d, x + 18, y, 0.75); }
   }
 }
-function sun(d, x, y, s) {
-  d.setAlpha(0.85);
-  d.circleColour(x, y, 9 * s, DARK, DARK, false);
-  for (let k = 0; k < 8; k++) {
-    const a = (k / 8) * Math.PI * 2;
-    d.lineWidthColour(x + dcos(a) * 13 * s, y + dsin(a) * 13 * s, x + dcos(a) * 19 * s, y + dsin(a) * 19 * s, 3, DARK, DARK);
-  }
-}
+// [§9.286, richiesta dell'autore] il sole: il disegno dell'autore (ico_sk_sole),
+// al posto del cerchio coi raggi a linee; come la luna
+function sun(d, x, y, s) { icon(d, "ico_sk_sole", x, y, s); }
 function moon(d, x, y, s) { icon(d, "ico_sk_luna", x, y, s); } // §9.131: il disegno dell'autore
 
 // [§9.121, richiesta dell'autore] La pioggia nel riquadro della pioggia,

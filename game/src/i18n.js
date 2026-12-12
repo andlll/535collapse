@@ -15,6 +15,9 @@ export const LANGUAGES = ["en", "it", "es", "pt", "de", "fr"];
 
 const STRINGS = {
   loading: { en: "Loading…", it: "Caricamento…", es: "Cargando…", pt: "Carregando…", de: "Laden…", fr: "Chargement…" },
+  // [§9.291] a fine caricamento il livello aspetta il giocatore (app.js waitToStart)
+  clickToStart: { en: "Click or press a key to start", it: "Clicca o premi un tasto per iniziare", es: "Haz clic o pulsa una tecla para empezar",
+                  pt: "Clique ou pressione uma tecla para começar", de: "Klicke oder drücke eine Taste, um zu beginnen", fr: "Clique ou appuie sur une touche pour commencer" },
   softwareWarning: {
     en: "Your browser is drawing without graphics acceleration: the game will be slow. Enable hardware acceleration in the browser settings.",
     it: "Il browser sta disegnando senza accelerazione grafica: il gioco sarà lento. Attiva l'accelerazione hardware nelle impostazioni del browser.",

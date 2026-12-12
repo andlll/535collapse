@@ -399,7 +399,8 @@ function drawIcon(d, key, x, y, s, ink) {
   // nuovi.json: ico_ed_*, bianche), tinte col colore del segno; dove non
   // ce n'e' una, il disegno a linee qui sotto
   // ([§9.199] Ripeti: la freccia di Annulla specchiata verso destra;
-  // [§9.200] anche la gomma e' dell'autore, a linee resta solo Inserisci)
+  // [§9.200] anche la gomma e' dell'autore; [§9.286] e Inserisci: le linee
+  // restano solo se un'icona mancasse)
   const mirror = key === "redo", png = "ico_ed_" + (mirror ? "undo" : key);
   if (d.a.sprites[png] && d.a.frame(png, 0)) {
     const k = (32 * s) / 64;
