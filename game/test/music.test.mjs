@@ -202,5 +202,19 @@ test("§9.287 la sequenza del brano 4", async () => {
   const L = musicLevels({ al: { get: () => -1 }, dayLen: 4000 }, { night: 0, pop: 0 }, { brano: "loop4", elapsed: 0 }, null);
   assert.deepEqual(SEQ4_ORDER.map((n) => L[n]), [1, 0, 0, 0, 0, 0]);
   assert.deepEqual(musicPlan("x", "loop4").segs, [["loop4", Infinity]]);
+  // [§9.288] l'evil bass (il terzo, entra al giro 2) sale in due battute dal
+  // primo battito, senza anticipo; poi resta al pieno; esce sul battito
+  const { SEQ4_RAMP } = await import("../src/music.js");
+  const ev = (t) => seq4Levels(t).musica4_evil, R = SEQ4_RAMP.musica4_evil;
+  assert.ok(Math.abs(R - SEQ4_LOOP / 4) < 1e-9);
+  assert.equal(ev(2 * SEQ4_LOOP - 0.1), 0);
+  assert.equal(ev(2 * SEQ4_LOOP), 0);
+  assert.ok(ev(2 * SEQ4_LOOP + R / 4) > 0.1 && ev(2 * SEQ4_LOOP + R / 4) < 0.25);
+  assert.ok(Math.abs(ev(2 * SEQ4_LOOP + R / 2) - 0.5) < 1e-9);
+  assert.equal(ev(2 * SEQ4_LOOP + R), 1);
+  assert.equal(ev(3 * SEQ4_LOOP + 0.01), 1); // il giro dopo, gia' dentro: niente seconda salita
+  assert.equal(ev(15 * SEQ4_LOOP - 0.01), 1);
+  assert.equal(ev(15 * SEQ4_LOOP + 0.01), 0); // il giro 15: organ e string1
+  assert.ok(Math.abs(ev(18 * SEQ4_LOOP + R / 2) - 0.5) < 1e-9); // il ciclo dopo: di nuovo la salita
 });
 

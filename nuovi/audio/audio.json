@@ -583,8 +583,8 @@
       "musica": true,
       "volume_originale": true,
       "kbit": 256,
-      "gain": 0.29,
-      "nota": "il brano 4, \"Hot Chocolate\" (dell'autore: Ableton, 16,410 s = 525129 campioni, 8 battute a 117 bpm, WAV 16 bit, 32 kHz, caricato il 12 dicembre 2026): l'evil bass, la terza. Volume medio -19,7 dB, picco -12,0; al giro nessun salto. [§9.287] gain 0,29 (-10,8 dB) uguale per le sei parti: il brano al pieno a -20,6 LUFS come il brano 3 (-20,8), l'equilibrio fra le parti quello dell'autore. I volumi: la sequenza di game/src/music.js (SEQ4). MP3 a 256 kbit/s come gli altri brani."
+      "gain": 0.205,
+      "nota": "il brano 4, \"Hot Chocolate\" (dell'autore: Ableton, 16,410 s = 525129 campioni, 8 battute a 117 bpm, WAV 16 bit, 32 kHz, caricato il 12 dicembre 2026): l'evil bass, la terza. Volume medio -19,7 dB, picco -12,0; al giro nessun salto. [§9.287] gain 0,29 (-10,8 dB) uguale per le sei parti: il brano al pieno a -20,6 LUFS come il brano 3 (-20,8), l'equilibrio fra le parti quello dell'autore. I volumi: la sequenza di game/src/music.js (SEQ4). [§9.288, richiesta dell'autore: \"il suo volume in generale mi sembra un po' troppo alto\"] 0,205 (-3 dB rispetto alle altre parti), ed entra in due battute (SEQ4_RAMP). MP3 a 256 kbit/s come gli altri brani."
     },
     "musica4_sub": {
       "da": "loop4_sub_bass.wav",

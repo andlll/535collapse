@@ -17537,3 +17537,24 @@ avevamo messo" (il brano 3 da 7'39", §9.282).
   l'evil bass a 33 s, senza errori. Un'anteprima del ciclo intero, mixata
   coi volumi del gioco, per l'autore.
 
+
+### 9.288 Il brano 4: l'evil bass entra in due battute, 3 dB piu' basso
+
+Richiesta dell'autore (12 dicembre 2026, stessa PR di §9.283, 0.2622),
+dopo l'anteprima di §9.287: "il basso cattivo ha un ingresso molto violento
+e il suo volume in generale mi sembra un po' troppo alto".
+
+- **Perche' violento.** Il file dell'evil bass e' al pieno dal primo
+  campione (-18,8 dB nel primo quarto di secondo, come nel resto del
+  giro): entrando di colpo sul battito, come le altre parti (§9.287),
+  arrivava tutto insieme.
+- **L'ingresso** (music.js SEQ4_RAMP): l'evil bass sale dal primo battito
+  del giro in cui entra, in due battute (4,1 s, smoothstep), senza
+  l'anticipo delle altre parti; poi resta al pieno e, nella discesa, esce
+  sul battito come prima. La parte segue la salita da vicino (PART_TAU
+  0,2 s in salita). Le altre parti entrano ancora di colpo sul battito.
+- **Il volume** (audio.json): gain 0,205 invece di 0,29 (-3 dB rispetto
+  alle altre parti). Il brano al pieno passa da -20,6 a -20,7 LUFS.
+- Prove: test di unita' (la salita: zero sul battito, meta' a una battuta,
+  il pieno a due; nessuna seconda salita al giro dopo; di nuovo al ciclo
+  dopo). Una seconda anteprima del ciclo intero per l'autore.

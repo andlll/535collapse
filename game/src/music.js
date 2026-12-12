@@ -57,7 +57,7 @@ export const PART_TAU = {
   // loop (SEQ4_LEAD), ed escono con una coda breve)
   musica4_organ: [0.05, 0.4],
   musica4_string1: [0.05, 0.4],
-  musica4_evil: [0.05, 0.4],
+  musica4_evil: [0.2, 0.4],   // (§9.288: insegue da vicino la sua salita, SEQ4_RAMP)
   musica4_sub: [0.05, 0.4],
   musica4_string2: [0.05, 0.4],
   musica4_drums: [0.05, 0.4],
@@ -138,11 +138,24 @@ export const SEQ4_ORDER = ["musica4_organ", "musica4_string1", "musica4_evil", "
 export const SEQ4 = [1, 2, 3, 4, 5, 6, 6, 6, 6, 6, 6, 6, 5, 4, 3, 2];
 export const SEQ4_LOOP = 16.41028125; // s: 525129 campioni a 32 kHz
 export const SEQ4_LEAD = 0.2;
-// le parti che suonano nel giro del secondo t (t: tutto il tempo suonato)
-const seq4Count = (t) => (t >= 0 ? SEQ4[Math.floor(t / SEQ4_LOOP) % SEQ4.length] : SEQ4[0]);
+// [§9.288, richiesta dell'autore: "il basso cattivo ha un ingresso molto
+// violento"] le parti che non entrano di colpo: dal primo battito del giro
+// salgono in tanti s (smoothstep), senza anticipo. L'evil bass in due
+// battute (il suo file e' al pieno dal primo campione).
+export const SEQ4_RAMP = { musica4_evil: SEQ4_LOOP / 4 };
+// le parti che suonano nel giro n (anche prima dell'inizio: il giro prima
+// del primo e' l'ultimo del ciclo)
+const seq4N = (n) => SEQ4[((n % SEQ4.length) + SEQ4.length) % SEQ4.length];
+const seq4Count = (t) => (t >= 0 ? seq4N(Math.floor(t / SEQ4_LOOP)) : SEQ4[0]);
 export function seq4Levels(t) {
-  const now = seq4Count(t), soon = seq4Count(t + SEQ4_LEAD);
-  return Object.fromEntries(SEQ4_ORDER.map((name, k) => [name, k < Math.max(now, soon) ? 1 : 0]));
+  const n = t >= 0 ? Math.floor(t / SEQ4_LOOP) : 0, u = t >= 0 ? t - n * SEQ4_LOOP : 0;
+  const now = seq4Count(t), soon = seq4Count(t + SEQ4_LEAD), before = n > 0 ? seq4N(n - 1) : 0;
+  return Object.fromEntries(SEQ4_ORDER.map((name, k) => {
+    const ramp = SEQ4_RAMP[name];
+    if (!ramp) return [name, k < Math.max(now, soon) ? 1 : 0];
+    if (k >= now) return [name, 0];
+    return [name, k >= before ? smooth01(u / ramp) : 1]; // entrata in questo giro: la salita
+  }));
 }
 
 const turn = (b) => Math.max(1, Math.round(MUSIC.segment / BRANI[b].cycle)) * BRANI[b].cycle;
