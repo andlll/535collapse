@@ -125,6 +125,7 @@ node game/test/browser/skcustom.mjs                     # le mappe dell'editor n
 node game/test/browser/edstyles.mjs                     # le mappe dell'editor nella partita: stili di case e alberi, municipi in piu', la sconfitta con l'ultimo, la nebbia
 node game/test/browser/nocentro.mjs                     # una mappa dell'editor senza centri citta' (le bandierine solo per la vista) e di misure qualsiasi
 node game/test/browser/pausevol.mjs                     # il menu di pausa: i cursori del volume di musica ed effetti, il contatore FPS fra le opzioni grafiche
+node game/test/browser/startgate.mjs                    # a fine caricamento il livello aspetta un clic o un tasto, che non arriva al gioco; il menu e le prove no (§9.291)
 node game/test/browser/netmap.mjs                       # la partita online su una mappa dell'editor (WebRTC vero): chi entra la riceve, la tiene, la seconda volta no
 node game/test/browser/alarms.mjs                       # allarmi d'attacco sulla minimappa: per zona, anelli, J, suggerimento
 node game/test/browser/minimap.mjs                      # clic sulla minimappa: sposta la view, ordini col destro, riquadro della view

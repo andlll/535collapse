@@ -17628,3 +17628,42 @@ parte il livello in contemporanea parte la musica".
 - Prove: test di unita'; nel browser menu, livello 2 e livello 9: i file di
   musica scaricati, le parti decodificate alla fine della barra, il brano
   che suona subito, la barra nascosta, senza errori.
+
+### 9.291 A fine caricamento il livello aspetta il giocatore
+
+Decisione dell'autore (12 dicembre 2026, stessa PR #32, 0.2622), dopo la
+spiegazione del limite dei browser (l'audio di una pagina parte solo dopo
+un gesto in quella pagina, e ogni room e' una pagina nuova: la musica dei
+livelli partiva al primo clic). Fra tre strade (lasciare cosi'; un
+"Clicca per iniziare" a fine caricamento; non ricaricare piu' la pagina
+fra le room, rimandata a dopo l'uscita) l'autore sceglie la seconda,
+sempre e non solo quando l'audio e' bloccato: "anche per evitare che il
+giocatore si metta a fare altro durante il caricamento e il livello parta
+da solo".
+
+- **app.js waitToStart.** Finito il caricamento, al posto della barra
+  "Clicca o premi un tasto per iniziare" (i18n `clickToStart`, sei
+  lingue, col font del gioco; pulsa piano, index.html `#loading.gate`); il
+  ciclo di gioco non parte finche' il giocatore non clicca o preme un
+  tasto. Il gesto sblocca l'audio (il listener di unlock, prima in
+  cattura) e il livello parte al rilascio del tasto o del pulsante: musica
+  e livello insieme.
+- **Il gesto non arriva al gioco.** Durante l'attesa clic, tasti e rotella
+  si fermano alla finestra in cattura (stopPropagation): Esc non apre la
+  pausa, un clic o un riquadro non sceglie unita' ne' manda avanti un
+  dialogo.
+- **Chi aspetta:** i livelli, il tutorial, le schermaglie, una partita
+  caricata, la "Prova mappa" dell'editor. Non aspettano il menu (si clicca
+  comunque per scegliere) e la partita in rete (ha la sua sala d'attesa, e
+  il lockstep partirebbe sfasato). Le prove automatiche
+  (navigator.webdriver) partono subito come prima, se non chiedono
+  l'attesa con `?attesa=1`.
+- **Nota:** il primo nome della variabile, `gate`, copriva la funzione
+  `gate` delle porte delle mura importata in app.js (TDZ: i livelli non si
+  caricavano piu'); ora e' `waitGate`.
+- Prove: `game/test/browser/startgate.mjs` (in CI): col cartello il mondo
+  resta al passo 0; Esc avvia e non apre la pausa; la musica del livello
+  suona; un riquadro trascinato attorno a un'unita' avvia il livello, non
+  la sceglie e non manda avanti il dialogo d'apertura del livello 2, mentre
+  a livello partito lo stesso riquadro la sceglie (la controprova); il menu
+  e le prove senza `?attesa=1` partono subito. Test di unita'.

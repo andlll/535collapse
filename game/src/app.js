@@ -116,6 +116,37 @@ function toast(text, kind = "info") {
   toastTimer = setTimeout(() => { el.hidden = true; }, 2500);
 }
 
+// [§9.291, decisione dell'autore] A fine caricamento un livello non parte
+// da solo ("anche per evitare che il giocatore si metta a fare altro
+// durante il caricamento e il livello parta da solo"): "Clicca o premi un
+// tasto per iniziare" al posto della barra. Quel gesto sblocca anche l'audio
+// (unlock, sopra: il browser lo lascia suonare solo dopo un gesto nella
+// pagina), cosi' livello e musica partono insieme. Il gesto non arriva al
+// gioco (fermato alla finestra, in cattura: non diventa un ordine ne' apre
+// la pausa); il livello parte quando il tasto o il pulsante si rilascia.
+function waitToStart() {
+  return new Promise((resolve) => {
+    const el = $("loading");
+    el.classList.add("gate");
+    setDomText($("loading-text"), t("clickToStart"), { font: "GUI_1", colour: "#e8e2d0" });
+    el.hidden = false;
+    const evs = ["pointerdown", "pointerup", "mousedown", "mouseup", "click", "contextmenu", "keydown", "keyup", "wheel"];
+    const stop = (e) => {
+      e.stopPropagation();
+      if (e.type === "contextmenu") e.preventDefault();
+      if (e.type === "pointerup" || e.type === "keyup") done();
+    };
+    const done = () => {
+      for (const ev of evs) window.removeEventListener(ev, stop, true);
+      el.hidden = true;
+      el.classList.remove("gate");
+      setDomText($("loading-text"), t("loading"), { font: "GUI_1", colour: "#e8e2d0" });
+      resolve();
+    };
+    for (const ev of evs) window.addEventListener(ev, stop, true);
+  });
+}
+
 function progress(done, total) {
   const el = $("loading");
   el.hidden = done >= total;
@@ -1144,8 +1175,12 @@ async function main() {
                          dump: () => stateDump({ world, g, manager, path }), toMenu,
                          pre: netPre, mapData: netMap && net.local === 0 ? netMap.map : null }); // §9.192
   }
-  // ?nostart=1: per i test, il mondo resta fermo finche' non lo si avanza
-  if (!params.has("nostart")) loop.start();
+  // ?nostart=1: per i test, il mondo resta fermo finche' non lo si avanza.
+  // [§9.291] Un livello (non il menu, ne' la partita in rete, che ha la sua
+  // sala d'attesa) aspetta il giocatore (waitToStart). Le prove automatiche
+  // (navigator.webdriver) partono subito, se non chiedono l'attesa (?attesa=1)
+  const waitGate = roomName !== "menu" && !net && (!navigator.webdriver || params.has("attesa"));
+  if (!params.has("nostart")) { if (waitGate) waitToStart().then(() => loop.start()); else loop.start(); }
   // Per i test automatici (Playwright): stato leggibile dalla pagina.
   window.__pause = pause;
   window.__game = { r, assets, world, path, cam, input, loop, diag, g, manager, fog, pause, capture, settings, eco: ECO, ground, audio, mm: MM, mod: { modWalk, modCells }, ready: true, // (mm: §9.239, le prove della minimappa; mod: §9.245)
