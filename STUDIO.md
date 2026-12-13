@@ -17871,3 +17871,22 @@ sconfitta, implementalo poi capiamo le animazioni".
   primi 3 s, picco -8,2 dBFS, e si spegne pulito; nessun errore.
 - *Da decidere con l'autore:* le animazioni della vittoria e della
   sconfitta.
+
+### 9.296 I suoni della fine entrano con la musica che sfuma
+
+Richiesta dell'autore (13 dicembre 2026, stessa PR di §9.292, 0.2623):
+"sui suoni: facciamoli partire con un leggerissimo fade in appena inizia il
+fade out della soundtrack, rimandami prove".
+
+- I suoni della vittoria e della sconfitta (§9.294, §9.295) non aspettano
+  piu' la fine della sfumatura della musica: partono quando comincia
+  (audio.js `ending`), con una dissolvenza in entrata lineare di 0,3 s
+  (`JINGLE_IN`, `jingle(nome, quando, fadeIn)`). Per un secondo musica e
+  suono si incrociano: la musica scende (la curva (1 - x)^2, sempre in un
+  secondo), il suono sale.
+- Prove: test di unita' (`sfx.test.mjs`: il suono parte all'inizio della
+  sfumatura, da zero al suo volume in 0,3 s). Nel browser (livello 1,
+  l'uscita audio registrata come in §9.294): il suono sale nei primi
+  0,25-0,3 s mentre la musica scende; picco -4,2 dBFS con la vittoria,
+  -6,9 con la sconfitta (prima -8,2: per un attimo suona anche la
+  musica); nessun errore. Le due registrazioni mandate all'autore.

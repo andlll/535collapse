@@ -28,6 +28,7 @@ const FADE_TAU = 1;   // [§9.141] s: costante di tempo con cui un suono continu
 const MUSIC_WAIT = 20; // [§9.290] s: quanto la barra di caricamento aspetta al piu' la musica
 const MUSIC_TAU = 2.5; // [§9.143] s: con cui una parte della musica segue il suo volume
 const MUSIC_OUT = 1.5; // [§9.161] s: con cui sfumano le parti del brano che ha finito il turno
+export const JINGLE_IN = 0.3; // [§9.296] s: la dissolvenza in entrata dei suoni della fine (vittoria, sconfitta)
 // [§9.175, richiesta dell'autore] i suoni "lontani" (play con far: i crolli
 // degli edifici, il sasso della catapulta): fuori dalla vista non si
 // spengono a FAR px ma si sentono attutiti e riverberati fino a FAR_RANGE px
@@ -344,9 +345,9 @@ export class SoundBank {
   // fade out della soundtrack in corso che deve prendere il tempo che di
   // solito prende il blur dell'interfaccia al momento della vittoria, poi
   // parte questo suono (no loop)"] La musica sfuma in `fade` s (endgame.js:
-  // la sfocatura della vittoria, VICTORY.blurIn) e si ferma; alla fine della
-  // sfumatura parte una volta il suono `name` (stereo), col volume della
-  // musica. Una volta sola: le chiamate dopo non fanno niente, finche'
+  // la sfocatura della vittoria, VICTORY.blurIn) e si ferma; parte una volta
+  // il suono `name` (stereo), col volume della musica: alla fine della
+  // sfumatura e poi ([§9.296]) all'inizio, con una breve dissolvenza. Una volta sola: le chiamate dopo non fanno niente, finche'
   // musicResume (la partita che continua) non ridà la musica.
   // [§9.295] Anche la sconfitta, col suo suono ("sconfitta"): la fine della
   // partita, vinta o persa (endgame.js), una volta sola.
@@ -368,13 +369,18 @@ export class SoundBank {
       this.musicT0 = null;
       this.brano = null;
     }
-    return this.jingle(name, t + fade);
+    // ([§9.296, richiesta dell'autore: "facciamoli partire con un
+    // leggerissimo fade in appena inizia il fade out della soundtrack"] il
+    // suono entra subito, mentre la musica sfuma, in JINGLE_IN s; prima
+    // partiva a sfumatura finita)
+    return this.jingle(name, t, JINGLE_IN);
   }
 
   // [§9.294] Un suono della musica (la vittoria): una volta, dall'istante
   // `when` (AudioContext), col volume della musica (jingleBus), non con
   // quello degli effetti; senza variazioni d'altezza ne' di volume
-  jingle(name, when = 0) {
+  // ([§9.296] fadeIn: s della dissolvenza in entrata, lineare da 0)
+  jingle(name, when = 0, fadeIn = 0) {
     const ctx = this.ctx, s = this.sounds.get(name);
     if (!ctx || ctx.state !== "running" || !this.musicEnabled || !s || !s.buffers.length) return false;
     if (!this.jingleBus) {
@@ -384,9 +390,11 @@ export class SoundBank {
     }
     const src = ctx.createBufferSource(), g = ctx.createGain();
     src.buffer = s.buffers[0];
-    g.gain.value = s.gain;
+    const t0 = Math.max(when, ctx.currentTime);
+    if (fadeIn > 0) { g.gain.value = 0; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(s.gain, t0 + fadeIn); }
+    else g.gain.value = s.gain;
     src.connect(g).connect(this.jingleBus);
-    src.start(Math.max(when, ctx.currentTime));
+    src.start(t0);
     const J = { src, g };
     src.onended = () => { if (this.jingleNow === J) this.jingleNow = null; };
     this.jingleNow = J;
