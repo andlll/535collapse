@@ -83,6 +83,7 @@ export class SoundBank {
     this.musicHeld = false;  // [§9.294] la musica ferma per la vittoria o la sconfitta (ending, musicResume)
     this.jingleBus = null;   // [§9.294] il volume dei suoni della fine (quello della musica)
     this.jingleNow = null;   // il suono della fine che suona: { src, g }
+    this.endingAt = null;    // [§9.297] l'istante (AudioContext) in cui e' cominciata la fine (ending)
     this._manifest = null;
   }
 
@@ -357,6 +358,7 @@ export class SoundBank {
     const ctx = this.ctx;
     if (!ctx || ctx.state !== "running") return false;
     const t = ctx.currentTime;
+    this.endingAt = t; // §9.297: il tempo degli effetti (endingTime)
     if (this.musicBus) {
       // la sfumatura: (1 - x)^2, che all'orecchio scende in modo uniforme
       // (una rampa lineare del guadagno resta forte a lungo e cade in fondo)
@@ -401,12 +403,27 @@ export class SoundBank {
     return true;
   }
 
+  // [§9.297] Da quanti secondi e' cominciata la fine (ending), col clock del
+  // suono: gli effetti di endfx.js a tempo col suono. null senza audio
+  endingTime() {
+    const ctx = this.ctx;
+    return ctx && ctx.state === "running" && this.endingAt !== null ? ctx.currentTime - this.endingAt : null;
+  }
+
+  // [§9.297] L'inviluppo del suono `name` (tools/18_audio.py, audio.json
+  // "envelope": il volume per banda nel tempo e i colpi), o null
+  envelope(name) {
+    const s = this._manifest && this._manifest.sounds && this._manifest.sounds[name];
+    return (s && s.envelope) || null;
+  }
+
   // [§9.294] Dopo la vittoria la partita continua (il tutorial, match): il
   // suono della vittoria sfuma in mezzo secondo e la musica riparte dal
   // principio, col suo volume
   musicResume() {
     if (!this.musicHeld) return;
     this.musicHeld = false;
+    this.endingAt = null;
     const ctx = this.ctx;
     if (!ctx) return;
     const t = ctx.currentTime;

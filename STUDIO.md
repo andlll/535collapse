@@ -17890,3 +17890,61 @@ fade out della soundtrack, rimandami prove".
   0,25-0,3 s mentre la musica scende; picco -4,2 dBFS con la vittoria,
   -6,9 con la sconfitta (prima -8,2: per un attimo suona anche la
   musica); nessun errore. Le due registrazioni mandate all'autore.
+
+### 9.297 L'animazione della sconfitta: il glifo e il fuoco a tempo col suono
+
+Richiesta dell'autore (13 dicembre 2026, stessa PR di §9.292, 0.2623), con
+la GIF del glifo della sconfitta (la bandiera strappata col corvo, 32
+fotogrammi da 60 ms): "vorrei fosse una cosa abbastanza concettuale alla
+age of empires con una sorta di glifo (te lo passo io) con effettistica
+applicata da te, va bene un glow o una cosa del genere. per la sconfitta
+potrebbe essere una cosa simile ma con fiamme rosse o molto scure,
+cerchiamo di sincronizzare gli effetti grafici con gli strumenti degli sfx,
+dalle waves dei suoni dovresti capire quando è il momento giusto. Questa è
+la gif della sconfitta, falla comparire insieme alla scritta della
+sconfitta con un effetto grafico (fade? altro?) dietro deve esserci il
+sistema particellare del fuoco rosso sullo sfondo. Partiamo da qui poi
+facciamo la vittoria".
+
+- *Il glifo* (`tools/25_glifo.py <gif> <nome> [lato]`): la GIF diventa
+  `nuovi/sprites/<nome>/f00..fNN.png`, bianchi (il colore lo mette il
+  gioco) e ridotti a 512 px, piu' `<nome>_alone.png` (l'unione dei
+  fotogrammi, sfumata dall'atlante: l'alone). `--forme` rifa' le due forme
+  degli effetti: `fx_morbida` (una macchia gaussiana) e `fx_lingua` (una
+  lingua di fuoco, larga in basso e a punta). Tutto in `nuovi.json`,
+  gruppo ambiente.
+- *Le onde del suono* (tools/18, `"inviluppo": true` in audio.json per
+  "vittoria" e "sconfitta"): il manifest ha l'`envelope` del suono, il
+  volume RMS 30 volte al secondo (0-100 su 40 dB) per tutto il suono e per
+  bassi (<150 Hz), medi e acuti (>1500 Hz), e i *colpi* di ogni banda (dove
+  sale di 6 dB in 0,1 s vicino al massimo). La sconfitta: un colpo dei
+  bassi a 0,13 s (il tonfo), poi colpi degli acuti a 0,17, 0,33, 0,77,
+  0,97, 1,5, 2,27 ... 4,87 s (i piatti e i rintocchi); il volume resta alto
+  fino a ~3 s, poi cala.
+- *L'effetto* (`game/src/endfx.js`, disegnato dall'overlay della
+  sconfitta in endgame.js, sopra il velo e sotto la scritta): il tempo e'
+  quello del suono (audio.js `endingTime`, dall'inizio della sfumatura);
+  senza audio quello dei passi della partita.
+  - il fuoco: fiamme rosso cupo (giallo-arancio alla base, rosso, poi
+    quasi nero) che salgono dal fondo dello schermo e da dietro il glifo,
+    col fumo scuro e un bagliore rosso sotto; quante, lo dice il volume del
+    suono; a suono finito resta acceso a un terzo (la schermata resta);
+  - il glifo compare *sul colpo degli acuti di 0,77 s* (il primo dopo
+    0,6 s: `appearFrom`), con la scritta e i pulsanti: dissolvenza di 0,45
+    s e si assesta da 1,12 a 1; rovente (arancio, con un bagliore che
+    sfuma in 1,2 s) e si raffredda fino a una sagoma scura quando il suono
+    cala (3,1 s), davanti a un alone rosso che pulsa coi bassi;
+  - le faville: una manciata a ogni colpo degli acuti (dopo il suono, ogni
+    tanto).
+  Il glifo e' alto al piu' 300 px e un terzo dello schermo; glifo, scritta
+  e pulsanti stanno insieme al centro. Solo disegno: niente stato della
+  partita (i numeri a caso sono dell'effetto, niente seno di Math).
+- *Verifica.* Test di unita' (`endfx.test.mjs`: l'inviluppo letto fra due
+  valori, il glifo sul primo colpo, rovente quando compare e scuro a 3,1 s,
+  il fuoco a riposo dopo il suono, l'effetto senza inviluppo, le voci di
+  audio.json e nuovi.json); tutti i test passano. Nel browser (livello 1,
+  la sconfitta chiamata dal manager, foto a 0,5/0,85/1,3/2,2/3,5/7 s): a
+  0,5 s solo il fuoco, a 0,85 s il glifo arancio (255,108,53) con la
+  scritta, a 2,2 s rosso scuro, da 3,5 s sagoma (23,7,7) sull'alone; nessun
+  errore. Le foto mandate all'autore.
+- *Poi:* la vittoria, col suo glifo.

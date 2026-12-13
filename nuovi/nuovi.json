@@ -1621,6 +1621,29 @@
       "origin": [113, 124],
       "gruppo": "ambiente",
       "nota": "[§9.270] la stessa rovina con poca pietra (sotto meta'); origine allineata a pietra_piccolo_b1 (stesso disegno, 4 px piu' in alto)"
+    },
+    "glifo_sconfitta": {
+      "fotogrammi": ["glifo_sconfitta/f00", "glifo_sconfitta/f01", "glifo_sconfitta/f02", "glifo_sconfitta/f03", "glifo_sconfitta/f04", "glifo_sconfitta/f05", "glifo_sconfitta/f06", "glifo_sconfitta/f07", "glifo_sconfitta/f08", "glifo_sconfitta/f09", "glifo_sconfitta/f10", "glifo_sconfitta/f11", "glifo_sconfitta/f12", "glifo_sconfitta/f13", "glifo_sconfitta/f14", "glifo_sconfitta/f15", "glifo_sconfitta/f16", "glifo_sconfitta/f17", "glifo_sconfitta/f18", "glifo_sconfitta/f19", "glifo_sconfitta/f20", "glifo_sconfitta/f21", "glifo_sconfitta/f22", "glifo_sconfitta/f23", "glifo_sconfitta/f24", "glifo_sconfitta/f25", "glifo_sconfitta/f26", "glifo_sconfitta/f27", "glifo_sconfitta/f28", "glifo_sconfitta/f29", "glifo_sconfitta/f30", "glifo_sconfitta/f31"],
+      "origin": "centro",
+      "gruppo": "ambiente",
+      "nota": "[§9.297] il glifo della sconfitta (endgame.js, endfx.js): la bandiera strappata col corvo, GIF dell'autore (1024 px, 32 fotogrammi da 60 ms, nera su trasparente); fotogrammi bianchi a 512 px da tools/25_glifo.py (in gioco si colora)"
+    },
+    "glifo_sconfitta_alone": {
+      "origin": "centro",
+      "sfuma": 16,
+      "riduci": 0.5,
+      "gruppo": "ambiente",
+      "nota": "[§9.297] l'alone dietro il glifo della sconfitta: l'unione delle sagome dei 32 fotogrammi (tools/25_glifo.py) sfocata (16 px) e ridotta a meta' (in gioco si disegna al doppio, centrata col glifo)"
+    },
+    "fx_morbida": {
+      "origin": "centro",
+      "gruppo": "ambiente",
+      "nota": "[§9.297] una particella degli effetti della fine (endfx.js): macchia tonda bianca che sfuma (gaussiana, 64 px; tools/25_glifo.py --forme): fumo, bagliori, faville"
+    },
+    "fx_lingua": {
+      "origin": [32, 96],
+      "gruppo": "ambiente",
+      "nota": "[§9.297] una particella degli effetti della fine (endfx.js): lingua di fiamma bianca, piena in basso e a punta in alto (64 x 128; tools/25_glifo.py --forme); origine nella parte piena"
     }
   },
   "objects": {

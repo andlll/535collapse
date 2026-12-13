@@ -157,6 +157,8 @@ def main():
             manifest["sounds"][name]["loop"] = True
         if s.get("musica"):  # [§9.143] una parte della musica (audio.js music)
             manifest["sounds"][name]["music"] = True
+        if s.get("inviluppo"):  # [§9.297] il volume nel tempo, per gli effetti a tempo col suono
+            manifest["sounds"][name]["envelope"] = envelope(os.path.join(OUT, files[0]))
     with open(os.path.join(OUT, "audio.json"), "w", encoding="utf-8") as f:
         json.dump(manifest, f, ensure_ascii=False, indent=1)
     print("game/assets/audio: %d suoni, %d file, %.1f KB" % (len(manifest["sounds"]),
@@ -213,6 +215,48 @@ def _seam(path, ms):
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(rate), "-ac", str(ch), "-i", "-",
                     "-c:a", "pcm_f32le", path + ".tmp.wav"], input=x.tobytes(), check=True)
     os.replace(path + ".tmp.wav", path)
+
+
+# [§9.297] Le bande dell'inviluppo: tutto il suono, i bassi (cassa, timpani,
+# contrabbassi), i medi, gli acuti (piatti, campanelli, archi alti)
+ENV_FPS = 30
+ENV_BANDS = [("tutto", "anull"), ("basso", "lowpass=f=150,lowpass=f=150"),
+             ("medio", "highpass=f=150,lowpass=f=1500"), ("alto", "highpass=f=1500,highpass=f=1500")]
+ENV_RANGE = 40   # dB sotto il massimo della banda che valgono 0
+HIT_RISE = 6     # dB di salita in 0,1 s per un colpo
+HIT_FLOOR = 18   # dB sotto il massimo della banda oltre cui non si cercano colpi
+HIT_GAP = 0.15   # s minimi fra due colpi della stessa banda
+
+
+def envelope(path):
+    """[§9.297] Il volume del suono nel tempo, a ENV_FPS valori al secondo,
+    per banda: 0-100 (0 = ENV_RANGE dB sotto il massimo della banda, 100 = il
+    massimo; RMS su 1/ENV_FPS s, mono), e i colpi di ogni banda (s): dove il
+    volume sale di HIT_RISE dB in 0,1 s, non piu' di HIT_FLOOR sotto il
+    massimo, a HIT_GAP s l'uno dall'altro. Gli effetti della fine della
+    partita (game/src/endfx.js) li seguono."""
+    n = 32000 // ENV_FPS
+    out = {"fps": ENV_FPS, "colpi": {}}
+    for band, af in ENV_BANDS:
+        err = ffmpeg("-i", path, "-af", "aresample=32000,aformat=channel_layouts=mono,%s,asetnsamples=n=%d:p=0,"
+                     "astats=metadata=1:reset=1,ametadata=print:key=lavfi.astats.Overall.RMS_level" % (af, n),
+                     "-f", "null", "-")
+        db = [float(v) if v not in ("-inf", "inf", "nan") else -120.0
+              for v in re.findall(r"lavfi\.astats\.Overall\.RMS_level=(\S+)", err)]
+        db = [max(-120.0, d) for d in db]
+        top = max(db)
+        out[band] = [max(0, min(100, round((d - top + ENV_RANGE) * 100 / ENV_RANGE))) for d in db]
+        if band == "tutto":
+            continue
+        hits, back = [], max(1, round(0.1 * ENV_FPS))
+        for k in range(back, len(db)):
+            if db[k] >= top - HIT_FLOOR and db[k] - min(db[k - back:k]) >= HIT_RISE \
+                    and (k + 1 >= len(db) or db[k] >= db[k + 1]):
+                t = round(k / ENV_FPS, 3)
+                if not hits or t - hits[-1] >= HIT_GAP:
+                    hits.append(t)
+        out["colpi"][band] = hits
+    return out
 
 
 def _rate(path):

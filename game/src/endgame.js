@@ -8,6 +8,7 @@ import { PRODUCERS } from "./production.js";
 import { isSkirmish, SK_OPTIONS, elapsed, skirmishScore } from "./skirmish.js";
 import { audio } from "./audio.js"; // §9.172
 import { clock } from "./lvl09.js"; // §9.274
+import { EndFx } from "./endfx.js"; // §9.297
 
 // victory_manager [C]: lo schermo sbianca (alpha +0,08 a passo fino a 0,9),
 // poi "VICTORY", il punteggio in match o il codice del livello successivo
@@ -133,10 +134,13 @@ export const DEFEAT = {
   veil: 0.62,       // velo finale
   colour: 0x262626, // grigio scuro (38, 38, 38)
   btnW: 340, btnH: 46, gap: 12,
+  glyphGap: 6,      // [§9.297] px fra il glifo e la scritta
 };
 // i pulsanti disegnati (per il clic): per chi guarda, fuori dall'istanza
 // (che e' della partita: le sue variabili entrano nell'impronta)
 const defeatRects = new WeakMap();
+// [§9.297] gli effetti della sconfitta (endfx.js), per chi guarda come i pulsanti
+const defeatFx = new WeakMap();
 
 export function gameoverManager() {
   const buttons = (w) => [
@@ -165,8 +169,12 @@ export function gameoverManager() {
       d.setColour(DEFEAT.colour);
       d.setAlpha(DEFEAT.veil * victoryProgress(i));
       d.rectangle(0, 0, vw, vh, false);
-      const a = ease(((i.t || 0) - VICTORY.textAt) / VICTORY.textIn);
-      if (a <= 0) { d.setAlpha(1); defeatRects.delete(i); return; }
+      // [§9.297] il glifo, il fuoco e le faville (endfx.js), a tempo col
+      // suono della sconfitta; i testi compaiono col glifo
+      let fx = defeatFx.get(i);
+      if (!fx) defeatFx.set(i, (fx = new EndFx("sconfitta")));
+      const T = audio.endingTime() ?? (i.t || 0) / 60;
+      const a = ease((T - fx.appear) / (VICTORY.textIn / 60));
       const lines = [g.skLost === "score" ? tr("Score: you {a}, the enemy {b}", { a: g.skScore[0], b: g.skScore[1] }) // §9.118
         : g.skLost === "buildings" ? tr("All your buildings were destroyed.")
         : g.nomovesLost ? tr("You have no units left and cannot train new ones.")
@@ -181,9 +189,16 @@ export function gameoverManager() {
       }
       if (!isSkirmish(w.room) && w.room !== "lvl07") lines.push(tr("{n} enemy bases were successfully destroyed.", { n: g.basidistrutte })); // §9.118, §9.178
       const B = buttons(w), bh = DEFEAT.btnH, pitch = bh + DEFEAT.gap;
-      // tutto centrato in altezza: titolo, righe, spazio, pulsanti
-      const blockH = 90 + lines.length * 50 + 40 + B.length * pitch;
+      // tutto centrato in altezza: glifo (§9.297), titolo, righe, spazio, pulsanti
+      const L0 = EndFx.layout(vw, vh, 0);
+      const blockH = L0.size + DEFEAT.glyphGap + 90 + lines.length * 50 + 40 + B.length * pitch;
       let y = Math.max(20, (vh - blockH) / 2);
+      const L = EndFx.layout(vw, vh, y);
+      fx.update(T, L);
+      fx.draw(d, T, L);
+      d.reset();
+      if (a <= 0) { d.setAlpha(1); defeatRects.delete(i); return; }
+      y += L.size + DEFEAT.glyphGap;
       d.setAlpha(a);
       d.setColour(c.white);
       d.setHalign("center");
