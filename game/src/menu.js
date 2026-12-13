@@ -771,7 +771,7 @@ function drawGrid(i, d, W, H, L, m) {
     d.setFont("overdue");
     d.setColour(c.black);
     d.setAlpha(off ? 0.35 : 0.8);
-    d.text(cx, y1 + 26, tr(SK_OPTIONS[r.key].label));
+    scaledText(d, cx, y1 + 26, tr(SK_OPTIONS[r.key].label), x2 - x1 - 2 * SK_TEXT_PAD); // §9.303
     const iy = (y1 + y2) / 2 + 2;
     iconFade = off || veto ? 0.3 : 1;
     iconScale = skIconScale(x2 - x1, y2 - y1, r.key, value); // §9.302
@@ -785,7 +785,7 @@ function drawGrid(i, d, W, H, L, m) {
     d.setFont("overdue");
     d.setColour(c.black);
     d.setAlpha(off || veto ? 0.35 : 0.8);
-    d.text(cx, y2 - 24, optionLabel(r.key, value));
+    scaledText(d, cx, y2 - 24, optionLabel(r.key, value), x2 - x1 - 2 * SK_TEXT_PAD); // §9.303
     if (r.key === "rain") rainOnTop();
   });
   d.setAlpha(1);
@@ -844,6 +844,17 @@ export function skIconScale(cw, ch, key, v) {
   // le frecce (a 24 px dai lati, larghe 16) lasciano cw - 64 px
   const [w, h] = optIconBox(key, v);
   return Math.max(0.3, Math.min(1, h ? (ch - 74) / h : 1, w ? (cw - 64) / w : 1));
+}
+// [§9.303, richiesta dell'autore] "anche per le scritte della opzioni della
+// schermaglia: se non ci stanno si rimpiccioliscono": il nome e il valore di
+// un parametro, piu' larghi del riquadro (meno SK_TEXT_PAD per parte), si
+// scrivono in scala, quanto basta (fitScale); gli altri come prima
+const SK_TEXT_PAD = 12;
+export const fitScale = (width, maxW) => (width > maxW && maxW > 0 ? maxW / width : 1);
+function scaledText(d, x, y, str, maxW) {
+  const k = fitScale(d.stringWidth(str), maxW);
+  if (k < 1) d.textTransformed(x, y, str, k);
+  else d.text(x, y, str);
 }
 function icon(d, name, x, y, s = 1, a = 0.85) { const k = s * iconScale; d.spriteExt(name, 0, x, y, k, k, 0, c.white, a * iconFade); }
 function drawOptIcon(d, key, v, x, y, i) {

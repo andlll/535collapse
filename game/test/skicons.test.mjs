@@ -23,3 +23,12 @@ test("§9.302 le icone della schermaglia in scala sugli schermi piccoli", () => 
   assert.ok(skIconScale(T.cw, T.ch, "resources", "high") < 1);
   assert.equal(skIconScale(T.cw, T.ch, "victory", "conquest"), 1);
 });
+
+// [§9.303] le scritte dei parametri: in scala solo se non ci stanno
+test("§9.303 le scritte della schermaglia in scala se non ci stanno", async () => {
+  const { fitScale } = await import("../src/menu.js");
+  assert.equal(fitScale(100, 150), 1);
+  assert.equal(fitScale(150, 150), 1);
+  assert.equal(fitScale(200, 150), 0.75);
+  assert.equal(fitScale(200, 0), 1);
+});

@@ -18119,3 +18119,21 @@ campagna".
   col lucchetto e "Indietro" in alto, a 1024 x 600 la storia del livello 9
   nascosta, a 1280 x 720 mostrata; i clic su "Indietro" tornano a "Single
   player"; nessun errore.
+
+### 9.303 Le scritte dei parametri della schermaglia in scala
+
+Richiesta dell'autore (13 dicembre 2026, stessa PR di §9.292, 0.2623):
+"anche per le scritte della opzioni della schermaglia: se non ci stanno si
+rimpiccioliscono".
+
+- Il nome di un parametro (in alto nel riquadro) e il nome del suo valore
+  (in basso), se piu' larghi del riquadro meno 12 px per parte, si
+  scrivono in scala quanto basta per starci (menu.js `scaledText`,
+  `fitScale`, `SK_TEXT_PAD`; draw.js `textTransformed`); quelli che ci
+  stanno come prima. Come le icone (§9.302): solo dove servono, sugli
+  schermi piccoli o con le lingue piu' lunghe.
+- *Verifica.* Test di unita' (`skicons.test.mjs`: la scala solo oltre la
+  larghezza); tutti i test passano. Nel browser, la schermaglia a 1024 x
+  600 in inglese ("Starting resources" in scala), tedesco
+  ("Bevölkerungsgrenze") e portoghese, e a 1280 x 720 in tedesco; le
+  altre scritte invariate; nessun errore.
