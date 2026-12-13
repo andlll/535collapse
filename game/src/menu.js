@@ -185,21 +185,13 @@ function loadRows(W, H) {
 // quello dopo. "Indietro" e' il cerchio in alto a destra (§9.120), "Inizia"
 // in basso a destra. [§9.301, richiesta dell'autore] "Indietro" in basso a
 // destra, sulla riga di "Inizia", come nel menu principale (§9.300);
-// "Inizia" sotto la colonna centrale dei parametri, largo quanto lei.
+// "Inizia" sotto la colonna centrale dei parametri, largo quanto lei. (Nella
+// campagna "Indietro" e il lucchetto restano in alto a destra, §9.302.)
 // [§9.131, richiesta dell'autore] Il riquadro della mappa finisce al bordo
 // basso della terza fila dei parametri (prima arrivava fino a "Inizia"). La
 // descrizione ci deve stare in tutte le lingue: skDescH e' l'altezza della
 // piu' lunga nella lingua attuale (misurata in drawSkirmish, righe da 30 px)
 // e, se manca posto, la foto si rimpicciolisce (3:2, centrata).
-// [§9.301, richiesta dell'autore] Nella campagna "Indietro" e il lucchetto
-// in basso a destra (prima in alto a destra), come nel menu principale
-// (§9.300): allineati in basso e a destra al riquadro della storia (30 px
-// dai bordi), che ora finisce 20 px prima del lucchetto.
-const campBack = (W, H) => [W - 60, H - 60];
-const campLock = (W, H) => [W - 130, H - 60];
-// la larghezza del testo della storia col riquadro da x a 20 px prima del
-// lucchetto (10 di margine per parte, come prima: W - 80 da 30 a W - 30)
-const campTextW = (W, x) => campLock(W, 0)[0] - 50 - x - 20;
 const SK_KEYS = () => Object.keys(SK_OPTIONS);
 const skCardW = (W) => Math.min(440, W * 0.33);
 let skDescH = 150, skDescKey = "";
@@ -383,9 +375,8 @@ export function enemyManagerMenu() {
         loadRows(W, H).forEach((r, k) => { if (r.action && inRect(mx, my, r.x1, r.y1, r.x2, r.y2)) i.loadrow = k; });
       }
       if (g.campagna === 1) {
-        const [bx, by] = campBack(W, H), [lx, ly] = campLock(W, H); // §9.301
-        i.c_indhover = +inRect(mx, my, bx - 30, by - 25, bx + 30, by + 25);
-        i.c_unlhover = +inRect(mx, my, lx - 30, ly - 25, lx + 30, ly + 25);
+        i.c_indhover = +inRect(mx, my, W - 80, 20, W - 20, 70);
+        i.c_unlhover = +inRect(mx, my, W - 150, 20, W - 90, 70);
         // [Correzione decisa dall'autore, §3.20 n.74] l'originale lasciava
         // evidenziata l'ultima riga toccata anche col puntatore fuori
         // dall'elenco: ora l'evidenziazione (e il clic) segue il puntatore;
@@ -783,8 +774,10 @@ function drawGrid(i, d, W, H, L, m) {
     d.text(cx, y1 + 26, tr(SK_OPTIONS[r.key].label));
     const iy = (y1 + y2) / 2 + 2;
     iconFade = off || veto ? 0.3 : 1;
+    iconScale = skIconScale(x2 - x1, y2 - y1, r.key, value); // §9.302
     drawOptIcon(d, r.key, value, cx, iy, i);
     iconFade = 1;
+    iconScale = 1;
     if (!off) {
       arrow(d, x1 + 24, iy, 14, -1, i.skrow === k);
       arrow(d, x2 - 24, iy, 14, 1, i.skrow === k + 1);
@@ -825,17 +818,45 @@ function arrow(d, x, y, r, dir, hover) {
 // (skRainStep), qui niente.
 const DARK = 0x3c3c3c;
 let iconFade = 1; // [§9.156] le icone dei parametri in grigio
-function icon(d, name, x, y, s = 1, a = 0.85) { d.spriteExt(name, 0, x, y, s, s, 0, c.white, a * iconFade); }
+// [§9.302, richiesta dell'autore] "le icone delle opzioni schermaglia devono
+// potersi scalare sugli schermi piccoli se vanno in overlay con le
+// scritte": iconScale rimpicciolisce icone e distanze fra loro quanto basta
+// perche' stiano fra il nome in alto e il valore in basso e fra le due
+// frecce; 1 dove ci stanno (da 1280 x 720 in su). optIconBox: quanto e'
+// grande (px, larghezza e altezza) il disegno di un valore a scala 1 (le
+// icone: 64 px, la popolazione e le rovine 68 x 76, le risorse ~34)
+let iconScale = 1;
+function optIconBox(key, v) {
+  switch (key) {
+    case "difficulty": { const n = { easy: 1, normal: 2, hard: 3, rigged: 4 }[v] || 1; return [(n - 1) * 26 + 40, 40]; }
+    case "style": return [58, 58];
+    case "victory": return v === "conquest" ? [51, 57] : [48, 48];
+    case "resources": { const k = { low: 0.8, normal: 1, high: 1.2 }[v] || 1; return [133 * k, 34 * k]; } // (centri a +-51, larghe 30 e 32 le due ai lati)
+    case "pop": { const k = { 50: 0.55, 75: 0.72, 99: 0.9 }[v] || 0.7; return [68 * k, 76 * k]; }
+    case "truce": return [v ? 110 : 51, 51];
+    case "fog": return [54, 44];
+    case "daynight": return v === "day" || v === "night" ? [44, 44] : [68, 33];
+    default: return [0, 0];
+  }
+}
+export function skIconScale(cw, ch, key, v) {
+  // il nome finisce a ~38 px dall'alto, il valore comincia a ~36 dal fondo;
+  // le frecce (a 24 px dai lati, larghe 16) lasciano cw - 64 px
+  const [w, h] = optIconBox(key, v);
+  return Math.max(0.3, Math.min(1, h ? (ch - 74) / h : 1, w ? (cw - 64) / w : 1));
+}
+function icon(d, name, x, y, s = 1, a = 0.85) { const k = s * iconScale; d.spriteExt(name, 0, x, y, k, k, 0, c.white, a * iconFade); }
 function drawOptIcon(d, key, v, x, y, i) {
   d.setAlpha(1);
+  const u = iconScale; // le distanze fra le icone, in scala con loro
   if (key === "difficulty") {
     const n = { easy: 1, normal: 2, hard: 3, rigged: 4 }[v] || 1;
-    for (let k = 0; k < n; k++) icon(d, "ico_attacco", x + (k - (n - 1) / 2) * 26, y, 0.62, v === "rigged" ? 1 : 0.85);
+    for (let k = 0; k < n; k++) icon(d, "ico_attacco", x + (k - (n - 1) / 2) * 26 * u, y, 0.62, v === "rigged" ? 1 : 0.85);
   } else if (key === "style") {
     // [§9.286, richiesta dell'autore] lo stile a caso: il dado dell'editor
     // (ico_ed_dice, bianco: tinto di scuro, al 70% come le altre icone) al
     // posto del "?" scritto
-    if (v === "random") d.spriteExt("ico_ed_dice", 0, x, y, 0.66, 0.66, 0, DARK, 0.7 * 0.85 * iconFade);
+    if (v === "random") d.spriteExt("ico_ed_dice", 0, x, y, 0.66 * u, 0.66 * u, 0, DARK, 0.7 * 0.85 * iconFade);
     else if (v === "static") icon(d, "ico_idle", x, y, 0.95); // §9.190: la CPU statica (dall'editor), il letto
     else icon(d, { balanced: "ico_sk_equilibrio", aggressive: "ico_spade", defensive: "ico_difesa", economic: "ico_sk_oro",
                    raider: "ico_cavaliere" }[v], x, y, { balanced: 0.85, aggressive: 0.8, defensive: 0.75, economic: 0.9, raider: 0.75 }[v]);
@@ -843,19 +864,19 @@ function drawOptIcon(d, key, v, x, y, i) {
     icon(d, v === "conquest" ? "ico_ruin" : v === "townhall" ? "ico_centro" : "ico_campana", x, y, 0.75);
   } else if (key === "resources") {
     const s = { low: 0.8, normal: 1, high: 1.2 }[v] || 1;
-    ["ico_food", "ico_wood", "ico_gold", "ico_stone"].forEach((n, k) => icon(d, n, x + (k - 1.5) * 34 * s, y, s));
+    ["ico_food", "ico_wood", "ico_gold", "ico_stone"].forEach((n, k) => icon(d, n, x + (k - 1.5) * 34 * s * u, y, s));
   } else if (key === "pop") {
     icon(d, "ico_multi", x, y, { 50: 0.55, 75: 0.72, 99: 0.9 }[v] || 0.7);
   } else if (key === "truce") {
     icon(d, v ? "ico_sk_colomba" : "ico_spade", x, y, 0.8); // (§9.268: le spade, non piu' la caserma)
-    if (v) { d.setFont("overdue"); d.setColour(DARK); d.setAlpha(0.9); d.text(x + 40, y + 18, String(v)); }
+    if (v) { d.setFont("overdue"); d.setColour(DARK); d.setAlpha(0.9); d.text(x + 40 * u, y + 18 * u, String(v)); }
   } else if (key === "fog") {
     if (v === "none") icon(d, "ico_sk_occhio", x, y, 0.8); // §9.133: il disegno dell'autore
     else icon(d, "ico_sk_visibilita", x, y, 0.85, v === "explored" ? 0.4 : 0.85);
   } else if (key === "daynight") {
     if (v === "day") sun(d, x, y, 1);
     else if (v === "night") moon(d, x, y, 1);
-    else { sun(d, x - 16, y, 0.75); moon(d, x + 18, y, 0.75); }
+    else { sun(d, x - 16 * u, y, 0.75); moon(d, x + 18 * u, y, 0.75); }
   }
 }
 // [§9.286, richiesta dell'autore] il sole: il disegno dell'autore (ico_sk_sole),
@@ -1066,11 +1087,10 @@ function drawCampaign(i, g, d, W, H) {
   i.listR = Math.max(290, 40 + longest + 20);
   d.setAlpha(0.69);
   d.roundrectColourExt(20, 20, i.listR + 10, 90 + 40 * shownCount(g), 60, 60, c.white, c.white, false);
-  const back = campBack(W, H), lock = campLock(W, H); // §9.301
   d.setAlpha(i.c_indhover ? 0.99 : 0.69);
-  d.circleColour(back[0], back[1], 30, c.white, c.white, false);
+  d.circleColour(W - 50, 50, 30, c.white, c.white, false);
   d.setAlpha(i.c_unlhover ? 0.99 : 0.69);
-  if (i.sblocco === 0) d.circleColour(lock[0], lock[1], 30, c.white, c.white, false);
+  if (i.sblocco === 0) d.circleColour(W - 120, 50, 30, c.white, c.white, false);
   d.setAlpha(0.99);
   // la storia del livello sotto il puntatore
   d.setFont("overdue");
@@ -1079,18 +1099,11 @@ function drawCampaign(i, g, d, W, H) {
     i.testo_c = STORY[i.lvlshown] ? tr(STORY[i.lvlshown]) : tr("Coming soon");
     // [C, §3.20 n.73] l'altezza si misura con righe da 40 px, il testo si
     // scrive con righe da 30
-    // [§9.301] dove sotto l'elenco dei livelli non ci sta (schermi bassi:
-    // a 1024 x 600 gia' prima), il riquadro comincia a destra dell'elenco
-    i.testo_x = 30;
-    i.testo_h = d.stringHeightExt(i.testo_c, 40, campTextW(W, i.testo_x));
-    if (H - 50 - i.testo_h < 90 + 40 * shownCount(g) + 10) {
-      i.testo_x = i.listR + 30;
-      i.testo_h = d.stringHeightExt(i.testo_c, 40, campTextW(W, i.testo_x));
-    }
+    i.testo_h = d.stringHeightExt(i.testo_c, 40, W - 80);
   }
   d.setAlpha(1);
-  d.spriteExt("ico_indietro", 0, back[0], back[1], 0.6, 0.6, 0, c.white, 1);
-  if (i.sblocco === 0) d.sprite("ico_lock", 0, lock[0], lock[1]);
+  d.spriteExt("ico_indietro", 0, W - 50, 50, 0.6, 0.6, 0, c.white, 1);
+  if (i.sblocco === 0) d.sprite("ico_lock", 0, W - 120, 50);
   d.setAlpha(0.8);
   d.setHalign("left");
   d.setValign("middle");
@@ -1106,10 +1119,14 @@ function drawCampaign(i, g, d, W, H) {
   });
   d.setValign("top");
   d.setAlpha(0.69);
-  const tx = i.testo_x || 30;
-  d.roundrectColourExt(tx, H - 30, lock[0] - 50, H - 50 - i.testo_h, 50, 50, c.white, c.white, false);
-  d.setAlpha(0.8);
-  d.textExt(tx + 10, H - 40 - i.testo_h, i.testo_c, 30, campTextW(W, tx));
+  // [§9.302, richiesta dell'autore] dove la storia non ci sta sotto
+  // l'elenco dei livelli (schermi bassi: a 1024 x 600 con tutti i livelli)
+  // non si mostra
+  if (H - 50 - i.testo_h >= 90 + 40 * shownCount(g) + 10) {
+    d.roundrectColourExt(30, H - 30, W - 30, H - 50 - i.testo_h, 50, 50, c.white, c.white, false);
+    d.setAlpha(0.8);
+    d.textExt(40, H - 40 - i.testo_h, i.testo_c, 30, W - 80);
+  }
   if (i.sblocco === 1) drawLock(i, d, W, H);
 }
 

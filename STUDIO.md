@@ -18084,3 +18084,38 @@ centrale delle opzioni, con la stessa larghezza".
   9, la storia piu' lunga) col lucchetto e "Indietro" in basso a destra, a
   1024 x 600 la storia a destra dell'elenco; un clic su "Indietro" nelle
   due schermate torna a "Single player"; nessun errore.
+
+### 9.302 Le icone della schermaglia in scala; la campagna come prima
+
+Richiesta dell'autore (13 dicembre 2026, stessa PR di §9.292, 0.2623):
+"facciamo così: intanto le icone delle opzioni schermaglia devono potersi
+scalare sugli schermi piccoli se vanno in overlay con le scritte, per la
+campagna teniamo in alto lucchetto e indietro com'era prima. Se anche in
+questo caso l'overlay è inevitabile viene nascosto il testo della
+campagna".
+
+- *Le icone della schermaglia* (menu.js `skIconScale`, `optIconBox`,
+  `iconScale`): ogni riquadro dei parametri rimpicciolisce il disegno del
+  suo valore (le icone e le distanze fra loro: le spade della difficolta',
+  le quattro risorse, sole e luna, il numero della tregua) quanto basta
+  perche' stia fra il nome in alto e il valore in basso e fra le due
+  frecce, misurando il disegno di quel valore (non il piu' grande di
+  tutti); mai sotto 0,3. Da 1280 x 720 in su (anche 1366 x 768, 1920 x
+  1080) tutti i valori restano come prima (scala 1); a 1024 x 600, dove
+  si sovrapponevano alle scritte, si rimpiccioliscono; a 1024 x 768
+  (stretto ma alto) solo quelli troppo larghi (le risorse).
+- *La campagna*: "Indietro" e il lucchetto tornano in alto a destra e il
+  riquadro della storia largo come prima (§9.301 annullato per la
+  campagna; la schermaglia resta come in §9.301). Dove la storia non ci
+  sta sotto l'elenco dei livelli (a 1024 x 600 con tutti e nove i livelli
+  sbloccati, per 7 storie su 9: §9.301) la storia non si mostra (prima si
+  sovrapponeva all'elenco); niente piu' riquadro spostato a destra.
+- *Verifica.* Test di unita' (`skicons.test.mjs`: scala 1 per tutti i
+  valori a 1280 x 720, 1366 x 768, 1920 x 1080; sotto 1 la popolazione a
+  99 e le risorse "Alte" a 1024 x 600; a 1024 x 768 le risorse si, la
+  vittoria no); tutti i test passano. Nel browser (1280 x 720 e 1024 x
+  600, coi clic veri da "Single player"): a 1280 la schermaglia come prima,
+  a 1024 le icone dentro i riquadri senza toccare le scritte; la campagna
+  col lucchetto e "Indietro" in alto, a 1024 x 600 la storia del livello 9
+  nascosta, a 1280 x 720 mostrata; i clic su "Indietro" tornano a "Single
+  player"; nessun errore.
