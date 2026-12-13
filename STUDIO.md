@@ -18031,21 +18031,25 @@ menu".
   apre `?room=lvl02&campaign=1`, su "Continua a giocare" nel tutorial la
   schermata si chiude e la musica riparte; nessun errore.
 
-### 9.300 Il menu principale: "Indietro" in basso a destra
+### 9.300 Il menu principale: schermo intero e "Indietro" in basso a destra
 
 Richiesta dell'autore (13 dicembre 2026, stessa PR di §9.292, 0.2623):
 "menu principale: il tasto indietro spostiamolo in basso a destra,
-simmetricamente a quello in alto a destra del fullscreen".
+simmetricamente a quello in alto a destra del fullscreen", poi "anzi fai
+una cosa, metti in basso anche quello del fullscreen, per cui sposta un po'
+a sinistra quello di indietro per fargli posto".
 
-- Nelle pagine interne del menu principale ("Single player",
-  "Multiplayer", "Credits") il cerchio di "Indietro" (§9.158) non e' piu'
-  in alto a destra accanto allo schermo intero: e' in basso a destra, a 50
-  px dal bordo destro e dal fondo come lo schermo intero lo e' dal bordo
-  destro e dall'alto (menu.js `titleButtons`, `back`). Stesso disegno e
-  stesso clic. La schermata della schermaglia e la mappa della campagna
-  hanno il loro "Indietro" in alto a destra, al posto dello schermo intero:
-  non cambiano.
-- *Verifica.* Test di unita' passati. Nel browser (1280 x 720): "Single
-  player" e "Credits" col cerchio in basso a destra, niente sopra o sotto
-  (la versione e' in basso a sinistra, la firma al centro); un clic li'
-  torna alla pagina del titolo; nessun errore.
+- Il cerchio dello schermo intero (§9.119) non e' piu' in alto a destra: e'
+  in basso a destra, a 50 px dal bordo destro e dal fondo, in tutte le
+  pagine del menu principale. Nelle pagine interne ("Single player",
+  "Multiplayer", "Credits") il cerchio di "Indietro" (§9.158) gli sta
+  subito a sinistra, 70 px piu' in la' (come prima in alto); dove il
+  browser non permette lo schermo intero, "Indietro" e' nell'angolo
+  (menu.js `titleButtons`, `full`, `back`). Stessi disegni e stessi clic.
+  La schermata della schermaglia e la mappa della campagna hanno il loro
+  "Indietro" in alto a destra: non cambiano.
+- *Verifica.* Test di unita' passati. Nel browser (1280 x 720): la pagina
+  del titolo con lo schermo intero in basso a destra, "Single player" con
+  "Indietro" alla sua sinistra; in basso a destra nient'altro (la versione
+  e' in basso a sinistra, la firma al centro); un clic su "Indietro" torna
+  alla pagina del titolo; nessun errore.
