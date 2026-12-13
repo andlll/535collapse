@@ -98,7 +98,10 @@ const inRect = (x, y, x1, y1, x2, y2) => x > x1 && y > y1 && x < x2 && y < y2;
 // pannello per il codice ricevuto). [§9.158, decisione dell'autore] Nelle
 // due pagine interne "Indietro" e' il cerchio in alto a destra, subito a
 // sinistra di quello dello schermo intero (back: [x, y, r]; senza schermo
-// intero al suo posto, come nella campagna). Ogni colonna finisce a 100 px
+// intero al suo posto, come nella campagna). [§9.300, richiesta
+// dell'autore] "il tasto indietro spostiamolo in basso a destra,
+// simmetricamente a quello in alto a destra del fullscreen": ora in basso a
+// destra, a 50 px dal bordo destro e dal fondo. Ogni colonna finisce a 100 px
 // dal fondo; il logo resta dove sta col titolo (top: l'alto della colonna
 // del titolo).
 const BTN_W = 400, BTN_H = 70, BTN_GAP = 20;
@@ -127,7 +130,8 @@ function titleButtons(W, H, page = "title") {
     out[k] = [W / 2 - BTN_W / 2, y, W / 2 + BTN_W / 2, y + BTN_H];
   });
   out.full = fullscreenAvailable() ? [W - FULL_BTN[0], FULL_BTN[1], FULL_BTN[2]] : null;
-  out.back = page === "title" ? null : [W - FULL_BTN[0] - (out.full ? 70 : 0), FULL_BTN[1], FULL_BTN[2]];
+  // [§9.300] in basso a destra, simmetrico allo schermo intero (in alto a destra)
+  out.back = page === "title" ? null : [W - FULL_BTN[0], H - FULL_BTN[1], FULL_BTN[2]];
   return out;
 }
 // [Fase 4] il pannello delle partite salvate

@@ -18030,3 +18030,22 @@ menu".
   tutorial impaginati; un clic vero su "Livello successivo" nel livello 1
   apre `?room=lvl02&campaign=1`, su "Continua a giocare" nel tutorial la
   schermata si chiude e la musica riparte; nessun errore.
+
+### 9.300 Il menu principale: "Indietro" in basso a destra
+
+Richiesta dell'autore (13 dicembre 2026, stessa PR di §9.292, 0.2623):
+"menu principale: il tasto indietro spostiamolo in basso a destra,
+simmetricamente a quello in alto a destra del fullscreen".
+
+- Nelle pagine interne del menu principale ("Single player",
+  "Multiplayer", "Credits") il cerchio di "Indietro" (§9.158) non e' piu'
+  in alto a destra accanto allo schermo intero: e' in basso a destra, a 50
+  px dal bordo destro e dal fondo come lo schermo intero lo e' dal bordo
+  destro e dall'alto (menu.js `titleButtons`, `back`). Stesso disegno e
+  stesso clic. La schermata della schermaglia e la mappa della campagna
+  hanno il loro "Indietro" in alto a destra, al posto dello schermo intero:
+  non cambiano.
+- *Verifica.* Test di unita' passati. Nel browser (1280 x 720): "Single
+  player" e "Credits" col cerchio in basso a destra, niente sopra o sotto
+  (la versione e' in basso a sinistra, la firma al centro); un clic li'
+  torna alla pagina del titolo; nessun errore.
