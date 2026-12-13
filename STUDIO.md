@@ -17683,17 +17683,27 @@ loop dopo".
   lascia suonare la sua musica. Restano senza attesa la partita in rete e
   le prove automatiche senza `?attesa=1`; l'editor ha il suo ciclo.
 - **music.js, l'inizio del brano 4.** `SEQ4_INTRO = [5, 5]`: i primi due
-  giri suonano organ, string1, evil bass, sub bass e string2, al pieno dal
-  primo campione (l'evil bass entra con le altre, non sopra: la salita di
-  §9.288 non serve al primo giro); al terzo giro (32,8 s) entrano le
+  giri suonano organ, string1, evil bass, sub bass e string2 dal primo
+  campione; al terzo giro (32,8 s) entrano le
   percussioni, programmate sul primo campione come gli altri ingressi
   (§9.289). Da li' il ciclo SEQ4 di prima dall'ingresso delle percussioni
   (`SEQ4_FROM = 5`): tutte e sei per 7 giri, poi fuori una a giro fino
   all'organ da solo, e di nuovo su una a giro (l'evil bass, quando rientra
   da solo, con la sua salita).
+- **Salita e dissolvenza.** Alla domanda se l'evil bass all'inizio dovesse
+  partire al pieno con le altre o salire piano, l'autore: "si fallo salire
+  piano. Fai partire tutto il brano con un leggero fade in". L'evil bass
+  sale anche al primo giro con la salita di §9.288 (due battute, 4,1 s), e
+  tutto il brano entra con una dissolvenza di 3 s (`BRANI.loop4.fadeIn`):
+  audio.js, all'inizio del turno del brano, porta il volume della musica
+  (musicBus) da 0 al suo valore in linea retta. Il cursore della musica
+  mosso durante la dissolvenza la ferma dove e' (cancelAndHoldAtTime) e va
+  al valore nuovo. Solo il brano 4 ha la dissolvenza.
 - Prove: `game/test/music.test.mjs` (la sequenza giro per giro dall'inizio:
   5, 5, 6x7, 5, 4, 3, 2, 1, 2...; ingressi e uscite programmati; la salita
-  dell'evil bass al rientro); `game/test/browser/startgate.mjs`: il menu
+  dell'evil bass al primo giro e al rientro; la dissolvenza del solo brano
+  4); nel browser, a mano: il volume della musica da 0 a 1 in 3 s dal
+  primo campione, l'evil bass al suo volume in circa 4 s; `game/test/browser/startgate.mjs`: il menu
   con `?attesa=1` resta al passo 0 col cartello, parte al tasto, e la musica
   del menu suona con le cinque parti e senza le percussioni; senza
   `?attesa=1` parte subito.
