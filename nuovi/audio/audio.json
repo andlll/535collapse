@@ -636,6 +636,17 @@
       "altezza": 0,
       "gain": 1,
       "nota": "[§9.294] il suono della vittoria (dell'autore: WAV 16 bit, 32 kHz, stereo, 10 s, caricato il 13 dicembre 2026). Comincia a 95 ms e si spegne verso i 7,1 s (sotto -50 dB), poi silenzio: tagliato a 8,095 s con 0,9 s di dissolvenza. Volume medio -20,4 LUFS, picco -4 dB, come la musica al pieno (-20,6): volume originale e gain 1. Non gira (niente loop), stereo (`stereo`, anche senza loop). Suona col volume della musica (audio.js jingle) dopo la dissolvenza della musica (endgame.js VICTORY.blurIn)."
+    },
+    "sconfitta": {
+      "da": "sconfitta.wav",
+      "tagli": [[30, 7530]],
+      "dissolvenza_ms": [1, 800],
+      "stereo": true,
+      "volume_originale": true,
+      "kbit": 192,
+      "altezza": 0,
+      "gain": 1,
+      "nota": "[§9.295] il suono della sconfitta (dell'autore, `535_defeat.wav`: WAV 16 bit, 32 kHz, stereo, 11,4 s, caricato il 13 dicembre 2026). Comincia a 43 ms, resta forte per 3 s e si spegne verso i 6,7 s (sotto -50 dB), poi silenzio: tagliato da 30 ms a 7,53 s con 0,8 s di dissolvenza. Volume medio -21,2 LUFS, picco -8 dB: come la vittoria (-20,4) e la musica al pieno: volume originale e gain 1. Come la vittoria (§9.294): dopo la dissolvenza della musica, una volta, stereo, col volume della musica."
     }
   }
 }

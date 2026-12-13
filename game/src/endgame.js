@@ -51,7 +51,7 @@ export function victoryManager() {
     // [§9.294] la musica sfuma mentre la scena si sfoca (VICTORY.blurIn
     // passi, 60 al secondo), poi il suono della vittoria (audio.js victory:
     // una volta sola, anche se lo step la richiede a ogni passo)
-    step(i) { i.t += 1; audio.victory("vittoria", VICTORY.blurIn / 60); },
+    step(i) { i.t += 1; audio.ending("vittoria", VICTORY.blurIn / 60); },
     globalLeftPressed(i, w) {
       if (i.clicloc !== 1) return;
       w.destroy(i);
@@ -146,7 +146,9 @@ export function gameoverManager() {
   ];
   return {
     create(i) { i.visible = true; i.t = 0; },
-    step(i) { i.t = (i.t || 0) + 1; },
+    // [§9.295] come la vittoria (§9.294): la musica sfuma mentre la scena si
+    // sfoca, poi il suono della sconfitta, una volta
+    step(i) { i.t = (i.t || 0) + 1; audio.ending("sconfitta", VICTORY.blurIn / 60); },
     // un clic su un pulsante (quelli disegnati per ultimi)
     globalLeftReleased(i, w) {
       const rects = defeatRects.get(i);

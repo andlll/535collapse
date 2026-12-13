@@ -120,7 +120,7 @@ test("§9.294 la vittoria: la musica sfuma, poi il suono", async () => {
   b.musicBus.gain.value = 0.64;
   const fade = VICTORY.blurIn / 60;
   assert.equal(fade, 1); // la sfocatura: 60 passi, un secondo
-  assert.equal(b.victory("vittoria", fade), true);
+  assert.equal(b.ending("vittoria", fade), true);
   const curve = ev.find((e) => e[1] === "curve" && e[0] === b.musicBus.gain.tag);
   assert.ok(curve, "la musica sfuma");
   assert.equal(curve[2], 10); assert.equal(curve[3], 1);
@@ -137,7 +137,7 @@ test("§9.294 la vittoria: la musica sfuma, poi il suono", async () => {
   assert.equal(b.jingleBus.gain.value, 0.64, "col volume della musica");
   // una volta sola, e la musica non riparte
   const k0 = started.length;
-  assert.equal(b.victory("vittoria", fade), false);
+  assert.equal(b.ending("vittoria", fade), false);
   b.music({ musica_archi: 1 });
   assert.equal(started.length, k0);
   // il cursore della musica muove anche il suono della vittoria
@@ -152,4 +152,35 @@ test("§9.294 la vittoria: la musica sfuma, poi il suono", async () => {
   const cfg = JSON.parse(readFileSync(new URL("../../nuovi/audio/audio.json", import.meta.url)));
   const s = cfg.suoni.vittoria;
   assert.ok(s.stereo && !s.loop && !s.musica && s.volume_originale && s.altezza === 0);
+});
+
+// [§9.295] La sconfitta come la vittoria: la musica sfuma nel secondo della
+// sfocatura, poi il suono della sconfitta, una volta; i due manager chiedono
+// ciascuno il suo
+test("§9.295 la sconfitta: la musica sfuma, poi il suono", async () => {
+  const { SoundBank, audio } = await import("../src/audio.js");
+  const { victoryManager, gameoverManager, VICTORY } = await import("../src/endgame.js");
+  const asked = [], ending = audio.ending;
+  audio.ending = (n, f) => asked.push([n, f]);
+  try {
+    const i = { alarm: { set() {} } }, w = { g: {} };
+    gameoverManager().step(i, w);
+    victoryManager().step({ t: 0 }, w);
+  } finally { audio.ending = ending; }
+  assert.deepEqual(asked, [["sconfitta", VICTORY.blurIn / 60], ["vittoria", VICTORY.blurIn / 60]]);
+  const started = [];
+  const param = () => ({ value: 1, cancelScheduledValues() {}, setValueCurveAtTime() {}, setValueAtTime() {}, setTargetAtTime() {}, linearRampToValueAtTime() {} });
+  const ctx = { state: "running", currentTime: 3, destination: {},
+    createGain: () => ({ gain: param(), connect: (x) => x }),
+    createBufferSource: () => ({ connect: (x) => x, start(t) { started.push([this, t]); }, stop() {} }) };
+  const b = new SoundBank();
+  b.ctx = ctx; b.master = ctx.createGain();
+  b.sounds.set("sconfitta", { buffers: [{ duration: 7.5 }], gain: 1, last: -1, playing: 0, at: -1e9 });
+  assert.equal(b.ending("sconfitta", 1), true);
+  assert.equal(started.length, 1);
+  assert.equal(started[0][0].buffer.duration, 7.5);
+  assert.equal(started[0][1], 4);
+  assert.equal(b.ending("sconfitta", 1), false);
+  const s = JSON.parse(readFileSync(new URL("../../nuovi/audio/audio.json", import.meta.url))).suoni.sconfitta;
+  assert.ok(s.stereo && !s.loop && !s.musica && s.volume_originale && s.altezza === 0 && s.gain === 1);
 });

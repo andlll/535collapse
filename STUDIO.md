@@ -17812,7 +17812,7 @@ loop) insieme a un'animazione bella che dobbiamo ragionare insieme".
   volume originale, gain 1, nessuna variazione d'altezza, MP3 stereo a 192
   kbit/s (8 s, 190 KB). Gli effetti non a giro erano tutti mono: la nuova
   voce `stereo` (tools/18) vale anche per un suono che non gira.
-- *In gioco* (audio.js `victory`, `jingle`, `musicResume`; endgame.js
+- *In gioco* (audio.js `victory`, poi `ending` col §9.295, `jingle`, `musicResume`; endgame.js
   victoryManager step). Alla vittoria la musica sfuma in VICTORY.blurIn
   passi (60, un secondo: quanto la scena impiega a sfocarsi) con la curva
   (1 - x)^2 (una rampa lineare del guadagno resta forte e cade in fondo),
@@ -17839,3 +17839,35 @@ loop) insieme a un'animazione bella che dobbiamo ragionare insieme".
 - *Da decidere con l'autore:* l'animazione che parte col suono. Oggi i
   testi della vittoria compaiono dal passo 40 (prima del suono, che parte
   al 60).
+
+### 9.295 Il suono della sconfitta
+
+Richiesta dell'autore (13 dicembre 2026, stessa PR di §9.292, 0.2623), con
+un file audio (`535_defeat.wav`): "intanto questo è il suono per la
+sconfitta, implementalo poi capiamo le animazioni".
+
+- *Il file* (`nuovi/audio/sconfitta.wav`, dell'autore, in `CREDITI.md`):
+  WAV 16 bit, 32 kHz, stereo, 11,4 s. Comincia a 43 ms, resta forte per 3 s
+  (-18/-23 dB di media) e si spegne verso i 6,7 s (sotto -50 dB), poi
+  silenzio. Volume medio -21,2 LUFS, picco -8 dB: come la vittoria (-20,4).
+- *La conversione* (`audio.json` "sconfitta", tools/18): da 30 ms a 7,53 s
+  con 0,8 s di dissolvenza in fondo, volume originale, gain 1, stereo, MP3
+  a 192 kbit/s (7,5 s, 180 KB).
+- *In gioco*: come la vittoria (§9.294). audio.js `victory` diventa
+  `ending(nome, s)`, la fine della partita vinta o persa: la musica sfuma
+  nel secondo della sfocatura (VICTORY.blurIn) e si ferma, poi il suono una
+  volta, col volume della musica. La chiama lo step di gameover_manager
+  ("sconfitta") come quello di victory_manager ("vittoria"); una volta sola
+  per pagina (la prima fine che arriva). I pulsanti della sconfitta
+  (ricomincia, carica, menu) cambiano pagina: il suono si ferma con lei.
+  Nella partita a due ognuno ha il suo manager (skirmish.js, `fx`): chi
+  vince sente la vittoria, chi perde la sconfitta.
+- *Verifica.* Test di unita' (`sfx.test.mjs`: i due manager chiedono
+  ciascuno il suo suono, con la durata della sfocatura; il suono parte a
+  sfumatura finita, una volta; la voce di audio.json). Nel browser
+  (livello 1, l'uscita audio registrata come in §9.294, la sconfitta al
+  nono secondo): la musica (-26,8 LUFS con l'ambiente) scende da -30 a -57
+  dB in 0,75 s, il suono parte un secondo dopo la sconfitta, -19,7 LUFS nei
+  primi 3 s, picco -8,2 dBFS, e si spegne pulito; nessun errore.
+- *Da decidere con l'autore:* le animazioni della vittoria e della
+  sconfitta.

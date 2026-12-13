@@ -14,7 +14,7 @@
 // - [§9.141] i suoni continui (la pioggia, gli incendi §9.167): ambient(nome, livello, pan);
 // - [§9.143] la musica, a parti in loop: music({ nome: volume });
 // - [§9.168] il clic dei pulsanti dell'interfaccia: ui(nome).
-// - [§9.294] la vittoria: victory(nome, s), la musica sfuma e poi il suono.
+// - [§9.294] la vittoria (e [§9.295] la sconfitta): ending(nome, s), la musica sfuma e poi il suono.
 import { dhypot } from "./dmath.js"; // §9.152
 import { vrand } from "./rng.js"; // §9.152
 
@@ -79,9 +79,9 @@ export class SoundBank {
     this.brano = null;
     this.cam = null;         // la vista: { x, y, w, h }
     this.reverb = null;      // [§9.175] il riverbero dei suoni lontani (ConvolverNode, creato al primo uso)
-    this.musicHeld = false;  // [§9.294] la musica ferma per la vittoria (victory, musicResume)
-    this.jingleBus = null;   // [§9.294] il volume del suono della vittoria (quello della musica)
-    this.jingleNow = null;   // il suono della vittoria che suona: { src, g }
+    this.musicHeld = false;  // [§9.294] la musica ferma per la vittoria o la sconfitta (ending, musicResume)
+    this.jingleBus = null;   // [§9.294] il volume dei suoni della fine (quello della musica)
+    this.jingleNow = null;   // il suono della fine che suona: { src, g }
     this._manifest = null;
   }
 
@@ -247,7 +247,7 @@ export class SoundBank {
   music(levels) {
     const ctx = this.ctx;
     if (!ctx || ctx.state !== "running") return;
-    if (this.musicHeld) return; // §9.294: dopo la vittoria la musica tace
+    if (this.musicHeld) return; // §9.294: dopo la vittoria (o la sconfitta) la musica tace
     if (!this.musicEnabled || !this.musicRoom) { this._stopMusic(); return; }
     if (!this.musicBus) {
       this.musicBus = ctx.createGain();
@@ -348,7 +348,9 @@ export class SoundBank {
   // sfumatura parte una volta il suono `name` (stereo), col volume della
   // musica. Una volta sola: le chiamate dopo non fanno niente, finche'
   // musicResume (la partita che continua) non ridà la musica.
-  victory(name, fade) {
+  // [§9.295] Anche la sconfitta, col suo suono ("sconfitta"): la fine della
+  // partita, vinta o persa (endgame.js), una volta sola.
+  ending(name, fade) {
     if (this.musicHeld) return false;
     this.musicHeld = true;
     const ctx = this.ctx;
