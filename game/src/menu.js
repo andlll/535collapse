@@ -183,12 +183,23 @@ function loadRows(W, H) {
 // l'icona del valore attuale fra due frecce, in basso il nome del valore.
 // La meta' sinistra di un riquadro torna al valore prima, la destra passa a
 // quello dopo. "Indietro" e' il cerchio in alto a destra (§9.120), "Inizia"
-// in basso a destra.
+// in basso a destra. [§9.301, richiesta dell'autore] "Indietro" in basso a
+// destra, sulla riga di "Inizia", come nel menu principale (§9.300);
+// "Inizia" sotto la colonna centrale dei parametri, largo quanto lei.
 // [§9.131, richiesta dell'autore] Il riquadro della mappa finisce al bordo
 // basso della terza fila dei parametri (prima arrivava fino a "Inizia"). La
 // descrizione ci deve stare in tutte le lingue: skDescH e' l'altezza della
 // piu' lunga nella lingua attuale (misurata in drawSkirmish, righe da 30 px)
 // e, se manca posto, la foto si rimpicciolisce (3:2, centrata).
+// [§9.301, richiesta dell'autore] Nella campagna "Indietro" e il lucchetto
+// in basso a destra (prima in alto a destra), come nel menu principale
+// (§9.300): allineati in basso e a destra al riquadro della storia (30 px
+// dai bordi), che ora finisce 20 px prima del lucchetto.
+const campBack = (W, H) => [W - 60, H - 60];
+const campLock = (W, H) => [W - 130, H - 60];
+// la larghezza del testo della storia col riquadro da x a 20 px prima del
+// lucchetto (10 di margine per parte, come prima: W - 80 da 30 a W - 30)
+const campTextW = (W, x) => campLock(W, 0)[0] - 50 - x - 20;
 const SK_KEYS = () => Object.keys(SK_OPTIONS);
 const skCardW = (W) => Math.min(440, W * 0.33);
 let skDescH = 150, skDescKey = "";
@@ -217,9 +228,14 @@ export function skLayout(W, H, net = false) { // (export: §9.190, le prove nel 
     rows.push({ kind: "opt", key, dir: -1, x1: cx, y1: cy, x2: cx + cw / 2, y2: cy + ch, card: [cx, cy, cx + cw, cy + ch] });
     rows.push({ kind: "opt", key, dir: 1, x1: cx + cw / 2, y1: cy, x2: cx + cw, y2: cy + ch, card: [cx, cy, cx + cw, cy + ch] });
   });
-  rows.push({ kind: "back", circle: [W - 50, 50, 30] });
+  // [§9.301] "Indietro" in basso a destra (prima in alto a destra), sulla
+  // riga di "Inizia", allineato al bordo destro dei parametri; "Inizia"
+  // sotto la colonna centrale dei parametri, largo quanto lei
+  const back = [gx2 - 30, H - 72.5, 30];
+  rows.push({ kind: "back", circle: back });
   // (nella partita online, §9.157: "Create game", che apre la sala d'attesa)
-  rows.push({ kind: "start", x1: gx2 - 300, y1: H - 100, x2: gx2, y2: H - 45 });
+  const sx = gx1 + cw + gap;
+  rows.push({ kind: "start", x1: sx, y1: H - 100, x2: sx + cw, y2: H - 45 });
   // [§9.190] sotto il riquadro della mappa "Apri un file": una mappa
   // dell'editor (.dvmap); [§9.192] anche nella partita online
   const fy = Math.min(H - 59, Math.max(H - 100, card.y2 + 14));
@@ -367,8 +383,9 @@ export function enemyManagerMenu() {
         loadRows(W, H).forEach((r, k) => { if (r.action && inRect(mx, my, r.x1, r.y1, r.x2, r.y2)) i.loadrow = k; });
       }
       if (g.campagna === 1) {
-        i.c_indhover = +inRect(mx, my, W - 80, 20, W - 20, 70);
-        i.c_unlhover = +inRect(mx, my, W - 150, 20, W - 90, 70);
+        const [bx, by] = campBack(W, H), [lx, ly] = campLock(W, H); // §9.301
+        i.c_indhover = +inRect(mx, my, bx - 30, by - 25, bx + 30, by + 25);
+        i.c_unlhover = +inRect(mx, my, lx - 30, ly - 25, lx + 30, ly + 25);
         // [Correzione decisa dall'autore, §3.20 n.74] l'originale lasciava
         // evidenziata l'ultima riga toccata anche col puntatore fuori
         // dall'elenco: ora l'evidenziazione (e il clic) segue il puntatore;
@@ -1049,10 +1066,11 @@ function drawCampaign(i, g, d, W, H) {
   i.listR = Math.max(290, 40 + longest + 20);
   d.setAlpha(0.69);
   d.roundrectColourExt(20, 20, i.listR + 10, 90 + 40 * shownCount(g), 60, 60, c.white, c.white, false);
+  const back = campBack(W, H), lock = campLock(W, H); // §9.301
   d.setAlpha(i.c_indhover ? 0.99 : 0.69);
-  d.circleColour(W - 50, 50, 30, c.white, c.white, false);
+  d.circleColour(back[0], back[1], 30, c.white, c.white, false);
   d.setAlpha(i.c_unlhover ? 0.99 : 0.69);
-  if (i.sblocco === 0) d.circleColour(W - 120, 50, 30, c.white, c.white, false);
+  if (i.sblocco === 0) d.circleColour(lock[0], lock[1], 30, c.white, c.white, false);
   d.setAlpha(0.99);
   // la storia del livello sotto il puntatore
   d.setFont("overdue");
@@ -1061,11 +1079,18 @@ function drawCampaign(i, g, d, W, H) {
     i.testo_c = STORY[i.lvlshown] ? tr(STORY[i.lvlshown]) : tr("Coming soon");
     // [C, §3.20 n.73] l'altezza si misura con righe da 40 px, il testo si
     // scrive con righe da 30
-    i.testo_h = d.stringHeightExt(i.testo_c, 40, W - 80);
+    // [§9.301] dove sotto l'elenco dei livelli non ci sta (schermi bassi:
+    // a 1024 x 600 gia' prima), il riquadro comincia a destra dell'elenco
+    i.testo_x = 30;
+    i.testo_h = d.stringHeightExt(i.testo_c, 40, campTextW(W, i.testo_x));
+    if (H - 50 - i.testo_h < 90 + 40 * shownCount(g) + 10) {
+      i.testo_x = i.listR + 30;
+      i.testo_h = d.stringHeightExt(i.testo_c, 40, campTextW(W, i.testo_x));
+    }
   }
   d.setAlpha(1);
-  d.spriteExt("ico_indietro", 0, W - 50, 50, 0.6, 0.6, 0, c.white, 1);
-  if (i.sblocco === 0) d.sprite("ico_lock", 0, W - 120, 50);
+  d.spriteExt("ico_indietro", 0, back[0], back[1], 0.6, 0.6, 0, c.white, 1);
+  if (i.sblocco === 0) d.sprite("ico_lock", 0, lock[0], lock[1]);
   d.setAlpha(0.8);
   d.setHalign("left");
   d.setValign("middle");
@@ -1081,9 +1106,10 @@ function drawCampaign(i, g, d, W, H) {
   });
   d.setValign("top");
   d.setAlpha(0.69);
-  d.roundrectColourExt(30, H - 30, W - 30, H - 50 - i.testo_h, 50, 50, c.white, c.white, false);
+  const tx = i.testo_x || 30;
+  d.roundrectColourExt(tx, H - 30, lock[0] - 50, H - 50 - i.testo_h, 50, 50, c.white, c.white, false);
   d.setAlpha(0.8);
-  d.textExt(40, H - 40 - i.testo_h, i.testo_c, 30, W - 80);
+  d.textExt(tx + 10, H - 40 - i.testo_h, i.testo_c, 30, campTextW(W, tx));
   if (i.sblocco === 1) drawLock(i, d, W, H);
 }
 

@@ -18053,3 +18053,34 @@ a sinistra quello di indietro per fargli posto".
   "Indietro" alla sua sinistra; in basso a destra nient'altro (la versione
   e' in basso a sinistra, la firma al centro); un clic su "Indietro" torna
   alla pagina del titolo; nessun errore.
+
+### 9.301 La schermaglia e la campagna: "Indietro" in basso a destra
+
+Richiesta dell'autore (13 dicembre 2026, stessa PR di §9.292, 0.2623),
+dopo §9.300: "sì, porta in basso anche schermaglia e campagna", poi "no
+aspetta, per la schermaglia mettiamo il tasto start allineato con la colonna
+centrale delle opzioni, con la stessa larghezza".
+
+- *La schermaglia* (menu.js `skLayout`): il cerchio di "Indietro" e' in
+  basso a destra, sulla riga di "Inizia" (stessa altezza al centro) e col
+  bordo destro su quello della griglia dei parametri; "Inizia" (o "Create
+  game" in rete) sta sotto la colonna centrale dei parametri, largo quanto
+  lei (prima 300 px, a filo del bordo destro). "Apri un file" non cambia.
+- *La campagna*: "Indietro" e il lucchetto in basso a destra (prima in
+  alto a destra), nello stesso ordine (il lucchetto a sinistra), a 30 px
+  dal fondo e dal bordo destro come il riquadro della storia
+  (`campBack`, `campLock`); il riquadro della storia finisce 20 px prima
+  del lucchetto (prima arrivava a 30 px dal bordo destro).
+- *Gli schermi bassi.* Misurato con tutti e nove i livelli sbloccati: a
+  1280 x 720 e piu' la storia sta sotto l'elenco dei livelli con 60-140 px
+  di margine; a 1024 x 600 gia' prima (riquadro largo) si sovrapponeva
+  all'elenco per 7 livelli su 9 (fino a 60 px), e col riquadro piu' stretto
+  di piu'. Dove non ci sta, il riquadro ora comincia a destra dell'elenco
+  (piu' alto, sopra la parte bassa della mappa) invece che al bordo
+  sinistro: niente piu' sovrapposizioni.
+- *Verifica.* Test di unita' passati. Nel browser (1280 x 720 e 1024 x
+  600, con i clic veri da "Single player"): la schermaglia con "Inizia"
+  sotto la colonna centrale e "Indietro" nell'angolo, la campagna (livello
+  9, la storia piu' lunga) col lucchetto e "Indietro" in basso a destra, a
+  1024 x 600 la storia a destra dell'elenco; un clic su "Indietro" nelle
+  due schermate torna a "Single player"; nessun errore.
