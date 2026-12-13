@@ -1644,6 +1644,29 @@
       "origin": [32, 96],
       "gruppo": "ambiente",
       "nota": "[§9.297] una particella degli effetti della fine (endfx.js): lingua di fiamma bianca, piena in basso e a punta in alto (64 x 128; tools/25_glifo.py --forme); origine nella parte piena"
+    },
+    "glifo_vittoria": {
+      "fotogrammi": ["glifo_vittoria/f00", "glifo_vittoria/f01", "glifo_vittoria/f02", "glifo_vittoria/f03", "glifo_vittoria/f04", "glifo_vittoria/f05", "glifo_vittoria/f06", "glifo_vittoria/f07", "glifo_vittoria/f08", "glifo_vittoria/f09", "glifo_vittoria/f10", "glifo_vittoria/f11", "glifo_vittoria/f12", "glifo_vittoria/f13", "glifo_vittoria/f14", "glifo_vittoria/f15", "glifo_vittoria/f16", "glifo_vittoria/f17", "glifo_vittoria/f18", "glifo_vittoria/f19", "glifo_vittoria/f20", "glifo_vittoria/f21", "glifo_vittoria/f22", "glifo_vittoria/f23", "glifo_vittoria/f24", "glifo_vittoria/f25", "glifo_vittoria/f26", "glifo_vittoria/f27", "glifo_vittoria/f28", "glifo_vittoria/f29", "glifo_vittoria/f30", "glifo_vittoria/f31", "glifo_vittoria/f32", "glifo_vittoria/f33", "glifo_vittoria/f34", "glifo_vittoria/f35"],
+      "origin": "centro",
+      "gruppo": "ambiente",
+      "nota": "[§9.298] il glifo della vittoria dell'autore (la spada nella corona d'alloro, 36 fotogrammi da 80 ms; tools/25_glifo.py): bianco, si colora in gioco (endfx.js)"
+    },
+    "glifo_vittoria_alone": {
+      "origin": "centro",
+      "sfuma": 16,
+      "riduci": 0.5,
+      "gruppo": "ambiente",
+      "nota": "[§9.298] l'alone dietro il glifo della vittoria: l'unione delle sagome dei 36 fotogrammi sfocata (16 px) e ridotta a meta' (in gioco si disegna al doppio)"
+    },
+    "fx_raggio": {
+      "origin": [16, 255],
+      "gruppo": "ambiente",
+      "nota": "[§9.298] una particella degli effetti della fine (endfx.js): raggio di luce bianco, pieno in basso e che svanisce in punta (32 x 256; tools/25_glifo.py --forme); origine alla base, si gira attorno al glifo"
+    },
+    "fx_anello": {
+      "origin": "centro",
+      "gruppo": "ambiente",
+      "nota": "[§9.298] una particella degli effetti della fine (endfx.js): anello bianco sottile (128 px, raggio 54; tools/25_glifo.py --forme): l'onda di luce"
     }
   },
   "objects": {

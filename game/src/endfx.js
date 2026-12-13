@@ -9,6 +9,13 @@
 // a una sagoma scura, davanti a un alone rosso; dietro, un fuoco rosso cupo
 // che sale dal fondo dello schermo e da sotto il glifo, col fumo scuro, e
 // le faville.
+// [§9.298, richiesta dell'autore] La vittoria, col glifo dell'autore (la
+// spada nella corona d'alloro, glifo_vittoria, 36 fotogrammi da 80 ms):
+// "tieni tonalità sul giallo/bianco per gli effetti particellari, tipo
+// irradiamento luminoso". Tre bagliori sui tre squilli dove comparira' il
+// glifo; il glifo sull'accordo, col lampo, un'onda di luce e le scintille;
+// dietro, raggi d'oro e di luce bianca che girano piano e granelli di luce
+// che salgono; dal bianco caldo all'oro. VICTORY_FX, light, drawLight.
 //
 // A tempo col suono: tools/18_audio.py scrive nel manifest l'inviluppo del
 // suono ("envelope": il volume per banda, 30 valori al secondo, e i colpi);
@@ -41,6 +48,26 @@ export const DEFEAT_FX = {
   bed: 110,               // fiamme al secondo del fuoco in fondo allo schermo, al pieno
   embers: 16,             // faville a ogni colpo degli acuti
 };
+
+// [§9.298] La vittoria: luce gialla e bianca che irradia dal glifo (la spada
+// nella corona d'alloro). Il suono: tre squilli (colpi dei medi a 0,2, 0,4
+// e 0,57 s), l'accordo pieno dal colpo degli acuti di 0,77 s, tre colpi dei
+// bassi (1,2, 1,47, 1,83 s), poi cala fino a ~5,5 s.
+export const VICTORY_FX = {
+  glyph: "glifo_vittoria", halo: "glifo_vittoria_alone",
+  frameMs: 80,            // un fotogramma del glifo (la GIF: 80 ms)
+  size: 300,
+  appearFrom: 0.6,        // il glifo compare sul colpo di 0,77 s (l'accordo)
+  appearIn: 0.45,
+  coolUntil: 2.4,         // s: fin qui passa dal bianco caldo all'oro
+  hot: rgb(0xfff4cf), cold: rgb(0xd29a1e),
+  haloColour: rgb(0xffcf4a),
+  rest: 0.4,              // quanto restano accesi i raggi a suono finito
+  rays: 20,               // raggi attorno al glifo
+  motes: 34,              // granelli di luce al secondo, al pieno
+  sparks: 30,             // scintille quando compare il glifo (meta' sui bassi)
+};
+const FX = { sconfitta: DEFEAT_FX, vittoria: VICTORY_FX };
 
 const ease = (x) => { const k = Math.max(0, Math.min(1, x)); return 1 - (1 - k) * (1 - k) * (1 - k); };
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -87,7 +114,7 @@ function hitsIn(env, band, t0, t1) {
 export class EndFx {
   constructor(kind, seed = 535) {
     this.kind = kind;
-    this.fx = DEFEAT_FX;
+    this.fx = FX[kind] || DEFEAT_FX;
     this.env = audio.envelope(kind) || null;
     this.appear = appearAt(this.env, this.fx.appearFrom);
     this.rand = rng(seed);
@@ -117,6 +144,22 @@ export class EndFx {
     let dt = t - this.t;
     if (dt <= 0) return;
     if (dt > 0.1) { this.t = t - 0.1; dt = 0.1; } // (dopo una pausa: niente valanga di particelle)
+    if (this.fx === VICTORY_FX) this.light(t, dt, L);
+    else this.fire(t, dt, L);
+    for (const p of this.parts) {
+      p.age += dt;
+      if (p.kind === "ember") { p.vy += 40 * dt; p.vx *= 1 - 0.8 * dt; p.vy *= 1 - 0.8 * dt; p.vy -= 60 * dt; p.x += dsin(p.age * 5 + p.spin) * 12 * dt; }
+      else if (p.kind === "spark") { p.vx *= 1 - 2.2 * dt; p.vy *= 1 - 2.2 * dt; p.vy += 25 * dt; }
+      else if (p.kind === "mote") p.x += dsin(p.age * 1.3 + p.spin) * 8 * dt;
+      else if (p.kind !== "ring" && p.kind !== "glint") p.x += dsin(p.age * 3 + p.spin) * 10 * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+    }
+    this.parts = this.parts.filter((p) => p.age < p.life);
+    this.t = t;
+  }
+
+  // la sconfitta: fiamme, fumo, faville (§9.297)
+  fire(t, dt, L) {
     const R = this.rand, f = this.fx, lv = this.level(t), g = this.glyphAt(t);
     // le fiamme dietro il glifo (dalla sua base, larghe quanto lui) e il
     // fuoco in fondo allo schermo
@@ -146,25 +189,50 @@ export class EndFx {
                           age: 0, life: 1.2 + R() * 1.6, size: (0.1 + R() * 0.12) * L.k, spin: R() * 6.28 });
       }
     }
-    for (const p of this.parts) {
-      p.age += dt;
-      if (p.kind === "ember") { p.vy += 40 * dt; p.vx *= 1 - 0.8 * dt; p.vy *= 1 - 0.8 * dt; p.vy -= 60 * dt; p.x += dsin(p.age * 5 + p.spin) * 12 * dt; }
-      else p.x += dsin(p.age * 3 + p.spin) * 10 * dt;
-      p.x += p.vx * dt; p.y += p.vy * dt;
+  }
+
+  // [§9.298] la vittoria: i bagliori dei tre squilli dove comparira' il
+  // glifo, l'onda di luce e le scintille quando compare e sui colpi dei
+  // bassi, i granelli di luce che salgono
+  light(t, dt, L) {
+    const R = this.rand, f = this.fx, t0 = t - dt, lv = this.level(t);
+    for (const h of hitsIn(this.env, "medio", t0, t)) {
+      if (h >= this.appear) continue;
+      const n = (this.glints = (this.glints || 0) + 1); // ogni squillo un po' piu' grande
+      this.parts.push({ kind: "glint", x: L.gx, y: L.gy, vx: 0, vy: 0, age: 0, life: 0.5, size: (0.6 + 0.35 * n) * L.k, spin: n });
     }
-    this.parts = this.parts.filter((p) => p.age < p.life);
-    this.t = t;
+    const burst = (n, ring) => {
+      this.parts.push({ kind: "ring", x: L.gx, y: L.gy, vx: 0, vy: 0, age: 0, life: 1.1, size: ring * L.k, spin: 0 });
+      for (let k = 0; k < n; k++) {
+        const a = R() * Math.PI * 2, sp = (180 + R() * 320) * L.k, r0 = L.size * 0.25 * R();
+        this.parts.push({ kind: "spark", x: L.gx + dcos(a) * r0, y: L.gy + dsin(a) * r0, vx: dcos(a) * sp, vy: dsin(a) * sp,
+                          age: 0, life: 0.8 + R() * 0.9, size: (0.12 + R() * 0.12) * L.k, spin: -a * 180 / Math.PI });
+      }
+    };
+    if (t0 < this.appear && t >= this.appear) burst(f.sparks, 1);
+    for (const h of hitsIn(this.env, "basso", t0, t)) if (h > this.appear) burst(f.sparks >> 1, 0.7);
+    // i granelli: da tutto lo schermo e attorno al glifo, salgono piano
+    this.acc.motes = (this.acc.motes || 0) + f.motes * (0.35 + 0.65 * lv) * dt;
+    while (this.acc.motes >= 1) {
+      this.acc.motes--;
+      const near = R() < 0.4, a = R() * Math.PI * 2, r = L.size * (0.3 + 0.5 * R());
+      this.parts.push({ kind: "mote", x: near ? L.gx + dcos(a) * r : R() * L.vw, y: near ? L.gy + dsin(a) * r : L.vh * (0.35 + 0.7 * R()),
+                        vx: (R() - 0.5) * 10, vy: -(18 + R() * 34) * L.k, age: 0, life: 2.5 + R() * 2.5,
+                        size: (0.07 + R() * 0.12) * L.k, spin: R() * 6.28 });
+    }
   }
 
   // La disposizione: il glifo (centro, misura) nello schermo vw x vh, con
   // la sua parte alta a `top`
   static layout(vw, vh, top, fx = DEFEAT_FX) {
+    if (typeof fx === "string") fx = FX[fx] || DEFEAT_FX;
     const size = Math.min(fx.size, vh * 0.34), k = size / 300;
     return { vw, vh, k, size, gx: vw / 2, gy: top + size / 2, gw: size * 0.84, gh: size * 0.84, gBase: top + size * 0.9 };
   }
 
   // Dietro i testi: fumo, fiamme, alone, glifo
   draw(d, t, L) {
+    if (this.fx === VICTORY_FX) return this.drawLight(d, t, L);
     const f = this.fx, g = this.glyphAt(t), lv = this.level(t);
     // il fumo scuro (sopra il velo, sotto le fiamme)
     d.setBlend("normal");
@@ -213,6 +281,92 @@ export class EndFx {
       // il riflesso caldo sul glifo appena comparso
       const hot = Math.max(0, 1 - (t - this.appear) / 1.2) * g.k;
       if (hot > 0) { d.setBlend("add"); d.spriteExt(f.glyph, n, L.gx, L.gy, sc, sc, 0, rgb(0xff4a10), hot * 0.6); d.setBlend("normal"); }
+    }
+  }
+
+  // [§9.298] La vittoria, sopra il velo bianco: i raggi che girano piano
+  // dietro il glifo (oro, e un filo bianco al centro), l'alone che pulsa
+  // coi bassi, il lampo e l'onda di luce, le scintille, i granelli; il
+  // glifo dal bianco caldo all'oro, con un'ombra leggera che lo stacca dal
+  // fondo chiaro
+  drawLight(d, t, L) {
+    const f = this.fx, g = this.glyphAt(t), lv = this.level(t);
+    const since = t - this.appear;
+    // i colpi dei bassi: un guizzo che si spegne in 0,3 s
+    let kick = 0;
+    for (const h of (this.env && this.env.colpi && this.env.colpi.basso) || []) {
+      if (h > this.appear && t >= h) kick = Math.max(kick, 1 - (t - h) / 0.3);
+    }
+    const flash = since >= 0 ? Math.max(0, 1 - since / 0.6) : 0;
+    // la luce calda dietro il glifo
+    const glow = g.k * (0.45 + 0.35 * lv) + 0.5 * flash;
+    d.setBlend("normal");
+    d.spriteExt("fx_morbida", 0, L.gx, L.gy, L.size / 22, L.size / 22, 0, rgb(0xffd257), Math.min(1, glow * 0.55));
+    // i raggi
+    if (g.k > 0) {
+      const n = f.rays, inten = g.k * (0.55 + 0.45 * lv + 0.5 * kick + 0.8 * flash);
+      for (let i = 0; i < n; i++) {
+        const h = ((i * 7919) % 101) / 101; // un numero fisso per raggio
+        const ang = i * 360 / n + t * 5 + h * 6;
+        const len = L.size * (0.75 + 0.55 * h + 0.18 * dsin(t * 1.4 + i * 2.1)) * (0.8 + 0.2 * g.k + 0.25 * flash);
+        const wide = (i % 2 ? 1.3 : 2.1) * L.k;
+        d.spriteExt("fx_raggio", 0, L.gx, L.gy, wide, len / 256, ang, rgb(0xf3b52c), Math.min(1, inten * 0.42));
+      }
+      d.setBlend("add");
+      for (let i = 0; i < n; i++) {
+        const h = ((i * 7919) % 101) / 101;
+        const ang = i * 360 / n + t * 5 + h * 6;
+        const len = L.size * (0.6 + 0.45 * h + 0.15 * dsin(t * 1.4 + i * 2.1)) * (0.8 + 0.2 * g.k + 0.25 * flash);
+        d.spriteExt("fx_raggio", 0, L.gx, L.gy, 0.7 * L.k, len / 256, ang, rgb(0xfff2c8), Math.min(1, inten * 0.5));
+      }
+    }
+    d.setBlend("add");
+    // i bagliori dei tre squilli
+    for (const p of this.parts) {
+      if (p.kind !== "glint") continue;
+      const u = p.age / p.life, a = (1 - u) * (1 - u);
+      d.spriteExt("fx_morbida", 0, p.x, p.y, p.size * 2.4, p.size * 2.4, 0, rgb(0xffd77a), a * 0.8);
+      d.spriteExt("fx_raggio", 0, p.x, p.y, 0.8 * p.size, p.size * 0.9 * (1 + u), 0, rgb(0xffffff), a);
+      d.spriteExt("fx_raggio", 0, p.x, p.y, 0.8 * p.size, p.size * 0.9 * (1 + u), 180, rgb(0xffffff), a);
+      d.spriteExt("fx_raggio", 0, p.x, p.y, 0.8 * p.size, p.size * 0.6 * (1 + u), 90, rgb(0xffffff), a);
+      d.spriteExt("fx_raggio", 0, p.x, p.y, 0.8 * p.size, p.size * 0.6 * (1 + u), 270, rgb(0xffffff), a);
+    }
+    // l'alone: pulsa coi bassi
+    if (g.k > 0) {
+      const bass = envAt(this.env, "basso", t);
+      const a = g.k * (0.35 + 0.35 * bass * lv + 0.5 * kick + 0.7 * flash);
+      const sc = (L.size / 512) * 2;
+      d.spriteExt(f.halo, 0, L.gx, L.gy, sc * 1.06, sc * 1.06, 0, f.haloColour, Math.min(1, a));
+      d.spriteExt(f.halo, 0, L.gx, L.gy, sc * 1.4, sc * 1.4, 0, rgb(0xb8820e), Math.min(1, a * 0.5));
+    }
+    // le onde di luce
+    for (const p of this.parts) {
+      if (p.kind !== "ring") continue;
+      const u = p.age / p.life, r = L.size * (0.35 + 1.4 * ease(u)) * p.size;
+      d.spriteExt("fx_anello", 0, p.x, p.y, r / 54, r / 54, 0, rgb(0xffe08a), (1 - u) * 0.9);
+    }
+    // le scintille (allungate nella direzione in cui vanno) e i granelli
+    for (const p of this.parts) {
+      if (p.kind === "spark") {
+        const u = p.age / p.life, a = (1 - u) * (0.7 + 0.3 * dsin(p.age * 30 + p.spin));
+        d.spriteExt("fx_morbida", 0, p.x, p.y, p.size * (2.6 - 1.6 * u), p.size * 0.7, p.spin, mix(rgb(0xffffff), rgb(0xffb52a), u), Math.max(0, a));
+      } else if (p.kind === "mote") {
+        const u = p.age / p.life, a = dsin(Math.PI * u) * (0.55 + 0.45 * dsin(p.age * 4 + p.spin * 7));
+        d.spriteExt("fx_morbida", 0, p.x, p.y, p.size, p.size, 0, mix(rgb(0xfff6d6), rgb(0xffc23a), p.spin / 6.28), Math.max(0, a) * 0.9);
+      }
+    }
+    // il lampo quando compare
+    if (flash > 0) d.spriteExt("fx_morbida", 0, L.gx, L.gy, L.size / 18, L.size / 18, 0, rgb(0xfff4d8), flash * 0.8);
+    d.setBlend("normal");
+    // il glifo: un'ombra leggera, poi il glifo dal bianco caldo all'oro, e
+    // il suo riflesso (quando compare e sui bassi)
+    if (g.k > 0) {
+      const n = Math.floor(Math.max(0, t) * 1000 / f.frameMs);
+      const sc = (L.size / 512) * g.scale;
+      d.spriteExt(f.glyph, n, L.gx, L.gy + 3 * L.k, sc * 1.01, sc * 1.01, 0, rgb(0x4a3005), g.k * 0.45);
+      d.spriteExt(f.glyph, n, L.gx, L.gy, sc, sc, 0, g.colour, g.k);
+      const shine = Math.max(0, 1 - since / 1.0) * 0.8 + kick * 0.45;
+      if (shine > 0) { d.setBlend("add"); d.spriteExt(f.glyph, n, L.gx, L.gy, sc, sc, 0, rgb(0xfff0c0), Math.min(1, shine) * g.k); d.setBlend("normal"); }
     }
   }
 }

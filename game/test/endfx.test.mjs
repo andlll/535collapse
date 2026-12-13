@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { envAt, appearAt, EndFx, DEFEAT_FX } from "../src/endfx.js";
+import { envAt, appearAt, EndFx, DEFEAT_FX, VICTORY_FX } from "../src/endfx.js";
 import { audio } from "../src/audio.js";
 
 const env = {
@@ -78,4 +78,43 @@ test("§9.297 audio.json chiede l'inviluppo dei suoni della fine, nuovi.json i d
   const sp = nj.sprites || nj;
   assert.equal(sp.glifo_sconfitta.fotogrammi.length, 32);
   for (const n of ["glifo_sconfitta_alone", "fx_morbida", "fx_lingua"]) assert.ok(sp[n], n);
+  assert.equal(sp.glifo_vittoria.fotogrammi.length, 36); // §9.298
+  for (const n of ["glifo_vittoria_alone", "fx_raggio", "fx_anello"]) assert.ok(sp[n], n);
+});
+
+// [§9.298] La vittoria: tre bagliori sui tre squilli (colpi dei medi) prima
+// del glifo, il glifo sull'accordo (0,77 s) con l'onda di luce e le
+// scintille, un'onda piu' piccola su ogni colpo dei bassi; dal bianco all'oro
+test("§9.298 la vittoria a tempo col suono", () => {
+  const venv = {
+    fps: 10, tutto: new Array(60).fill(80), basso: new Array(60).fill(50), medio: new Array(60).fill(50), alto: new Array(60).fill(50),
+    colpi: { basso: [1.2, 1.467, 1.833], medio: [0.2, 0.4, 0.567], alto: [0.2, 0.4, 0.567, 0.767] },
+  };
+  const saved = audio.envelope;
+  audio.envelope = () => venv;
+  try {
+    const fx = new EndFx("vittoria");
+    assert.equal(fx.fx, VICTORY_FX);
+    assert.equal(fx.appear, 0.767);
+    assert.equal(fx.glyphAt(fx.appear).colour, VICTORY_FX.hot);
+    assert.equal(fx.glyphAt(VICTORY_FX.coolUntil).colour, VICTORY_FX.cold);
+    const L = EndFx.layout(1280, 720, 20, "vittoria");
+    const count = (kind) => fx.parts.filter((p) => p.kind === kind).length;
+    const glints = [], rings = [], seen = new Set();
+    for (let s = 1; s <= 120; s++) { // due secondi, a 60 passi
+      fx.update(s / 60, L);
+      glints.push(count("glint"));
+      for (const p of fx.parts) if (p.kind === "ring" && !seen.has(p)) { seen.add(p); rings.push(Math.round(s / 60 * 100) / 100); }
+    }
+    assert.equal(fx.glints, 3); // i tre squilli
+    assert.ok(glints[Math.round(0.21 * 60)] >= 1);
+    // l'onda col glifo e sui bassi, nel fotogramma del colpo (o in quello dopo)
+    assert.equal(rings.length, 4);
+    [0.767, 1.2, 1.467, 1.833].forEach((h, k) => assert.ok(rings[k] >= h - 0.01 && rings[k] <= h + 1 / 60 + 0.01, `${rings[k]} ~ ${h}`));
+    assert.ok(count("mote") > 0);
+    // la disposizione per nome
+    assert.equal(EndFx.layout(1280, 720, 0, "vittoria").size, EndFx.layout(1280, 720, 0, VICTORY_FX).size);
+  } finally {
+    audio.envelope = saved;
+  }
 });

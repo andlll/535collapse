@@ -32,9 +32,13 @@ export const VICTORY = {
   blur: 1,       // frazione della sfocatura della pausa raggiunta alla fine
   white: 0.45,   // velo bianco finale (i pulsanti di vetro: 0,69 x 0,65)
   blurIn: 60,    // passi per arrivare alla sfocatura e al velo pieni
-  textAt: 40,    // passo in cui cominciano a comparire i testi
+  textAt: 40,    // (fino a §9.297) passo in cui comparivano i testi: ora col glifo (§9.298)
   textIn: 40,    // passi della dissolvenza dei testi
+  glyphGap: 6,   // [§9.298] px fra il glifo e la scritta
 };
+// [§9.298] gli effetti della vittoria (endfx.js), per chi guarda: fuori
+// dall'istanza, che e' della partita
+const victoryFx = new WeakMap();
 const ease = (x) => { const k = Math.max(0, Math.min(1, x)); return 1 - (1 - k) * (1 - k) * (1 - k); };
 // 0..1: quanto la scena e' sfocata e velata (app.js)
 export function victoryProgress(i) { return ease((i.t || 0) / VICTORY.blurIn); }
@@ -70,44 +74,63 @@ export function victoryManager() {
       d.setColour(c.white);
       d.setAlpha(VICTORY.white * victoryProgress(i));
       d.rectangle(0, 0, vw, vh, false);
-      const a = ease((i.t - VICTORY.textAt) / VICTORY.textIn);
-      if (a <= 0) { d.setAlpha(1); return; }
-      d.setAlpha(a);
-      d.setColour(c.black);
-      d.setHalign("center");
-      d.setFont("gui_sblocco");
-      d.text(vw / 2, vh / 2 - 200, tr("VICTORY"));
-      d.setFont("overdue");
-      if (w.room === "match") {
-        d.text(vw / 2, vh / 2 - 100, tr("You destroyed all the secondary enemy bases"));
-        // [§9.35, richiesta dell'autore] niente punteggio
-      }
-      if (w.room === "lvl03") d.text(vw / 2, vh / 2 - 100, tr("The monastery has held out: the invaders' advance is broken"));
-      if (w.room === "lvl04") d.text(vw / 2, vh / 2 - 100, tr("The bridge is ours and the enemy town has fallen")); // §9.52
-      if (w.room === "lvl05") d.text(vw / 2, vh / 2 - 100, tr("The invaders' city has fallen: the land is ours")); // §9.76
-      if (w.room === "lvl06") d.text(vw / 2, vh / 2 - 100, tr("The column has been stopped: the city will rise again")); // §9.101
-      if (w.room === "lvl07") d.text(vw / 2, vh / 2 - 100, tr("Unseen, the archer has reached the heart of the enemy city")); // §9.178
-      if (w.room === "lvl08") d.text(vw / 2, vh / 2 - 100, tr("The invaders' base has fallen: the valley is ours")); // §9.260
-      if (w.room === "lvl09") d.text(vw / 2, vh / 2 - 100, tr("Both passes are ours: the roads of the region are in our hands")); // §9.274
+      // [§9.298] il glifo e la luce (endfx.js), a tempo col suono della
+      // vittoria; i testi compaiono col glifo, sotto di lui
+      let fx = victoryFx.get(i);
+      if (!fx) victoryFx.set(i, (fx = new EndFx("vittoria")));
+      const T = audio.endingTime() ?? (i.t || 0) / 60;
+      const a = ease((T - fx.appear) / (VICTORY.textIn / 60));
+      let line = null;
+      if (w.room === "match") line = tr("You destroyed all the secondary enemy bases"); // §9.35: niente punteggio
+      if (w.room === "lvl03") line = tr("The monastery has held out: the invaders' advance is broken");
+      if (w.room === "lvl04") line = tr("The bridge is ours and the enemy town has fallen"); // §9.52
+      if (w.room === "lvl05") line = tr("The invaders' city has fallen: the land is ours"); // §9.76
+      if (w.room === "lvl06") line = tr("The column has been stopped: the city will rise again"); // §9.101
+      if (w.room === "lvl07") line = tr("Unseen, the archer has reached the heart of the enemy city"); // §9.178
+      if (w.room === "lvl08") line = tr("The invaders' base has fallen: the valley is ours"); // §9.260
+      if (w.room === "lvl09") line = tr("Both passes are ours: the roads of the region are in our hands"); // §9.274
       if (isSkirmish(w.room)) { // §9.118
         const g = w.g;
-        d.text(vw / 2, vh / 2 - 100, g.skScore ? tr("Score: you {a}, the enemy {b}", { a: g.skScore[0], b: g.skScore[1] }) : tr("The enemy has been defeated"));
+        line = g.skScore ? tr("Score: you {a}, the enemy {b}", { a: g.skScore[0], b: g.skScore[1] }) : tr("The enemy has been defeated");
       }
       const code = { lvl01: "4 9 2 1 7", lvl02: "5 8 4 2 1", lvl03: "9 3 0 7 6", lvl04: "1 2 7 9 4", lvl05: "8 0 6 5 3",
                      lvl06: "0 7 3 6 0", lvl07: "7 6 3 0 8", lvl08: "3 5 1 6 0", lvl09: "2 1 9 4 7" }[w.room];
-      if (code) {
-        d.text(vw / 2, vh / 2 + 200, tr("Code to unlock the next level:"));
-        d.setFont("gui_sblocco");
-        d.text(vw / 2, vh / 2 + 300, code);
-      }
-      // [§9.27] col font dei testi: dopo il codice restava quello grande
-      // delle cifre (gui_sblocco) e nei livelli la scritta era enorme
+      // tutto centrato in altezza: glifo, titolo, riga, "clic", codice
+      // (prima a posti fissi attorno al centro: -200, -100, +100, +200, +300)
+      const L0 = EndFx.layout(vw, vh, 0, "vittoria");
+      const blockH = L0.size + VICTORY.glyphGap + 90 + (line ? 60 : 0) + 60 + (code ? 150 : 0);
+      let y = Math.max(20, (vh - blockH) / 2);
+      const L = EndFx.layout(vw, vh, y, "vittoria");
+      fx.update(T, L);
+      fx.draw(d, T, L);
+      d.reset();
+      if (a <= 0) { d.setAlpha(1); return; }
+      y += L.size + VICTORY.glyphGap;
+      d.setAlpha(a);
+      d.setColour(c.black);
+      d.setHalign("center");
+      d.setValign("middle");
+      d.setFont("gui_sblocco");
+      d.text(vw / 2, y + 40, tr("VICTORY"));
+      y += 90;
       d.setFont("overdue");
+      if (line) { d.text(vw / 2, y + 25, line); y += 60; }
       if (i.clicloc === 1) {
         d.setAlpha(a * ease((i.t - i.clicT) / VICTORY.textIn));
-        d.text(vw / 2, vh / 2 + 100, tr("click anywhere to continue"));
+        d.text(vw / 2, y + 25, tr("click anywhere to continue"));
+        d.setAlpha(a);
+      }
+      y += 60;
+      if (code) {
+        d.text(vw / 2, y + 25, tr("Code to unlock the next level:"));
+        // [§9.27] poi di nuovo il font dei testi
+        d.setFont("gui_sblocco");
+        d.text(vw / 2, y + 95, code);
+        d.setFont("overdue");
       }
       d.setAlpha(1);
+      d.setHalign("left");
+      d.setValign("top");
     },
   };
 }

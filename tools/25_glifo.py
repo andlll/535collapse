@@ -17,8 +17,11 @@ e la durata di un fotogramma (ms).
 
 Con --forme scrive invece le due forme delle particelle degli effetti
 (game/src/endfx.js), bianche: nuovi/sprites/fx_morbida.png (64 px, una
-macchia tonda che sfuma, gaussiana) e fx_lingua.png (64 x 128, una lingua di
-fiamma: larga e piena in basso, stretta e sfumata in alto).
+macchia tonda che sfuma, gaussiana), fx_lingua.png (64 x 128, una lingua di
+fiamma: larga e piena in basso, stretta e sfumata in alto), fx_raggio.png
+(32 x 256, un raggio di luce: pieno in basso, si allarga un poco e svanisce
+verso l'alto; §9.298) e fx_anello.png (128 px, un anello sottile che sfuma
+ai due lati; §9.298).
 
   python3 tools/25_glifo.py --forme
 """
@@ -50,7 +53,19 @@ def shapes():
         for x in range(64):
             px.append(round(255 * body * math.exp(-((x - 31.5) ** 2) / (2 * width ** 2))))
     tongue.putdata(px)
-    for name, a in (("fx_morbida", soft), ("fx_lingua", tongue)):
+    ray = Image.new("L", (32, 256))
+    px = []
+    for y in range(256):
+        v = 1 - y / 255               # 0 alla base (il centro), 1 in punta
+        width = 2.2 + 5 * v
+        body = min(1, v / 0.06) * (1 - v) ** 1.6
+        for x in range(32):
+            px.append(round(255 * body * math.exp(-((x - 15.5) ** 2) / (2 * width ** 2))))
+    ray.putdata(px)
+    ring = Image.new("L", (128, 128))
+    ring.putdata([round(255 * math.exp(-((math.hypot(x - 63.5, y - 63.5) - 54) ** 2) / (2 * 3.2 ** 2)))
+                  for y in range(128) for x in range(128)])
+    for name, a in (("fx_morbida", soft), ("fx_lingua", tongue), ("fx_raggio", ray), ("fx_anello", ring)):
         im = Image.new("RGBA", a.size, (255, 255, 255, 0))
         im.putalpha(a)
         im.save(os.path.join(SPRITES, name + ".png"), optimize=True)
