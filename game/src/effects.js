@@ -580,21 +580,23 @@ export function fireStarterStep(i, w) {
 // della lanterna verso la cupola (il cappello, davanti, le copre in alto e
 // fra le colonnine) e un alone che pulsa. Sempre acceso, ma disegnato solo
 // quando la lanterna e' nella view (come i bracieri: solo estetica).
+// (le fiamme non additive: sul grigio chiaro dell'interno della lanterna
+// le additive diventavano una macchia bianca; l'alone si')
 const FARO_FIAMMA = partType({
-  shape: "flare", size: [0.18, 0.42, -0.004, 0],
-  colour: { list: [makeColourRgb(255, 240, 170), makeColourRgb(255, 150, 40), makeColourRgb(200, 60, 0)] },
-  alpha: [0.9, 0.6, 0], speed: [0.4, 0.9, 0, 0], direction: [80, 100, 0, 12], life: [20, 45], additive: true,
+  shape: "flare", size: [0.25, 0.5, -0.005, 0],
+  colour: { list: [makeColourRgb(255, 215, 90), makeColourRgb(255, 120, 20), makeColourRgb(190, 45, 0)] },
+  alpha: [0.95, 0.8, 0], speed: [0.35, 0.8, 0, 0], direction: [75, 105, 0, 12], life: [20, 45],
 });
 const FARO_ALONE = partType({
-  shape: "flare", size: [0.9, 1.3, 0, 0], colour: makeColourRgb(255, 190, 90),
-  alpha: [0, 0.22, 0], life: [30, 50], additive: true,
+  shape: "flare", size: [1.0, 1.4, 0, 0], colour: makeColourRgb(255, 170, 60),
+  alpha: [0, 0.3, 0], life: [30, 50], additive: true,
 });
 // (x, y): il centro del pavimento della lanterna; depth: fra le fette del
 // faro e il cappello
 export function lighthouseFireCreate(i, w, x, y, depth) {
   i.fire_ps = P(w).systemCreate(depth, "fire");
   i.fire_emitter = P(w).emitterCreate(i.fire_ps);
-  P(w).region(i.fire_emitter, x - 14, x + 14, y - 3, y + 3, "ellipse", "gaussian");
+  P(w).region(i.fire_emitter, x - 20, x + 20, y - 4, y + 3, "ellipse", "gaussian");
   i.fire_glow = P(w).emitterCreate(i.fire_ps);
   P(w).region(i.fire_glow, x - 4, x + 4, y - 18, y - 12, "rectangle", "linear");
   i.fire_part = FARO_FIAMMA;

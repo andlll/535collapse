@@ -20,7 +20,7 @@ const skip = !existsSync(OBJECTS) || !existsSync(MASKS);
 
 function mk() {
   const objects = JSON.parse(readFileSync(OBJECTS, "utf8")), masks = JSON.parse(readFileSync(MASKS, "utf8"));
-  const w = new World({ objects, masks, assets: { sprites: {} }, g: { frame: 0, night: 1 }, roomW: 4000, roomH: 4000 });
+  const w = new World({ objects, masks: masks.sprites, assets: { sprites: {} }, g: { frame: 0, night: 1 }, roomW: 4000, roomH: 4000 });
   w.particles = new Particles();
   const p = new Pathing(w, 4000, 4000);
   w.path = p;
@@ -69,11 +69,11 @@ test("§9.293 nel mondo: fette, cappello davanti, fuoco in mezzo; ostacolo e fre
   const [lx, ly] = i.lantern;
   assert.deepEqual([lx, ly], [2000 + LANTERN[0], 2000 + LANTERN[1]]);
   w.cam = { x: lx - 500, y: ly - 300, w: 1000, h: 600 };
-  for (let k = 0; k < 30; k++) { w.step({}, 0, 0); w.particles.step(); }
+  for (let k = 0; k < 30; k++) { w.fire(i, "step"); w.particles.step(); }
   assert.ok(i.fire_ps.parts.length > 10, "fiamme nella lanterna: " + i.fire_ps.parts.length);
   for (const q of i.fire_ps.parts) assert.ok(Math.abs(q.x - lx) < 40 && q.y < ly + 10 && q.y > ly - 80, "vicino alla lanterna");
   w.cam = { x: 0, y: 0, w: 800, h: 600 };
-  for (let k = 0; k < 80; k++) { w.step({}, 0, 0); w.particles.step(); }
+  for (let k = 0; k < 80; k++) { w.fire(i, "step"); w.particles.step(); }
   assert.equal(i.fire_ps.parts.length, 0, "fuori dalla view si spegne");
   // la luce della notte alla lanterna
   assert.ok(nightLights(w).some(([x, y, s]) => x === lx && y === ly && s > 4));

@@ -17752,3 +17752,21 @@ tipo gli edifici città per cui non ha punti vita".
   cappello e fuoco se ne vanno col faro.
 - *L'editor:* il faro e' nella scheda "Speciali" (editmap.js
   SPECIAL_OBJECTS), disegnato intero (lo sprite ha gia' il cappello).
+- *Le fiamme non additive.* Nella prima prova le fiamme erano additive
+  come quelle dei bracieri: sul grigio chiaro dell'interno della lanterna
+  diventavano una macchia bianca. Ora le fiamme si fondono normalmente
+  (dal giallo all'arancio al rosso) su un emettitore largo quanto la
+  lanterna; additivo resta solo l'alone.
+- Prove: test di unita' (`game/test/faro.test.mjs`: oggetti, stessa tela e
+  origine di faro e cappello, la lanterna dentro il cappello; nel mondo 10
+  fette, il cappello davanti a tutte, il fuoco fra le fette e il cappello,
+  niente punti vita, la base ostacolo e la torre no, le frecce fermate, le
+  fiamme nella view e spente fuori, la luce della notte, specchiato,
+  distrutto senza resti). Nel gioco (livello 2, il faro creato vicino alla
+  vista, foto): il cappello combacia, le fiamme arancio si vedono fra le
+  colonnine e la cupola le copre, nessun errore. La luce di notte non
+  l'ho vista a occhio (la notte si disegna solo con la nebbia, che per la
+  foto era spenta): la dice il test.
+- *Da fare / da decidere:* il faro non ha un'icona sulla minimappa (come
+  il resto degli edifici della citta'); il fuoco e' una prima versione,
+  da regolare a occhio dall'autore.
