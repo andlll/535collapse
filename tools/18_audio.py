@@ -83,7 +83,8 @@ def main():
                 a, b = cut[0], cut[1]
                 src = os.path.join(SRC, cut[2] if len(cut) > 2 else s["da"])
                 dur = (b - a) / 1000
-                stereo = bool(loop and loop.get("stereo")) and _channels(src) == 2
+                # ([§9.294] `stereo` anche per un suono che non gira: il suono della vittoria)
+                stereo = bool((loop and loop.get("stereo")) or s.get("stereo")) and _channels(src) == 2
                 mono = "pan=mono|c0=0.5*c0+0.5*c1," if _channels(src) == 2 and not stereo else ""
             if s.get("strati"):
                 pass

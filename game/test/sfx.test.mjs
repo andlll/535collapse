@@ -88,3 +88,68 @@ test("§9.175 i crolli lontani, attutiti e riverberati", async () => {
   assert.ok(gNear > gFar && gFar > 0);
   assert.equal(at(1000 + DISTANT.range + 100), false); // oltre: muto
 });
+
+// [§9.294] La vittoria: la musica sfuma nel tempo della sfocatura (endgame.js
+// VICTORY.blurIn) e si ferma, poi il suono della vittoria una volta, col
+// volume della musica; una volta sola; la partita che continua (match) ridà
+// la musica e spegne il suono
+test("§9.294 la vittoria: la musica sfuma, poi il suono", async () => {
+  const { SoundBank } = await import("../src/audio.js");
+  const { VICTORY } = await import("../src/endgame.js");
+  const ev = [], started = [], stopped = [];
+  const param = (tag) => ({ value: 1, tag,
+    cancelScheduledValues: (t) => ev.push([tag, "cancel", t]),
+    setValueCurveAtTime: (c, t, d) => ev.push([tag, "curve", t, d, [...c]]),
+    setValueAtTime: (v, t) => ev.push([tag, "set", v, t]),
+    setTargetAtTime: (v, t, k) => ev.push([tag, "target", v, t, k]),
+    linearRampToValueAtTime: (v, t) => ev.push([tag, "ramp", v, t]) });
+  let n = 0;
+  const ctx = {
+    state: "running", currentTime: 10, destination: {},
+    createGain: () => ({ gain: param("g" + n++), connect: (x) => x }),
+    createBufferSource: () => ({ connect: (x) => x, loop: false, buffer: null,
+      start(t, o) { started.push([this, t, o]); }, stop(t) { stopped.push([this, t]); } }),
+  };
+  const b = new SoundBank();
+  b.ctx = ctx; b.master = ctx.createGain();
+  b.musicVolume = 0.64;
+  b.sounds.set("vittoria", { buffers: [{ duration: 8 }], gain: 1, last: -1, playing: 0, at: -1e9 });
+  b.sounds.set("musica_archi", { buffers: [{ duration: 42 }], gain: 1, last: -1, playing: 0, at: -1e9 });
+  b.music({ musica_archi: 1 });
+  assert.equal(b.layers.size, 1);
+  b.musicBus.gain.value = 0.64;
+  const fade = VICTORY.blurIn / 60;
+  assert.equal(fade, 1); // la sfocatura: 60 passi, un secondo
+  assert.equal(b.victory("vittoria", fade), true);
+  const curve = ev.find((e) => e[1] === "curve" && e[0] === b.musicBus.gain.tag);
+  assert.ok(curve, "la musica sfuma");
+  assert.equal(curve[2], 10); assert.equal(curve[3], 1);
+  const c = curve[4];
+  assert.ok(Math.abs(c[0] - 0.64) < 1e-6 && c[c.length - 1] === 0, "dal volume della musica a zero");
+  for (let k = 1; k < c.length; k++) assert.ok(c[k] <= c[k - 1]);
+  assert.ok(c[Math.floor(c.length / 2)] < 0.64 * 0.3, "a meta' gia' sotto un terzo (non lineare)");
+  assert.equal(b.layers.size, 0);
+  assert.ok(stopped.some(([, t]) => t > 11 && t < 11.2), "le parti si fermano a sfumatura finita");
+  const j = started.find(([s]) => s.buffer && s.buffer.duration === 8);
+  assert.ok(j, "il suono della vittoria");
+  assert.equal(j[1], 11, "parte alla fine della sfumatura");
+  assert.equal(j[0].loop, false);
+  assert.equal(b.jingleBus.gain.value, 0.64, "col volume della musica");
+  // una volta sola, e la musica non riparte
+  const k0 = started.length;
+  assert.equal(b.victory("vittoria", fade), false);
+  b.music({ musica_archi: 1 });
+  assert.equal(started.length, k0);
+  // il cursore della musica muove anche il suono della vittoria
+  b.setMusicVolume(0.5);
+  assert.ok(ev.some((e) => e[0] === b.jingleBus.gain.tag && e[1] === "target" && e[2] === 0.25));
+  // la partita continua: il suono sfuma, la musica riparte
+  b.musicResume();
+  assert.ok(ev.some((e) => e[1] === "target" && e[2] === 0 && e[0] !== b.musicBus.gain.tag), "il suono sfuma");
+  b.music({ musica_archi: 1 });
+  assert.equal(b.layers.size, 1);
+  // la voce di audio.json: stereo, non gira, volume originale
+  const cfg = JSON.parse(readFileSync(new URL("../../nuovi/audio/audio.json", import.meta.url)));
+  const s = cfg.suoni.vittoria;
+  assert.ok(s.stereo && !s.loop && !s.musica && s.volume_originale && s.altezza === 0);
+});

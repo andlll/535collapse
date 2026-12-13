@@ -48,7 +48,10 @@ export function victoryManager() {
       w.g.campagna = 1;
     },
     alarm0(i) { i.clicloc = 1; i.clicT = i.t; },
-    step(i) { i.t += 1; },
+    // [§9.294] la musica sfuma mentre la scena si sfoca (VICTORY.blurIn
+    // passi, 60 al secondo), poi il suono della vittoria (audio.js victory:
+    // una volta sola, anche se lo step la richiede a ogni passo)
+    step(i) { i.t += 1; audio.victory("vittoria", VICTORY.blurIn / 60); },
     globalLeftPressed(i, w) {
       if (i.clicloc !== 1) return;
       w.destroy(i);
@@ -59,7 +62,7 @@ export function victoryManager() {
         g.campagna = 1;
         if (g.unlock < next) { g.unlock = next; saveUnlock(next); }
         w.gotoRoom("menu");
-      }
+      } else audio.musicResume(); // §9.294: la partita continua (match), e la musica
     },
     overlay(i, w, d) {
       const vw = w.cam.cssW, vh = w.cam.cssH;

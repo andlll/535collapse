@@ -17792,3 +17792,50 @@ tipo gli edifici città per cui non ha punti vita".
   i dintorni.
 - *Da fare / da decidere:* il faro non ha un'icona sulla minimappa (come
   il resto degli edifici della citta').
+
+### 9.294 Il suono della vittoria, dopo la musica che sfuma
+
+Richiesta dell'autore (13 dicembre 2026, stessa PR di §9.292, 0.2623), con
+un file audio (`winner_sound.wav`): "ti passo un suono da riprodurre al
+momento della vittoria di una mappa, integralo e verifica che si senta in
+grazia di dio. Quando l'utente vince deve esserci un fade out della
+soundtrack in corso che deve prendere il tempo che di solito prende il blur
+dell'interfaccia al momento della vittoria, poi parte questo suono (no
+loop) insieme a un'animazione bella che dobbiamo ragionare insieme".
+
+- *Il file* (`nuovi/audio/vittoria.wav`, dell'autore, in `CREDITI.md`): WAV
+  16 bit, 32 kHz, stereo, 10 s. Il suono comincia a 110 ms e si spegne
+  verso i 7,1 s (sotto -50 dB), poi silenzio. Volume medio -20,4 LUFS,
+  picco -4 dB: come la musica al pieno (il brano 4 a -20,6).
+- *La conversione* (`audio.json` "vittoria", tools/18): da 95 ms a 8,095 s
+  (0,9 s di dissolvenza in fondo, dove il suono e' gia' sotto -50 dB),
+  volume originale, gain 1, nessuna variazione d'altezza, MP3 stereo a 192
+  kbit/s (8 s, 190 KB). Gli effetti non a giro erano tutti mono: la nuova
+  voce `stereo` (tools/18) vale anche per un suono che non gira.
+- *In gioco* (audio.js `victory`, `jingle`, `musicResume`; endgame.js
+  victoryManager step). Alla vittoria la musica sfuma in VICTORY.blurIn
+  passi (60, un secondo: quanto la scena impiega a sfocarsi) con la curva
+  (1 - x)^2 (una rampa lineare del guadagno resta forte e cade in fondo),
+  le sue parti si fermano a sfumatura finita e la musica non riparte; alla
+  fine della sfumatura, allo stesso istante del clock audio, parte il
+  suono della vittoria, una volta. Il suono va col volume della musica
+  (il suo bus, `jingleBus`, segue il cursore della musica del menu di
+  pausa), non con quello degli effetti: e' musica; con la musica spenta
+  non si sente. Nel tutorial (match), dove dopo la vittoria si continua a
+  giocare, il clic che chiude la vittoria spegne il suono in mezzo
+  secondo e la musica riparte. Nella campagna il clic (possibile dopo 2,5
+  s) torna al menu: il suono si ferma con la pagina.
+- *Verifica.* Test di unita' (`sfx.test.mjs`: la sfumatura dal volume della
+  musica a zero in un secondo, sotto un terzo a meta', le parti fermate,
+  il suono all'istante della fine, una volta sola, col volume della
+  musica e il suo cursore, la musica che riparte con musicResume; la voce
+  di audio.json). Nel browser (Chromium, livello 1): tutto quello che va
+  all'uscita audio registrato (MediaRecorder) per 20 s, la vittoria al
+  nono secondo. La musica (con l'ambiente: -26,9 LUFS a inizio livello)
+  scende da -30 a -55 dB in 0,8 s; il suono parte un secondo dopo la
+  vittoria, -18,8 LUFS nei primi 3 s (8 dB sopra la musica di inizio
+  livello, 2 sopra la musica al pieno), picco -4,3 dBFS (niente
+  saturazione), poi si spegne pulito verso i 18 s; nessun errore.
+- *Da decidere con l'autore:* l'animazione che parte col suono. Oggi i
+  testi della vittoria compaiono dal passo 40 (prima del suono, che parte
+  al 60).
