@@ -59,6 +59,13 @@
     "monastero_piazza": {
       "origin": "centro"
     },
+    "faro": {
+      "origin": "maschera",
+      "fette": 64
+    },
+    "faro_cappello": {
+      "origin": [275, 702]
+    },
     "Fiume_Completo": {
       "origin": "centro",
       "maschera": "alpha",
@@ -3644,6 +3651,25 @@
       "depth": -9999,
       "kit": false,
       "nota": "il suggerimento degli allarmi d'attacco sulla minimappa, la prima volta che ce n'e' uno (§9.108, attackalarm.js)"
+    },
+    "faro": {
+      "sprite": "faro",
+      "parents": [
+        "natural_parent"
+      ],
+      "solid": true,
+      "depth": {
+        "y": 0
+      },
+      "nota": "il faro delle campagne (§9.293, props.js lighthouse): edificio speciale come quelli della citta', senza punti vita; a fette, il cappello (faro_cappello) davanti e il fuoco della lanterna fra i due"
+    },
+    "faro_cappello": {
+      "sprite": "faro_cappello",
+      "parents": [],
+      "solid": false,
+      "depth": 0,
+      "kit": false,
+      "nota": "la cupola e le colonnine davanti della lanterna del faro (§9.293), sulla stessa tela e con la stessa origine di faro: la crea il faro, appena davanti alle sue fette, con il fuoco in mezzo"
     }
   },
   "derivati": {

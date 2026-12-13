@@ -379,8 +379,8 @@ export class World {
     const n = o.object;
     if (this.is(o, "ally_build")) return n !== "campo" && n !== "campo_fond";
     if (this.is(o, "enemy_build")) return n !== "o_box1" && n !== "o_box2";
-    // [§9.10] e il monastero (corpo, casetta, muro di cinta)
-    return n.startsWith("ocr_") || n.startsWith("monastero_") || n.startsWith("montagna_") || n === "ccruin"
+    // [§9.10] e il monastero (corpo, casetta, muro di cinta); [§9.293] il faro
+    return n.startsWith("ocr_") || n.startsWith("monastero_") || n.startsWith("montagna_") || n === "ccruin" || n === "faro"
       || this.is(o, "stone_parent");
   }
 

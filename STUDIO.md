@@ -17708,3 +17708,47 @@ loop dopo".
   del menu suona con le cinque parti e senza le percussioni; senza
   `?attesa=1` parte subito.
 - Versione 0.2623 (nuova PR).
+
+### 9.293 Il faro delle campagne (scheda Speciali)
+
+Richiesta dell'autore (13 dicembre 2026, stessa PR di §9.292, 0.2623), con
+due immagini: "ti passo un nuovo edificio da aggiungere al set "speciali"
+usati per le campagne: è un faro, la prima immagine è formata
+dall'edificio + una copia del cappello, la seconda è la sua collision mask
+in viola. se vedi il cappello è ripetuto perché metterei un sistema
+particellare fuoco/luce che sta sopra il faro ma sotto al cappello a
+livello di depth, simulando come funziona il faro vero. Chiaramente in
+gioco deve vedersi sovrapposto. Inizia a implementare l'oggetto, è speciale
+tipo gli edifici città per cui non ha punti vita".
+
+- *Le immagini* (632 x 865, `nuovi/sprites/`). `faro.png`: la prima
+  immagine senza la copia del cappello (in alto a destra) e senza 87 pixel
+  quasi trasparenti sparsi (alpha 1-16, nessun vicino pieno entro 2 px:
+  allungavano i ritagli delle fette). `faro_mask.png`: la seconda, la
+  maschera (la base a rombo). `faro_cappello.png`: la copia del cappello
+  (cupola e colonnine davanti della lanterna) messa sulla stessa tela, nel
+  punto in cui combacia col cappello disegnato sul faro: cercato pixel per
+  pixel, 239 px a sinistra e 2 in alto della copia. Stessa tela e stessa
+  origine (275, 702, il baricentro della maschera): in gioco il cappello si
+  sovrappone esattamente al suo.
+- *L'oggetto* `faro` (nuovi.json): `natural_parent`, solido, depth -y, come
+  il corpo del monastero e gli edifici della citta' (`ocr_*`): niente punti
+  vita, non si attacca, e' un ostacolo (la base, dalla maschera) e ferma le
+  frecce (world.js blocksShots). Disegnato a fette di 64 px (§9.10): e'
+  alto e la base e' un rombo largo 543 px; con una depth sola chi sta
+  accanto al lato destro della base, davanti, verrebbe coperto.
+- *Cappello e fuoco* (props.js `lighthouse`, effects.js
+  `lighthouseFireCreate/Step`). Il faro crea il cappello (`faro_cappello`,
+  non nell'editor) 2 sotto la depth della fetta piu' avanti, e il sistema
+  di particelle della lanterna 1 sotto: le fiamme coprono l'interno della
+  lanterna del faro, il cappello copre le fiamme in alto e fra le
+  colonnine. Il fuoco: fiamme (flare additivo, dal giallo chiaro al rosso)
+  che salgono dal pavimento della lanterna (`LANTERN`, 57 px a destra e 603
+  sopra l'origine) verso la cupola, e un alone che pulsa; categoria "fire"
+  (si spegne con le altre fiamme nelle opzioni grafiche), smorzato dalla
+  pioggia come bracieri e torce (§9.166), e solo con la lanterna nella
+  view. Di notte la lanterna e' una luce grande (fog.js nightLights, scala
+  6, tremolante). Specchiato (sx -1) la lanterna va dall'altra parte. Fette,
+  cappello e fuoco se ne vanno col faro.
+- *L'editor:* il faro e' nella scheda "Speciali" (editmap.js
+  SPECIAL_OBJECTS), disegnato intero (lo sprite ha gia' il cappello).

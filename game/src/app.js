@@ -30,7 +30,7 @@ import { omino, resource, dying, recountIdle } from "./civilians.js";
 import { FAM, clicker, placer, buildAction, fond, built, allyBuild, campoFond, campo, foodBullet, centro, ominoClicker, centroCancel, workerAction, cancelWorkerAction, blink, WOOD_RUINS, woodRuin,
          prizeDrawer, idleClicker, buildButtons, monastery } from "./buildings.js";
 import { wallFond, wall, gate, enemyWall, enemyGate, mplus, wallExtender, wallPreview, gateClicker, extendAction, gateAction } from "./walls.js";
-import { CITY_FIRES, cityBuilding, fireStarter, palo, statue, houseTorch, houseTorches } from "./props.js";
+import { CITY_FIRES, cityBuilding, fireStarter, palo, statue, houseTorch, houseTorches, lighthouse } from "./props.js";
 import { FogMap, sightK } from "./fog.js";
 import { GroundCache } from "./ground.js";
 import { riverGeometry, riverJoin, roadGeometry, bridgeGeometry, patchGeometry, riverCells, riverIn, stopsAtWater } from "./rivers.js";
@@ -504,6 +504,7 @@ async function main() {
   for (const n of Object.keys(CITY_FIRES)) world.register(n, cityBuilding(n));
   world.register("firestarter", fireStarter(true));
   world.register("firestarter_small", fireStarter(false));
+  world.register("faro", lighthouse(objects.faro)); // §9.293 (al posto di sliced: fette, cappello e fuoco)
   world.register("palo_1", palo(path));
   if (objects.fiaccola_casa) world.register("fiaccola_casa", houseTorch()); // §9.104
   for (const n of ["o_statua1", "o_statua2", "o_statua3", "o_statua4", "o_statua1_real"]) world.register(n, statue());

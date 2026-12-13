@@ -572,6 +572,40 @@ export function fireStarterStep(i, w) {
   P(w).stream(i.fire_emitter, i.fire_part, near ? damped(w, 3) : 0); // §9.166
 }
 
+// ------------------------------------------------- la lanterna del faro
+
+// [§9.293, richiesta dell'autore] Il fuoco del faro: "un sistema particellare
+// fuoco/luce che sta sopra il faro ma sotto al cappello a livello di depth,
+// simulando come funziona il faro vero". Fiamme che salgono dal pavimento
+// della lanterna verso la cupola (il cappello, davanti, le copre in alto e
+// fra le colonnine) e un alone che pulsa. Sempre acceso, ma disegnato solo
+// quando la lanterna e' nella view (come i bracieri: solo estetica).
+const FARO_FIAMMA = partType({
+  shape: "flare", size: [0.18, 0.42, -0.004, 0],
+  colour: { list: [makeColourRgb(255, 240, 170), makeColourRgb(255, 150, 40), makeColourRgb(200, 60, 0)] },
+  alpha: [0.9, 0.6, 0], speed: [0.4, 0.9, 0, 0], direction: [80, 100, 0, 12], life: [20, 45], additive: true,
+});
+const FARO_ALONE = partType({
+  shape: "flare", size: [0.9, 1.3, 0, 0], colour: makeColourRgb(255, 190, 90),
+  alpha: [0, 0.22, 0], life: [30, 50], additive: true,
+});
+// (x, y): il centro del pavimento della lanterna; depth: fra le fette del
+// faro e il cappello
+export function lighthouseFireCreate(i, w, x, y, depth) {
+  i.fire_ps = P(w).systemCreate(depth, "fire");
+  i.fire_emitter = P(w).emitterCreate(i.fire_ps);
+  P(w).region(i.fire_emitter, x - 14, x + 14, y - 3, y + 3, "ellipse", "gaussian");
+  i.fire_glow = P(w).emitterCreate(i.fire_ps);
+  P(w).region(i.fire_glow, x - 4, x + 4, y - 18, y - 12, "rectangle", "linear");
+  i.fire_part = FARO_FIAMMA;
+}
+export function lighthouseFireStep(i, w, x, y) {
+  const cam = w.cam, m = 150;
+  const inView = !!cam && x > cam.x - m && x < cam.x + cam.w + m && y > cam.y - m && y < cam.y + cam.h + m;
+  P(w).stream(i.fire_emitter, FARO_FIAMMA, inView ? damped(w, 2) : 0);
+  P(w).stream(i.fire_glow, FARO_ALONE, inView ? -3 : 0);
+}
+
 // ---------------------------------------------- erba e spighe decorative
 
 // burst_erba1, burst_grano1, chiazzaparticellare [C]: oggetti senza sprite
