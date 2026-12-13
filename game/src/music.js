@@ -48,7 +48,9 @@ export const BRANI = {
   // [§9.287] il brano 4 ("Hot Chocolate"): sei parti dell'autore da 16,41 s
   // (8 battute a 117 bpm), le percussioni da 2,05 s (una battuta, 8 giri in
   // uno delle altre); il giro di un turno e' quello della sequenza intera
-  loop4: { parts: ["musica4_organ", "musica4_string1", "musica4_evil", "musica4_sub", "musica4_string2", "musica4_drums"], cycle: 16 * 16.41028125 },
+  // ([§9.292] fadeIn: s di dissolvenza in entrata di tutto il brano, quando
+  // il suo turno comincia; audio.js, sul volume della musica)
+  loop4: { parts: ["musica4_organ", "musica4_string1", "musica4_evil", "musica4_sub", "musica4_string2", "musica4_drums"], cycle: 16 * 16.41028125, fadeIn: 3 },
 };
 // con quale costante di tempo (s) una parte segue il suo volume, in salita e
 // in discesa (audio.js); le altre MUSIC_TAU di audio.js
@@ -152,8 +154,10 @@ export const SEQ4_RAMP = { musica4_evil: SEQ4_LOOP / 4 };
 // [§9.292, richiesta dell'autore: "la traccia audio del menu deve partire
 // con tutti gli strumenti attivi tranne i drums che partono due loop dopo"]
 // L'inizio del brano: SEQ4_INTRO, un giro per voce (le prime cinque parti per
-// due giri, al pieno dal primo campione, l'evil bass compreso: entra con le
-// altre, non sopra), poi il ciclo SEQ4 dal giro SEQ4_FROM (l'ingresso delle
+// due giri dal primo campione; l'evil bass, [§9.292, decisione dell'autore:
+// "si fallo salire piano"] anche qui con la sua salita, SEQ4_RAMP; e tutto
+// il brano con una leggera dissolvenza in entrata, BRANI.loop4.fadeIn),
+// poi il ciclo SEQ4 dal giro SEQ4_FROM (l'ingresso delle
 // percussioni: tutte e sei per 7 giri, poi fuori una a giro fino all'organ
 // da solo, e di nuovo su una a giro come prima).
 export const SEQ4_INTRO = [5, 5];
@@ -167,7 +171,7 @@ const seq4N = (n) => {
 };
 export function seq4Levels(t) {
   const n = t >= 0 ? Math.floor(t / SEQ4_LOOP) : 0, u = t >= 0 ? t - n * SEQ4_LOOP : 0;
-  const now = seq4N(n), before = n > 0 ? seq4N(n - 1) : now; // (al primo giro nessuna salita)
+  const now = seq4N(n), before = n > 0 ? seq4N(n - 1) : 0; // (al primo giro entrano tutte: la salita)
   return Object.fromEntries(SEQ4_ORDER.map((name, k) => {
     const ramp = SEQ4_RAMP[name];
     if (k >= now) return [name, 0];

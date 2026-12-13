@@ -266,6 +266,17 @@ export class SoundBank {
         this.layers.delete(name);
       }
       this.brano = { key: seg.key, name: seg.brano, t0: this.musicT0 + seg.start, full: seg.full, played: seg.played || 0 };
+      // [§9.292] la dissolvenza in entrata del brano (BRANI fadeIn, il brano
+      // 4 del menu): il volume della musica da 0 al suo valore in fadeIn s
+      // dall'inizio del turno (un brano solo in scaletta: il bus e' di tutti)
+      const fi = (plan.brani[seg.brano] || {}).fadeIn;
+      if (fi > 0) {
+        const g = this.musicBus.gain, t0 = Math.max(ctx.currentTime, this.brano.t0);
+        g.cancelScheduledValues(ctx.currentTime);
+        g.setValueAtTime(0, ctx.currentTime);
+        g.setValueAtTime(0, t0);
+        g.linearRampToValueAtTime(this.musicVolume, t0 + fi);
+      }
     }
     const B = this.brano, info = { brano: B.name, elapsed: now - B.t0, full: B.full, played: B.played || 0, offset: plan.seqOffset || 0 }; // (§9.282: offset)
     const lv = typeof levels === "function" ? levels(info) : levels;
@@ -314,7 +325,12 @@ export class SoundBank {
   }
   setMusicVolume(v) {
     this.musicVolume = v * v;
-    if (this.musicBus) this.musicBus.gain.setTargetAtTime(this.musicVolume, this.ctx.currentTime, 0.05);
+    if (this.musicBus) {
+      // ([§9.292] il cursore mosso durante la dissolvenza: la si ferma dove e')
+      const g = this.musicBus.gain, now = this.ctx.currentTime;
+      if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(now); else g.cancelScheduledValues(now);
+      g.setTargetAtTime(this.musicVolume, now, 0.05);
+    }
     this.setMusicEnabled(v > 0);
   }
 
