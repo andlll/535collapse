@@ -17742,31 +17742,42 @@ tipo gli edifici città per cui non ha punti vita".
   non nell'editor) 2 sotto la depth della fetta piu' avanti, e il sistema
   di particelle della lanterna 1 sotto: le fiamme coprono l'interno della
   lanterna del faro, il cappello copre le fiamme in alto e fra le
-  colonnine. Il fuoco: fiamme (flare additivo, dal giallo chiaro al rosso)
-  che salgono dal pavimento della lanterna (`LANTERN`, 57 px a destra e 603
-  sopra l'origine) verso la cupola, e un alone che pulsa; categoria "fire"
-  (si spegne con le altre fiamme nelle opzioni grafiche), smorzato dalla
-  pioggia come bracieri e torce (§9.166), e solo con la lanterna nella
-  view. Di notte la lanterna e' una luce grande (fog.js nightLights, scala
-  6, tremolante). Specchiato (sx -1) la lanterna va dall'altra parte. Fette,
-  cappello e fuoco se ne vanno col faro.
+  colonnine. Il fuoco: fiamme che salgono dal pavimento della lanterna
+  (`LANTERN`, 57 px a destra e 603 sopra l'origine) verso la cupola;
+  categoria "fire" (si spegne con le altre fiamme nelle opzioni grafiche),
+  smorzato dalla pioggia come bracieri e torce (§9.166), e solo con la
+  lanterna nella view. Specchiato (sx -1) la lanterna va dall'altra parte.
+  Fette, cappello e fuoco se ne vanno col faro.
 - *L'editor:* il faro e' nella scheda "Speciali" (editmap.js
   SPECIAL_OBJECTS), disegnato intero (lo sprite ha gia' il cappello).
-- *Le fiamme non additive.* Nella prima prova le fiamme erano additive
-  come quelle dei bracieri: sul grigio chiaro dell'interno della lanterna
-  diventavano una macchia bianca. Ora le fiamme si fondono normalmente
-  (dal giallo all'arancio al rosso) su un emettitore largo quanto la
-  lanterna; additivo resta solo l'alone.
+- *Il fuoco come le fiaccole delle case.* La prima versione (fiamme
+  additive dal giallo chiaro al rosso e un alone; poi, perche' sul grigio
+  chiaro della lanterna erano una macchia bianca, fiamme non additive) e'
+  stata sostituita su richiesta dell'autore: "per il fuoco: puoi prendere
+  come base quello che applichiamo alle fiaccole sulle case di notte"
+  (§9.104). Ora le particelle sono proprio quelle delle fiaccole (TORCIA,
+  la fiamma della torcia del palo: flare additivo rosso, arancio, giallo,
+  vita 5-20 passi, su a 1-2 px per passo), da un emettitore largo quanto il
+  pavimento della lanterna (24 px, la fiaccola 10) e 3 per passo (la
+  fiaccola 2); niente alone. In gioco, di giorno, si vedono fiamme gialle e
+  arancio fra le colonnine, non piu' la macchia bianca (le TORCIA sono
+  piccole e brevi). La luce della notte e' quella delle fiaccole: si
+  accende con la notte che scende (da night 0,3 a 0,8, torchLit) e di
+  giorno non c'e', grande quanto quella di un edificio in fiamme (scala 5,
+  le fiaccole 0,7). Le fiamme restano accese anche di giorno (le fiaccole
+  solo di notte): se il faro deve accendersi solo di notte e' una riga
+  (lighthouseFireStep).
 - Prove: test di unita' (`game/test/faro.test.mjs`: oggetti, stessa tela e
   origine di faro e cappello, la lanterna dentro il cappello; nel mondo 10
   fette, il cappello davanti a tutte, il fuoco fra le fette e il cappello,
   niente punti vita, la base ostacolo e la torre no, le frecce fermate, le
-  fiamme nella view e spente fuori, la luce della notte, specchiato,
+  fiamme nella view e spente fuori, le stesse particelle delle fiaccole, la
+  luce della notte come le fiaccole (niente di giorno, a meta' a night
+  0,55), specchiato,
   distrutto senza resti). Nel gioco (livello 2, il faro creato vicino alla
-  vista, foto): il cappello combacia, le fiamme arancio si vedono fra le
+  vista, foto): il cappello combacia, le fiamme si vedono fra le
   colonnine e la cupola le copre, nessun errore. La luce di notte non
   l'ho vista a occhio (la notte si disegna solo con la nebbia, che per la
   foto era spenta): la dice il test.
 - *Da fare / da decidere:* il faro non ha un'icona sulla minimappa (come
-  il resto degli edifici della citta'); il fuoco e' una prima versione,
-  da regolare a occhio dall'autore.
+  il resto degli edifici della citta').

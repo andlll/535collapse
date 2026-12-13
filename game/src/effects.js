@@ -576,36 +576,30 @@ export function fireStarterStep(i, w) {
 
 // [§9.293, richiesta dell'autore] Il fuoco del faro: "un sistema particellare
 // fuoco/luce che sta sopra il faro ma sotto al cappello a livello di depth,
-// simulando come funziona il faro vero". Fiamme che salgono dal pavimento
-// della lanterna verso la cupola (il cappello, davanti, le copre in alto e
-// fra le colonnine) e un alone che pulsa. Sempre acceso, ma disegnato solo
-// quando la lanterna e' nella view (come i bracieri: solo estetica).
-// (le fiamme non additive: sul grigio chiaro dell'interno della lanterna
-// le additive diventavano una macchia bianca; l'alone si')
-const FARO_FIAMMA = partType({
-  shape: "flare", size: [0.25, 0.5, -0.005, 0],
-  colour: { list: [makeColourRgb(255, 215, 90), makeColourRgb(255, 120, 20), makeColourRgb(190, 45, 0)] },
-  alpha: [0.95, 0.8, 0], speed: [0.35, 0.8, 0, 0], direction: [75, 105, 0, 12], life: [20, 45],
-});
-const FARO_ALONE = partType({
-  shape: "flare", size: [1.0, 1.4, 0, 0], colour: makeColourRgb(255, 170, 60),
-  alpha: [0, 0.3, 0], life: [30, 50], additive: true,
-});
+// simulando come funziona il faro vero". [Richiesta dell'autore: "per il
+// fuoco: puoi prendere come base quello che applichiamo alle fiaccole sulle
+// case di notte"] La fiamma delle fiaccole delle case (TORCIA, quella della
+// torcia del palo: flare additivo rosso, arancio, giallo, vita breve), su un
+// emettitore largo quanto il pavimento della lanterna (la fiaccola: 10 px)
+// e con qualche particella in piu' per passo (la fiaccola: 2). Le fiamme
+// salgono verso la cupola: il cappello, davanti, le copre in alto e fra le
+// colonnine. Sempre accese, disegnate solo con la lanterna nella view (come
+// le fiaccole); la luce della notte (fog.js nightLights) cresce con la notte
+// come quella delle fiaccole.
+const FARO_FIAMMA = TORCIA;
+export const FARO_HALF = 12, FARO_N = 3;
 // (x, y): il centro del pavimento della lanterna; depth: fra le fette del
 // faro e il cappello
 export function lighthouseFireCreate(i, w, x, y, depth) {
   i.fire_ps = P(w).systemCreate(depth, "fire");
   i.fire_emitter = P(w).emitterCreate(i.fire_ps);
-  P(w).region(i.fire_emitter, x - 20, x + 20, y - 4, y + 3, "ellipse", "gaussian");
-  i.fire_glow = P(w).emitterCreate(i.fire_ps);
-  P(w).region(i.fire_glow, x - 4, x + 4, y - 18, y - 12, "rectangle", "linear");
+  P(w).region(i.fire_emitter, x - FARO_HALF, x + FARO_HALF, y - 2, y + 3, "rectangle", "gaussian"); // (la fiaccola: y .. y + 5)
   i.fire_part = FARO_FIAMMA;
 }
 export function lighthouseFireStep(i, w, x, y) {
   const cam = w.cam, m = 150;
   const inView = !!cam && x > cam.x - m && x < cam.x + cam.w + m && y > cam.y - m && y < cam.y + cam.h + m;
-  P(w).stream(i.fire_emitter, FARO_FIAMMA, inView ? damped(w, 2) : 0);
-  P(w).stream(i.fire_glow, FARO_ALONE, inView ? -3 : 0);
+  P(w).stream(i.fire_emitter, FARO_FIAMMA, inView ? damped(w, FARO_N) : 0);
 }
 
 // ---------------------------------------------- erba e spighe decorative

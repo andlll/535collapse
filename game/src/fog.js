@@ -352,8 +352,9 @@ export function nightLights(w) {
       out.push([i.x, i.y, (0.7 + 0.04 * dsin(f * 0.17 + i.id)) * lit]);
     }
   }
-  // [§9.293] la lanterna del faro
-  for (const i of w.all("faro")) if (i.alive && i.lantern) out.push([i.lantern[0], i.lantern[1], 6 + 2 * flicker(i)]);
+  // [§9.293] la lanterna del faro: come le fiaccole, si accende con la notte
+  // che scende (lit), ma grande quanto quella di un edificio in fiamme
+  if (lit > 0) for (const i of w.all("faro")) if (i.alive && i.lantern) out.push([i.lantern[0], i.lantern[1], (5 + 0.25 * dsin(f * 0.17 + i.id)) * lit]);
   for (const i of w.all("flameqq_small")) if (i.alive) out.push([i.x, i.y, 2]);
   for (const i of w.all("flameqq_nosmoke")) if (i.alive) out.push([i.x, i.y, 3]);
   for (const i of w.all("fire_bullet")) if (i.alive) out.push([i.x, i.y, 1]);
