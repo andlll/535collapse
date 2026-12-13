@@ -17948,3 +17948,47 @@ facciamo la vittoria".
   scritta, a 2,2 s rosso scuro, da 3,5 s sagoma (23,7,7) sull'alone; nessun
   errore. Le foto mandate all'autore.
 - *Poi:* la vittoria, col suo glifo.
+
+### 9.298 L'animazione della vittoria: il glifo e la luce
+
+Richiesta dell'autore (13 dicembre 2026, stessa PR di §9.292, 0.2623), con
+la GIF del glifo della vittoria (la spada nella corona d'alloro, 36
+fotogrammi da 80 ms, l'alloro che si muove appena): "questo invece è quello
+per la vittoria. tieni tonalità sul giallo/bianco per gli effetti
+particellari, tipo irradiamento luminoso".
+
+- *Il glifo e le forme* (tools/25_glifo.py, §9.297): `glifo_vittoria`
+  (f00..f35, 512 px, bianchi) e `glifo_vittoria_alone`; `--forme` fa anche
+  `fx_raggio` (32 x 256: un raggio di luce, pieno alla base e che svanisce
+  in punta; l'origine alla base) e `fx_anello` (128 px: un anello sottile,
+  l'onda di luce). In nuovi.json, gruppo ambiente.
+- *Il suono* (l'inviluppo di §9.297): tre squilli (colpi dei medi a 0,2,
+  0,4 e 0,57 s), l'accordo pieno dal colpo degli acuti di 0,77 s, tre colpi
+  dei bassi (1,2, 1,47, 1,83 s), poi cala fino a ~5,5 s.
+- *L'effetto* (endfx.js `VICTORY_FX`, `light`, `drawLight`; l'overlay della
+  vittoria in endgame.js):
+  - sui tre squilli, prima del glifo, tre bagliori a stella bianco-oro dove
+    comparira', ognuno un po' piu' grande;
+  - sull'accordo (0,77 s) il glifo, col lampo, un'onda di luce ad anello e
+    una raffica di scintille che si allargano; nasce bianco caldo e diventa
+    oro (2,2 s), con un'ombra leggera che lo stacca dal velo bianco;
+  - dietro, 20 raggi d'oro con un filo di luce bianca che girano piano,
+    tanto accesi quanto il suono (a suono finito restano al 40%); l'alone
+    dorato pulsa coi bassi; granelli di luce salgono piano da tutto lo
+    schermo e attorno al glifo;
+  - su ogni colpo dei bassi un'onda di luce piu' piccola, un guizzo dei
+    raggi e un riflesso sul glifo.
+- *La schermata*: i testi compaiono col glifo (prima a VICTORY.textAt) e
+  stanno sotto di lui, tutto centrato in altezza: glifo, "VITTORIA", la
+  riga del livello, "clicca per continuare" (il posto c'e' anche prima),
+  il codice del livello successivo. Prima i testi erano a posti fissi
+  attorno al centro (-200 ... +300 px). Colori e font come prima.
+- *Prove.* La prima versione nel browser aveva il lampo troppo forte (il
+  glifo spariva nel bianco per quasi mezzo secondo): lampo, riflesso e alone
+  del primo istante abbassati, il glifo parte da un oro chiaro. Test di
+  unita' (`endfx.test.mjs`: la vittoria prende la sua configurazione e
+  compare sul colpo di 0,77 s, dal bianco all'oro; i tre bagliori; le onde
+  col glifo e sui tre bassi, nel fotogramma del colpo; i granelli; le voci
+  di nuovi.json); tutti i test passano. Nel browser (livello 1, la
+  vittoria chiamata a mano, un fotogramma ogni due passi messo in un video
+  col suono): nessun errore; il video mandato all'autore.

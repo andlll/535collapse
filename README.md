@@ -67,7 +67,7 @@ delle varianti in `audio.json`, fonti e licenze in `CREDITI.md`, §9.137) li fa
 `python3 tools/18_audio.py` (serve ffmpeg) -> `game/assets/audio/`. Alla vittoria (e alla sconfitta) la musica sfuma nel secondo della sfocatura e poi suona `vittoria` (o `sconfitta`) una volta, col volume della musica (§9.294, §9.295). Per la vittoria e la sconfitta `tools/18` scrive anche
 l'inviluppo del suono (`"inviluppo": true`: il volume per banda e i colpi);
 `game/src/endfx.js` lo usa per mettere a tempo gli effetti della fine (il
-glifo, il fuoco, l'alone, le faville; §9.297).
+glifo, il fuoco, l'alone, le faville; §9.297; per la vittoria la luce, §9.298).
 
 Poi `http://127.0.0.1:8000/` (menu) o `?room=match`, `?room=lvl01`,
 `?room=lvl02`, `?room=lvl03`, `?room=lvl04` (il fiume e il ponte, §9.40), `?room=lvl06` (la mappa del livello 6, §9.100), `?room=lvl07` (l'arciere nella nebbia, §9.178), `?room=lvl08` (le razzie nella tempesta, §9.259-§9.262), `?room=lvl09` (i due valichi, §9.274), `?room=sk_padus` (la schermaglia su Padus, coi parametri scelti nel menu, §9.118) per entrare direttamente in una room; `?room=editor` apre l'editor di mappe (§9.180-§9.184: mappe da schermaglia; modelli, "Inserisci", "Sposta", annulla e ripeti, salva e apri nel browser o su file `.dvmap`, impostazioni con la copertina, simmetria degli strumenti, pennello ovale per boschi e texture, polilinea per fiumi e strade, montagne del generatore in due passi, cresta e base (§9.213-§9.214), file collegati, "Prova mappa" nella room `custom`). Sono giocabili il menu

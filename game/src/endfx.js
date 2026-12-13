@@ -59,8 +59,8 @@ export const VICTORY_FX = {
   size: 300,
   appearFrom: 0.6,        // il glifo compare sul colpo di 0,77 s (l'accordo)
   appearIn: 0.45,
-  coolUntil: 2.4,         // s: fin qui passa dal bianco caldo all'oro
-  hot: rgb(0xfff4cf), cold: rgb(0xd29a1e),
+  coolUntil: 2.2,         // s: fin qui passa dal bianco caldo all'oro
+  hot: rgb(0xffe7a6), cold: rgb(0xd29a1e),
   haloColour: rgb(0xffcf4a),
   rest: 0.4,              // quanto restano accesi i raggi a suono finito
   rays: 20,               // raggi attorno al glifo
@@ -299,7 +299,7 @@ export class EndFx {
     }
     const flash = since >= 0 ? Math.max(0, 1 - since / 0.6) : 0;
     // la luce calda dietro il glifo
-    const glow = g.k * (0.45 + 0.35 * lv) + 0.5 * flash;
+    const glow = g.k * (0.45 + 0.35 * lv) + 0.3 * flash;
     d.setBlend("normal");
     d.spriteExt("fx_morbida", 0, L.gx, L.gy, L.size / 22, L.size / 22, 0, rgb(0xffd257), Math.min(1, glow * 0.55));
     // i raggi
@@ -334,7 +334,7 @@ export class EndFx {
     // l'alone: pulsa coi bassi
     if (g.k > 0) {
       const bass = envAt(this.env, "basso", t);
-      const a = g.k * (0.35 + 0.35 * bass * lv + 0.5 * kick + 0.7 * flash);
+      const a = g.k * (0.35 + 0.35 * bass * lv + 0.5 * kick + 0.4 * flash);
       const sc = (L.size / 512) * 2;
       d.spriteExt(f.halo, 0, L.gx, L.gy, sc * 1.06, sc * 1.06, 0, f.haloColour, Math.min(1, a));
       d.spriteExt(f.halo, 0, L.gx, L.gy, sc * 1.4, sc * 1.4, 0, rgb(0xb8820e), Math.min(1, a * 0.5));
@@ -356,7 +356,7 @@ export class EndFx {
       }
     }
     // il lampo quando compare
-    if (flash > 0) d.spriteExt("fx_morbida", 0, L.gx, L.gy, L.size / 18, L.size / 18, 0, rgb(0xfff4d8), flash * 0.8);
+    if (flash > 0) d.spriteExt("fx_morbida", 0, L.gx, L.gy, L.size / 24, L.size / 24, 0, rgb(0xfff4d8), flash * flash * 0.6);
     d.setBlend("normal");
     // il glifo: un'ombra leggera, poi il glifo dal bianco caldo all'oro, e
     // il suo riflesso (quando compare e sui bassi)
@@ -365,7 +365,7 @@ export class EndFx {
       const sc = (L.size / 512) * g.scale;
       d.spriteExt(f.glyph, n, L.gx, L.gy + 3 * L.k, sc * 1.01, sc * 1.01, 0, rgb(0x4a3005), g.k * 0.45);
       d.spriteExt(f.glyph, n, L.gx, L.gy, sc, sc, 0, g.colour, g.k);
-      const shine = Math.max(0, 1 - since / 1.0) * 0.8 + kick * 0.45;
+      const shine = Math.max(0, 1 - since / 0.8) * 0.5 + kick * 0.35;
       if (shine > 0) { d.setBlend("add"); d.spriteExt(f.glyph, n, L.gx, L.gy, sc, sc, 0, rgb(0xfff0c0), Math.min(1, shine) * g.k); d.setBlend("normal"); }
     }
   }
