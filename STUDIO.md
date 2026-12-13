@@ -17992,3 +17992,41 @@ particellari, tipo irradiamento luminoso".
   di nuovi.json); tutti i test passano. Nel browser (livello 1, la
   vittoria chiamata a mano, un fotogramma ogni due passi messo in un video
   col suono): nessun errore; il video mandato all'autore.
+
+### 9.299 I pulsanti della vittoria
+
+Richiesta dell'autore (13 dicembre 2026, stessa PR di §9.292, 0.2623):
+"mettiamo anche nella schermata di vittoria dei tasti al posto di click
+anywhere, se ad esempio siamo nella campagna mettiamo gioca il livello
+successivo o torna al menu, in schermaglie online e non solo torna al
+menu".
+
+- Niente piu' "clicca ovunque per continuare" (e niente attesa di 150
+  passi): sotto i testi della vittoria, pulsanti di vetro come quelli della
+  sconfitta (§9.172; lo stesso disegno e lo stesso clic, endgame.js
+  `drawButtons`, `clickButtons`), che compaiono coi testi e si usano
+  subito (endgame.js `victoryButtons`):
+  - campagna, livelli 1-8: "Livello successivo" (apre il livello dopo,
+    nella campagna) e "Torna al menu"; tutti e due sbloccano il livello
+    successivo, come faceva il clic;
+  - livello 9 (l'ultimo): solo "Torna al menu" (sblocca la fine, 10);
+  - schermaglie, in rete e no: solo "Torna al menu" (in rete con il saluto
+    all'altro giocatore, come prima);
+  - tutorial (match), dove la vittoria e' parziale: "Continua a giocare"
+    (quello che faceva il clic: la schermata si chiude e la musica riparte,
+    §9.294) e "Torna al menu".
+  Nella prova di una mappa dall'editor il pulsante del menu dice "Torna
+  all'editor" (dove porta davvero, §9.188), anche nella sconfitta
+  (`hooks.editorTest`, app.js). Testi nuovi in texts.js ("Next level",
+  "Continue playing") in tutte le lingue.
+- Ordine: glifo, "VITTORIA", la riga del livello, il codice, i pulsanti,
+  tutto centrato in altezza; il glifo della vittoria al piu' 0,3
+  dell'altezza (era 0,34: con i pulsanti sotto, nel livello 5 a 720 px
+  toccava il bordo).
+- *Verifica.* Test di unita' (`endfx.test.mjs`: i pulsanti di livello 1,
+  5, 9, schermaglia, prova dall'editor e tutorial, e quello che fanno:
+  livello aperto, sblocco, campagna, la schermata chiusa nel tutorial);
+  tutti i test passano. Nel browser (1280 x 720 e 600): livelli 1 e 5 e
+  tutorial impaginati; un clic vero su "Livello successivo" nel livello 1
+  apre `?room=lvl02&campaign=1`, su "Continua a giocare" nel tutorial la
+  schermata si chiude e la musica riparte; nessun errore.

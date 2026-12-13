@@ -118,3 +118,41 @@ test("§9.298 la vittoria a tempo col suono", () => {
     audio.envelope = saved;
   }
 });
+
+// [§9.299] I pulsanti della vittoria: nella campagna "Livello successivo"
+// (non dopo l'ultimo) e "Torna al menu", che sbloccano il livello
+// successivo; nelle schermaglie solo il menu; nel tutorial si continua
+test("§9.299 i pulsanti della vittoria", async () => {
+  const { victoryButtons } = await import("../src/endgame.js");
+  const fake = (room, hooks = {}) => {
+    const w = { room, g: { unlock: 1, campagna: 0 }, hooks, went: null, destroyed: null };
+    w.gotoRoom = (r) => { w.went = r; };
+    w.destroy = (i) => { w.destroyed = i; };
+    return w;
+  };
+  let w = fake("lvl01");
+  let B = victoryButtons(w);
+  assert.deepEqual(B.map((b) => b[0]), ["Next level", "Back to menu"]);
+  B[0][1]();
+  assert.equal(w.went, "lvl02");
+  assert.equal(w.g.unlock, 2);
+  assert.equal(w.g.campagna, 1);
+  w = fake("lvl05");
+  victoryButtons(w)[1][1]();
+  assert.equal(w.went, "menu");
+  assert.equal(w.g.unlock, 6);
+  w = fake("lvl09"); // l'ultimo: solo il menu, e sblocca la fine
+  B = victoryButtons(w);
+  assert.deepEqual(B.map((b) => b[0]), ["Back to menu"]);
+  B[0][1]();
+  assert.equal(w.g.unlock, 10);
+  assert.deepEqual(victoryButtons(fake("custom")).map((b) => b[0]), ["Back to menu"]);
+  assert.deepEqual(victoryButtons(fake("custom", { editorTest: true })).map((b) => b[0]), ["Back to the editor"]);
+  w = fake("match");
+  B = victoryButtons(w);
+  assert.deepEqual(B.map((b) => b[0]), ["Continue playing", "Back to menu"]);
+  const inst = {};
+  B[0][1](inst);
+  assert.equal(w.destroyed, inst);
+  assert.equal(w.went, null);
+});

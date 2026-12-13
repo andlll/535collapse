@@ -57,6 +57,7 @@ export const VICTORY_FX = {
   glyph: "glifo_vittoria", halo: "glifo_vittoria_alone",
   frameMs: 80,            // un fotogramma del glifo (la GIF: 80 ms)
   size: 300,
+  frac: 0.3,              // al piu' 0,3 dell'altezza (§9.299: sotto ci sono anche i pulsanti)
   appearFrom: 0.6,        // il glifo compare sul colpo di 0,77 s (l'accordo)
   appearIn: 0.45,
   coolUntil: 2.2,         // s: fin qui passa dal bianco caldo all'oro
@@ -226,7 +227,7 @@ export class EndFx {
   // la sua parte alta a `top`
   static layout(vw, vh, top, fx = DEFEAT_FX) {
     if (typeof fx === "string") fx = FX[fx] || DEFEAT_FX;
-    const size = Math.min(fx.size, vh * 0.34), k = size / 300;
+    const size = Math.min(fx.size, vh * (fx.frac || 0.34)), k = size / 300;
     return { vw, vh, k, size, gx: vw / 2, gy: top + size / 2, gw: size * 0.84, gh: size * 0.84, gBase: top + size * 0.9 };
   }
 

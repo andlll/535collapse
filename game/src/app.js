@@ -785,6 +785,7 @@ async function main() {
   world.hooks.loadSlot = (name) => { location.search = "?room=" + name + "&load=slot"; };
   world.hooks.loadFile = () => pause.actions.loadFile();
   world.hooks.toast = toast; // §9.190 (la schermata della schermaglia)
+  world.hooks.editorTest = !!test; // §9.299: "Torna all'editor" sui pulsanti della fine
   // [§9.172] i pulsanti della sconfitta (endgame.js): ricomincia e carica,
   // non nella partita in rete
   if (!net) {
