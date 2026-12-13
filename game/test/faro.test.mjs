@@ -72,23 +72,26 @@ test("§9.293 nel mondo: fette, cappello davanti, fuoco in mezzo; ostacolo e fre
   w.cam = { x: lx - 500, y: ly - 300, w: 1000, h: 600 };
   for (let k = 0; k < 30; k++) { w.fire(i, "step"); w.particles.step(); }
   assert.ok(i.fire_ps.parts.length > 10, "fiamme nella lanterna: " + i.fire_ps.parts.length);
-  for (const q of i.fire_ps.parts) assert.ok(Math.abs(q.x - lx) < 55 && q.y < ly + 10 && q.y > ly - 60, "vicino alla lanterna");
-  // la fiamma e' quella delle fiaccole delle case (la torcia del palo)
+  for (const q of i.fire_ps.parts) assert.ok(Math.abs(q.x - lx) < 70 && q.y < ly + 10 && q.y > ly - 80, "vicino alla lanterna");
+  // la fiamma e' quella delle fiaccole delle case (la torcia del palo), piu'
+  // grande: stessi colori, alpha, direzione, additiva
   const torch = { x: 0, y: 0 };
   fireStarterCreate(torch, w, true);
-  assert.equal(i.fire_part, torch.fire_part);
+  const T = torch.fire_part, F = i.fire_part;
+  for (const k of ["shape", "colour", "alpha", "direction", "additive"]) assert.deepEqual(F[k], T[k], k);
+  assert.ok(F.size[0] > T.size[0] && F.size[1] > T.size[1]);
   w.particles.systemDestroy(torch.fire_ps);
   w.cam = { x: 0, y: 0, w: 800, h: 600 };
   for (let k = 0; k < 80; k++) { w.fire(i, "step"); w.particles.step(); }
   assert.equal(i.fire_ps.parts.length, 0, "fuori dalla view si spegne");
   // la luce della notte alla lanterna
   // la luce: come le fiaccole, con la notte che scende (di giorno niente)
-  assert.ok(nightLights(w).some(([x, y, s]) => x === lx && y === ly && s > 4));
+  assert.ok(nightLights(w).some(([x, y, s]) => x === lx && y === ly && s > 8)); // ampia: oltre la base
   w.g.night = 0;
   assert.ok(!nightLights(w).some(([x, y]) => x === lx && y === ly));
   w.g.night = 0.55; // a meta' della salita delle fiaccole (0,3 - 0,8)
   const half = nightLights(w).find(([x, y]) => x === lx && y === ly);
-  assert.ok(half && half[2] > 2 && half[2] < 3, "a meta': " + (half && half[2]));
+  assert.ok(half && half[2] > 4 && half[2] < 5, "a meta': " + (half && half[2]));
   w.g.night = 1;
   // specchiato: la lanterna dall'altra parte
   const m = w.create("faro", 3000, 3000, { sx: -1 });

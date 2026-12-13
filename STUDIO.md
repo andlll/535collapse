@@ -17779,5 +17779,16 @@ tipo gli edifici città per cui non ha punti vita".
   colonnine e la cupola le copre, nessun errore. La luce di notte non
   l'ho vista a occhio (la notte si disegna solo con la nebbia, che per la
   foto era spenta): la dice il test.
+- *Piu' grande, luce ampia.* Richiesta dell'autore: "facciamolo anche un
+  po' piu' grande? prova a mandarmi anche uno screen di notte, dovrebbe
+  fare una luce bella ampia". Le fiamme: le particelle della fiaccola con
+  la misura 1,5 volte (0,3-0,75), un po' piu' veloci (1,2-2,2 px per
+  passo) e lunghe (8-24 passi), 4 per passo da 28 px di pavimento (colori,
+  alpha, direzione e fusione restano quelli della fiaccola). La luce: 9
+  volte lo sprite della luce (191 px; era 5, come un edificio in fiamme):
+  arriva alla base del faro, 603 px sotto la lanterna (fog.js
+  `FARO_LIGHT`). Foto di notte nel livello 2 (nebbia accesa e tutta
+  scoperta, notte forzata a ogni passo): la luce calda copre torre, base e
+  i dintorni.
 - *Da fare / da decidere:* il faro non ha un'icona sulla minimappa (come
   il resto degli edifici della citta').

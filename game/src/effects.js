@@ -586,8 +586,11 @@ export function fireStarterStep(i, w) {
 // colonnine. Sempre accese, disegnate solo con la lanterna nella view (come
 // le fiaccole); la luce della notte (fog.js nightLights) cresce con la notte
 // come quella delle fiaccole.
-const FARO_FIAMMA = TORCIA;
-export const FARO_HALF = 12, FARO_N = 3;
+// ([richiesta dell'autore: "facciamolo anche un po' piu' grande"] le
+// particelle della fiaccola 1,5 volte piu' grandi, un po' piu' alte e piu'
+// fitte)
+const FARO_FIAMMA = partType({ ...TORCIA, size: [0.3, 0.75, 0, 0], speed: [1.2, 2.2, 0, 0], life: [8, 24] });
+export const FARO_HALF = 14, FARO_N = 4;
 // (x, y): il centro del pavimento della lanterna; depth: fra le fette del
 // faro e il cappello
 export function lighthouseFireCreate(i, w, x, y, depth) {
