@@ -149,13 +149,25 @@ export const SEQ4_LEAD = 0.2;
 // salgono in tanti s (smoothstep), senza anticipo. L'evil bass in due
 // battute (il suo file e' al pieno dal primo campione).
 export const SEQ4_RAMP = { musica4_evil: SEQ4_LOOP / 4 };
-// le parti che suonano nel giro n (anche prima dell'inizio: il giro prima
-// del primo e' l'ultimo del ciclo)
-const seq4N = (n) => SEQ4[((n % SEQ4.length) + SEQ4.length) % SEQ4.length];
-const seq4Count = (t) => (t >= 0 ? seq4N(Math.floor(t / SEQ4_LOOP)) : SEQ4[0]);
+// [§9.292, richiesta dell'autore: "la traccia audio del menu deve partire
+// con tutti gli strumenti attivi tranne i drums che partono due loop dopo"]
+// L'inizio del brano: SEQ4_INTRO, un giro per voce (le prime cinque parti per
+// due giri, al pieno dal primo campione, l'evil bass compreso: entra con le
+// altre, non sopra), poi il ciclo SEQ4 dal giro SEQ4_FROM (l'ingresso delle
+// percussioni: tutte e sei per 7 giri, poi fuori una a giro fino all'organ
+// da solo, e di nuovo su una a giro come prima).
+export const SEQ4_INTRO = [5, 5];
+export const SEQ4_FROM = 5;
+// le parti che suonano nel giro n dall'inizio del brano (prima dell'inizio:
+// come il primo)
+const seq4N = (n) => {
+  if (n < SEQ4_INTRO.length) return SEQ4_INTRO[Math.max(0, n)];
+  const k = n - SEQ4_INTRO.length + SEQ4_FROM;
+  return SEQ4[k % SEQ4.length];
+};
 export function seq4Levels(t) {
   const n = t >= 0 ? Math.floor(t / SEQ4_LOOP) : 0, u = t >= 0 ? t - n * SEQ4_LOOP : 0;
-  const now = seq4Count(t), before = n > 0 ? seq4N(n - 1) : 0;
+  const now = seq4N(n), before = n > 0 ? seq4N(n - 1) : now; // (al primo giro nessuna salita)
   return Object.fromEntries(SEQ4_ORDER.map((name, k) => {
     const ramp = SEQ4_RAMP[name];
     if (k >= now) return [name, 0];
@@ -202,7 +214,8 @@ export function musicPlan(room, only = null) {
   if (room === "lvl05") return { segs: ["loop2", "loop3", "loop1"].map((b) => [b, turn(b)]), full: true, brani: BRANI, tau: PART_TAU };
   if (room === "lvl06") return alt("loop3", "loop1");
   // ([§9.282] il menu entrava nel brano 3 a 7'39"; [§9.287, richiesta
-  // dell'autore] ora il brano 4, dall'inizio: l'organ da solo)
+  // dell'autore] ora il brano 4, dall'inizio; [§9.292] tutte le parti tranne
+  // le percussioni, che entrano due giri dopo)
   if (room === "menu") return one("loop4");
   // ([§9.277] le schermaglie: i tre brani a turno)
   if (typeof room === "string" && room.startsWith("sk_")) return { segs: ["loop1", "loop2", "loop3"].map((b) => [b, turn(b)]), full: false, brani: BRANI, tau: PART_TAU };

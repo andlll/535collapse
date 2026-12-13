@@ -174,61 +174,71 @@ test("§9.278-§9.279 la sequenza delle combinazioni del brano 3", async () => {
   assert.deepEqual(musicPlan("lvl08").segs, [["loop1", 294], ["loop2", 320], ["loop3", 306]]); // §9.281
 });
 
-// [§9.287] il brano 4: l'organ da solo, poi una parte in piu' a ogni giro
-// nell'ordine dell'autore, tutte per 7 giri, poi fuori una a giro
-// all'inverso fino all'organ da solo; gli ingressi un po' prima del giro
-test("§9.287 la sequenza del brano 4", async () => {
-  const { SEQ4, SEQ4_ORDER, SEQ4_LOOP, SEQ4_LEAD, seq4Levels, musicLevels, musicPlan, BRANI } = await import("../src/music.js");
+// [§9.287] il brano 4: una parte in piu' a ogni giro nell'ordine
+// dell'autore, tutte per 7 giri, poi fuori una a giro all'inverso fino
+// all'organ da solo; [§9.292] l'inizio: le prime cinque parti per due giri,
+// poi le percussioni (il ciclo dal loro ingresso)
+test("§9.287 §9.292 la sequenza del brano 4", async () => {
+  const { SEQ4, SEQ4_INTRO, SEQ4_FROM, SEQ4_ORDER, SEQ4_LOOP, SEQ4_LEAD, seq4Levels, seq4Next, musicLevels, musicPlan, BRANI } = await import("../src/music.js");
   assert.deepEqual(SEQ4_ORDER, ["musica4_organ", "musica4_string1", "musica4_evil", "musica4_sub", "musica4_string2", "musica4_drums"]);
   assert.deepEqual(BRANI.loop4.parts, SEQ4_ORDER);
+  assert.deepEqual(SEQ4, [1, 2, 3, 4, 5, 6, 6, 6, 6, 6, 6, 6, 5, 4, 3, 2]);
+  assert.deepEqual(SEQ4_INTRO, [5, 5]);
+  assert.equal(SEQ4[SEQ4_FROM], 6);
   const on = (t) => SEQ4_ORDER.filter((n) => seq4Levels(t)[n] === 1).map((n) => SEQ4_ORDER.indexOf(n));
   const mid = (n) => (n + 0.5) * SEQ4_LOOP;
-  const counts = SEQ4.map((_, n) => on(mid(n)).length);
-  assert.deepEqual(counts, [1, 2, 3, 4, 5, 6, 6, 6, 6, 6, 6, 6, 5, 4, 3, 2]);
+  // giro per giro dall'inizio: 5, 5, poi 6 per 7 giri, giu' fino all'organ
+  // da solo, e di nuovo su
+  const want = [5, 5, 6, 6, 6, 6, 6, 6, 6, 5, 4, 3, 2, 1, 2, 3, 4, 5, 6, 6];
+  assert.deepEqual(want.map((_, n) => on(mid(n)).length), want);
   // sempre le prime k parti: entrano nell'ordine, escono all'inverso
-  SEQ4.forEach((k, n) => assert.deepEqual(on(mid(n)), [...Array(k).keys()]));
+  want.forEach((k, n) => assert.deepEqual(on(mid(n)), [...Array(k).keys()]));
   // tutte e sei per circa due minuti
   assert.ok(Math.abs(7 * SEQ4_LOOP - 115) < 1);
-  // il ciclo ricomincia dall'organ da solo (un giro solo: 16 s, non 32)
-  assert.deepEqual(on(mid(SEQ4.length)), [0]);
-  assert.deepEqual(on(mid(SEQ4.length - 1)), [0, 1]);
+  // [§9.292] dal primo campione tutte al pieno tranne le percussioni
+  // (l'evil bass compreso: al primo giro nessuna salita); prima dell'inizio
+  // come al primo giro
+  assert.deepEqual(SEQ4_ORDER.map((n) => seq4Levels(0)[n]), [1, 1, 1, 1, 1, 0]);
+  assert.deepEqual(SEQ4_ORDER.map((n) => seq4Levels(-1)[n]), [1, 1, 1, 1, 1, 0]);
+  const L = musicLevels({ al: { get: () => -1 }, dayLen: 4000 }, { night: 0, pop: 0 }, { brano: "loop4", elapsed: 0 }, null);
+  assert.deepEqual(SEQ4_ORDER.map((n) => L[n]), [1, 1, 1, 1, 1, 0]);
+  assert.deepEqual(seq4Next(0.5), {});
+  assert.deepEqual(seq4Next(SEQ4_LOOP - 0.1), {}); // il secondo giro come il primo
   // [§9.289] ingressi e uscite sul primo campione del giro: fino al giro
   // la parte nuova e' spenta (niente coda del giro prima); a meno di
   // SEQ4_LEAD s dal giro, seq4Next da' il cambio e fra quanto
-  assert.deepEqual(on(SEQ4_LOOP - 0.001), [0]);
-  assert.deepEqual(on(SEQ4_LOOP + 0.001), [0, 1]);
-  assert.deepEqual(on(12 * SEQ4_LOOP - 0.01), [0, 1, 2, 3, 4, 5]);
-  assert.deepEqual(on(12 * SEQ4_LOOP + 0.01), [0, 1, 2, 3, 4]);
-  const { seq4Next } = await import("../src/music.js");
-  assert.deepEqual(seq4Next(SEQ4_LOOP - SEQ4_LEAD * 2), {});
-  const nx = seq4Next(SEQ4_LOOP - 0.05);
-  assert.deepEqual(Object.keys(nx), ["musica4_string1"]);
-  assert.equal(nx.musica4_string1[0], 1);
-  assert.ok(Math.abs(nx.musica4_string1[1] - 0.05) < 1e-9);
-  assert.deepEqual(Object.keys(seq4Next(4 * SEQ4_LOOP - 0.1)), ["musica4_string2"]); // string2 al giro 4
-  assert.deepEqual(seq4Next(2 * SEQ4_LOOP - 0.1), {}); // l'evil bass sale da solo dal battito
-  const out = seq4Next(12 * SEQ4_LOOP - 0.1); // la prima uscita: le percussioni
+  assert.deepEqual(on(2 * SEQ4_LOOP - 0.001), [0, 1, 2, 3, 4]);
+  assert.deepEqual(on(2 * SEQ4_LOOP + 0.001), [0, 1, 2, 3, 4, 5]);
+  assert.deepEqual(seq4Next(2 * SEQ4_LOOP - SEQ4_LEAD * 2), {});
+  const nx = seq4Next(2 * SEQ4_LOOP - 0.05); // le percussioni, due giri dopo
+  assert.deepEqual(Object.keys(nx), ["musica4_drums"]);
+  assert.equal(nx.musica4_drums[0], 1);
+  assert.ok(Math.abs(nx.musica4_drums[1] - 0.05) < 1e-9);
+  assert.deepEqual(on(9 * SEQ4_LOOP - 0.01), [0, 1, 2, 3, 4, 5]);
+  assert.deepEqual(on(9 * SEQ4_LOOP + 0.01), [0, 1, 2, 3, 4]);
+  const out = seq4Next(9 * SEQ4_LOOP - 0.1); // la prima uscita: le percussioni
   assert.deepEqual(Object.keys(out), ["musica4_drums"]);
   assert.equal(out.musica4_drums[0], 0);
-  assert.deepEqual(Object.keys(seq4Next(15 * SEQ4_LOOP - 0.1)), ["musica4_evil"]); // l'uscita dell'evil bass, programmata
-  assert.deepEqual(Object.keys(seq4Next(16 * SEQ4_LOOP - 0.1)), ["musica4_string1"]); // e al ciclo dopo l'organ resta da solo
-  // all'inizio del menu l'organ da solo; dal manager
-  const L = musicLevels({ al: { get: () => -1 }, dayLen: 4000 }, { night: 0, pop: 0 }, { brano: "loop4", elapsed: 0 }, null);
-  assert.deepEqual(SEQ4_ORDER.map((n) => L[n]), [1, 0, 0, 0, 0, 0]);
+  assert.deepEqual(Object.keys(seq4Next(12 * SEQ4_LOOP - 0.1)), ["musica4_evil"]); // l'uscita dell'evil bass, programmata
+  assert.deepEqual(Object.keys(seq4Next(13 * SEQ4_LOOP - 0.1)), ["musica4_string1"]); // l'organ resta da solo
+  assert.deepEqual(Object.keys(seq4Next(14 * SEQ4_LOOP - 0.1)), ["musica4_string1"]); // e si riparte
+  assert.deepEqual(seq4Next(15 * SEQ4_LOOP - 0.1), {}); // l'evil bass sale da solo dal battito
+  assert.deepEqual(Object.keys(seq4Next(17 * SEQ4_LOOP - 0.1)), ["musica4_string2"]);
   assert.deepEqual(musicPlan("x", "loop4").segs, [["loop4", Infinity]]);
-  // [§9.288] l'evil bass (il terzo, entra al giro 2) sale in due battute dal
-  // primo battito, senza anticipo; poi resta al pieno; esce sul battito
+  // [§9.288] l'evil bass quando entra da solo (il terzo, al giro 15) sale in
+  // due battute dal primo battito, senza anticipo; poi resta al pieno; esce
+  // sul battito
   const { SEQ4_RAMP } = await import("../src/music.js");
   const ev = (t) => seq4Levels(t).musica4_evil, R = SEQ4_RAMP.musica4_evil;
   assert.ok(Math.abs(R - SEQ4_LOOP / 4) < 1e-9);
-  assert.equal(ev(2 * SEQ4_LOOP - 0.1), 0);
-  assert.equal(ev(2 * SEQ4_LOOP), 0);
-  assert.ok(ev(2 * SEQ4_LOOP + R / 4) > 0.1 && ev(2 * SEQ4_LOOP + R / 4) < 0.25);
-  assert.ok(Math.abs(ev(2 * SEQ4_LOOP + R / 2) - 0.5) < 1e-9);
-  assert.equal(ev(2 * SEQ4_LOOP + R), 1);
-  assert.equal(ev(3 * SEQ4_LOOP + 0.01), 1); // il giro dopo, gia' dentro: niente seconda salita
-  assert.equal(ev(15 * SEQ4_LOOP - 0.01), 1);
-  assert.equal(ev(15 * SEQ4_LOOP + 0.01), 0); // il giro 15: organ e string1
-  assert.ok(Math.abs(ev(18 * SEQ4_LOOP + R / 2) - 0.5) < 1e-9); // il ciclo dopo: di nuovo la salita
+  assert.equal(ev(15 * SEQ4_LOOP - 0.1), 0);
+  assert.equal(ev(15 * SEQ4_LOOP), 0);
+  assert.ok(ev(15 * SEQ4_LOOP + R / 4) > 0.1 && ev(15 * SEQ4_LOOP + R / 4) < 0.25);
+  assert.ok(Math.abs(ev(15 * SEQ4_LOOP + R / 2) - 0.5) < 1e-9);
+  assert.equal(ev(15 * SEQ4_LOOP + R), 1);
+  assert.equal(ev(16 * SEQ4_LOOP + 0.01), 1); // il giro dopo, gia' dentro: niente seconda salita
+  assert.equal(ev(12 * SEQ4_LOOP - 0.01), 1);
+  assert.equal(ev(12 * SEQ4_LOOP + 0.01), 0); // il giro 12: organ e string1
+  assert.ok(Math.abs(ev((15 + 16) * SEQ4_LOOP + R / 2) - 0.5) < 1e-9); // il ciclo dopo: di nuovo la salita
 });
 

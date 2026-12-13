@@ -1176,10 +1176,11 @@ async function main() {
                          pre: netPre, mapData: netMap && net.local === 0 ? netMap.map : null }); // §9.192
   }
   // ?nostart=1: per i test, il mondo resta fermo finche' non lo si avanza.
-  // [§9.291] Un livello (non il menu, ne' la partita in rete, che ha la sua
-  // sala d'attesa) aspetta il giocatore (waitToStart). Le prove automatiche
+  // [§9.291] Un livello (non la partita in rete, che ha la sua sala
+  // d'attesa) aspetta il giocatore (waitToStart). [§9.292] Anche il menu:
+  // senza il gesto la sua musica non partiva. Le prove automatiche
   // (navigator.webdriver) partono subito, se non chiedono l'attesa (?attesa=1)
-  const waitGate = roomName !== "menu" && !net && (!navigator.webdriver || params.has("attesa"));
+  const waitGate = !net && (!navigator.webdriver || params.has("attesa"));
   if (!params.has("nostart")) { if (waitGate) waitToStart().then(() => loop.start()); else loop.start(); }
   // Per i test automatici (Playwright): stato leggibile dalla pagina.
   window.__pause = pause;

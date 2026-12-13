@@ -17667,3 +17667,34 @@ da solo".
   la sceglie e non manda avanti il dialogo d'apertura del livello 2, mentre
   a livello partito lo stesso riquadro la sceglie (la controprova); il menu
   e le prove senza `?attesa=1` partono subito. Test di unita'.
+
+### 9.292 Il menu aspetta il clic; il brano del menu parte pieno, le percussioni dopo
+
+Richiesta dell'autore (13 dicembre 2026, nuova PR, 0.2623): "il click to
+continue nella schermata di caricamento deve esserci anche in quella di
+caricamento del menu altrimenti l'audio non parte. La traccia audio del menu
+deve partire con tutti gli strumenti attivi tranne i drums che partono due
+loop dopo".
+
+- **app.js waitGate.** Il cartello "Clicca o premi un tasto per iniziare"
+  (§9.291) ora c'e' anche nel menu: tolta l'eccezione `roomName !==
+  "menu"`. Il menu si apre sempre in una pagina nuova (all'avvio e da un
+  livello, `toMenu`), e senza un gesto in quella pagina il browser non
+  lascia suonare la sua musica. Restano senza attesa la partita in rete e
+  le prove automatiche senza `?attesa=1`; l'editor ha il suo ciclo.
+- **music.js, l'inizio del brano 4.** `SEQ4_INTRO = [5, 5]`: i primi due
+  giri suonano organ, string1, evil bass, sub bass e string2, al pieno dal
+  primo campione (l'evil bass entra con le altre, non sopra: la salita di
+  §9.288 non serve al primo giro); al terzo giro (32,8 s) entrano le
+  percussioni, programmate sul primo campione come gli altri ingressi
+  (§9.289). Da li' il ciclo SEQ4 di prima dall'ingresso delle percussioni
+  (`SEQ4_FROM = 5`): tutte e sei per 7 giri, poi fuori una a giro fino
+  all'organ da solo, e di nuovo su una a giro (l'evil bass, quando rientra
+  da solo, con la sua salita).
+- Prove: `game/test/music.test.mjs` (la sequenza giro per giro dall'inizio:
+  5, 5, 6x7, 5, 4, 3, 2, 1, 2...; ingressi e uscite programmati; la salita
+  dell'evil bass al rientro); `game/test/browser/startgate.mjs`: il menu
+  con `?attesa=1` resta al passo 0 col cartello, parte al tasto, e la musica
+  del menu suona con le cinque parti e senza le percussioni; senza
+  `?attesa=1` parte subito.
+- Versione 0.2623 (nuova PR).
