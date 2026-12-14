@@ -48,7 +48,8 @@ python3 -m http.server 8000 --directory game
 ```
 
 I font dell'interfaccia sono Cinzel e Cinzel Decorative (OFL, `nuovi/font/`,
-§9.47), rasterizzati da `05_atlas.py`. Il logo del menu "Dust Veil: Collapse"
+§9.47), rasterizzati da `05_atlas.py` alla misura del gioco e a 1,5x e 2x
+per gli schermi ad alta densita' (§9.304: `draw.js` `fontSheet`). Il logo del menu "Dust Veil: Collapse"
 (`nuovi/sprites/logo_dustveil.png`, §9.72) si rifa' con `python3 tools/13_logo.py`
 solo se cambiano testo, font o misura. Le origini degli sprite del
 lavoratore nemico (`nuovi/sprites/omino_blu/`, §9.49) e scala e posizione

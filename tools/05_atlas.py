@@ -20,7 +20,8 @@ Gruppi (dalle cartelle di sprite dell'autore, data/sprites.json "folder"):
 Nel gruppo gui anche i tre font del gioco (§9.47: Cinzel e Cinzel
 Decorative, rasterizzati qui dai TTF di nuovi/font/; foglio intero come
 pseudo-sprite "__font_<nome>", piu' la tabella dei glifi in atlas.json
-"fonts"), "__white", un quadratino
+"fonts"; §9.304: anche i fogli a 1,5x e 2x per gli schermi ad alta
+densita', "__font_<nome>@<k>", in "fonts" -> "hi"), "__white", un quadratino
 bianco per rettangoli, cerchi e linee, e le forme delle particelle
 ("__pt_flare", "__pt_line", "__pt_pixel", "__pt_ring", "__pt_star", "__pt_leaf",
 "__pt_chip"): niente
@@ -115,15 +116,25 @@ def used_as_texture(sprites, objects):
 
 # ------------------------------------------------------------------ MaxRects
 
+# [§9.304] bottom_left: in alto a sinistra quanto si puo' (gruppo gui, una
+# pagina sola ritagliata in basso): col miglior lato corto i fogli dei font
+# larghi 1024 lasciavano le icone in fondo alla pagina, alta 2048 invece di
+# ~1100
+BOTTOM_LEFT = {"gui"}
+
+
 class Page:
-    def __init__(self, size):
+    def __init__(self, size, bottom_left=False):
         self.free = [(0, 0, size, size)]
+        self.bottom_left = bottom_left
 
     def insert(self, w, h):
         best = None
         for fx, fy, fw, fh in self.free:
             if w <= fw and h <= fh:
                 short, long_ = min(fw - w, fh - h), max(fw - w, fh - h)
+                if self.bottom_left:
+                    short, long_ = fy + h, fx
                 if best is None or (short, long_) < best[0]:
                     best = ((short, long_), fx, fy)
         if best is None:
@@ -185,6 +196,9 @@ FONT_TTF = {
     "overdue": ("Cinzel[wght].ttf", 500, 18),
     "gui_sblocco": ("CinzelDecorative-Bold.ttf", None, 36),
 }
+# [§9.304] larghezza dei fogli: due affiancati, col bordo di PAD per lato,
+# in una pagina da 2048 (a 1024 andavano uno sotto l'altro)
+FONT_SHEET_W = 1016
 FONT_CHARS = ([chr(c) for c in range(32, 127)]
               + list("àèìòùÀÈÌÒÙáéíóúÁÉÍÓÚâêîôûÂÊÎÔÛãõñÃÕÑäëïöüÿÄËÏÖÜçÇ¿¡ßœŒæÆ’‘“”«»–—…"))
 
@@ -211,10 +225,11 @@ def ttf_glyphs(fnt, gm_sheet):
     hb = gm_sheet.crop((gH["x"], gH["y"], gH["x"] + gH["w"], gH["y"] + gH["h"])).getchannel("A").getbbox()
     cap = -f.getbbox("H", anchor="ls")[1]
     base = round((hb[1] + hb[3]) / 2 + cap / 2)
+    base0 = base  # la linea di base dall'alto della riga (per FONT_HI)
     top = max(0, max(-(base + f.getbbox(ch, anchor="ls")[1]) for ch in FONT_CHARS if ch != " "))
     base += top
     cellh = base + f.getmetrics()[1] + 2
-    cells, width, x, y = [], 1024, 0, 0
+    cells, width, x, y = [], FONT_SHEET_W, 0, 0
     for ch in FONT_CHARS:
         bb = f.getbbox(ch, anchor="ls")
         adv = round(f.getlength(ch))
@@ -236,6 +251,56 @@ def ttf_glyphs(fnt, gm_sheet):
             continue
         sheet.paste(im, (gx, gy))
         glyphs[str(ord(ch))] = [gx, gy, im.width, im.height, adv, off, -top]
+    return sheet, glyphs, base0
+
+
+# [§9.304, richiesta dell'autore] Il testo sugli schermi ad alta densita'
+# (devicePixelRatio 1,25-2: Windows al 125-150%, Retina, telefoni) era il
+# foglio a FONT_TTF px ingrandito col filtro lineare: morbido, "compresso",
+# accanto al logo (disegnato grande e rimpicciolito). Ogni font ha anche i
+# fogli a FONT_HI volte la misura; draw.js (fontSheet) prende quello che
+# basta per i pixel veri dello schermo e lo disegna a 1/k. L'impaginazione
+# resta quella del foglio a 1x (avanzamenti, righe, larghezze): sugli
+# schermi a densita' 1 non cambia nulla. Le lettere stanno sulla stessa
+# linea di base (base0 x k, anche frazionaria: Pillow disegna fra i pixel)
+# e sono ritagliate sull'alpha: [x, y, w, h, scostamento dalla penna,
+# scostamento dall'alto della riga], in pixel del foglio.
+FONT_HI = (1.5, 2)
+
+
+def ttf_glyphs_hi(fnt, base0, k):
+    """(foglio, {codice: [x, y, w, h, off, yoff]}) del font fnt a k volte la
+    misura di FONT_TTF, con la linea di base a base0 x k dall'alto della
+    riga."""
+    import math
+    from PIL import ImageDraw
+    path, weight, px = FONT_TTF[fnt["name"]]
+    f = ttf_font(path, weight, px * k)
+    by = base0 * k
+    cells, width, x, y, rowh = [], FONT_SHEET_W, 0, 0, 0
+    for ch in FONT_CHARS:
+        bb = f.getbbox(ch, anchor="ls")
+        if ch == " " or bb[2] <= bb[0]:
+            continue
+        pad = 4 + max(0, math.ceil(-(by + bb[1])))
+        cw, chh = bb[2] - bb[0] + 8, math.ceil(by) + bb[3] + pad + 4
+        im = Image.new("RGBA", (cw, chh), (255, 255, 255, 0))
+        pen = 4 - bb[0]
+        ImageDraw.Draw(im).text((pen, pad + by), ch, font=f, fill=(255, 255, 255, 255), anchor="ls")
+        box = im.getchannel("A").getbbox()
+        if not box:
+            continue
+        im = im.crop(box)
+        if x + im.width + 2 > width:
+            x, y, rowh = 0, y + rowh + 2, 0
+        cells.append((ch, im, x, y, box[0] - pen, box[1] - pad))
+        x += im.width + 2
+        rowh = max(rowh, im.height)
+    sheet = Image.new("RGBA", (width, y + rowh + 2), (255, 255, 255, 0))
+    glyphs = {}
+    for ch, im, gx, gy, off, yoff in cells:
+        sheet.paste(im, (gx, gy))
+        glyphs[str(ord(ch))] = [gx, gy, im.width, im.height, off, yoff]
     return sheet, glyphs
 
 
@@ -600,16 +665,23 @@ def main():
     manifest["fonts"] = {}
     for fnt in json.load(open(os.path.join(DATA_DIR, "fonts.json"), encoding="utf-8")):
         gm = Image.open(os.path.join(GMX_DIR, "fonts", fnt["image"])).convert("RGBA")
-        sheet, glyphs = ttf_glyphs(fnt, gm)  # §9.47
+        sheet, glyphs, base0 = ttf_glyphs(fnt, gm)  # §9.47
         name = "__font_" + fnt["name"]
-        manifest["sprites"][name] = {"group": "gui", "width": sheet.width, "height": sheet.height,
-                                     "origin": [0, 0], "scale": 1.0,
-                                     "frames": [{"trim": [0, 0, sheet.width, sheet.height]}]}
-        items["gui"].append((name, 0, sheet))
+        sheets = [(name, sheet)]
+        hi = []
+        for k in FONT_HI:  # §9.304
+            hs, hg = ttf_glyphs_hi(fnt, base0, k)
+            sheets.append(("%s@%g" % (name, k), hs))
+            hi.append({"k": k, "sprite": sheets[-1][0], "glyphs": hg})
+        for sname, im in sheets:
+            manifest["sprites"][sname] = {"group": "gui", "width": im.width, "height": im.height,
+                                          "origin": [0, 0], "scale": 1.0,
+                                          "frames": [{"trim": [0, 0, im.width, im.height]}]}
+            items["gui"].append((sname, 0, im))
         manifest["fonts"][fnt["name"]] = {
             "sprite": name, "family": FONT_TTF[fnt["name"]][0], "size": FONT_TTF[fnt["name"]][2],
             "height": max(g["h"] for g in fnt["glyphs"]),
-            "glyphs": glyphs}
+            "glyphs": glyphs, "hi": hi}
     manifest["sprites"]["__white"] = {"group": "gui", "width": 8, "height": 8, "origin": [0, 0],
                                       "scale": 1.0, "frames": [{"trim": [0, 0, 8, 8]}]}
     items["gui"].append(("__white", 0, Image.new("RGBA", (8, 8), (255, 255, 255, 255))))
@@ -636,7 +708,7 @@ def main():
                 if pos:
                     break
             else:
-                pages.append(Page(size))
+                pages.append(Page(size, g in BOTTOM_LEFT))
                 images.append(Image.new("RGBA", (size, size)))
                 pi, pos = len(pages) - 1, pages[-1].insert(w, h)
             images[pi].paste(extrude(crop, PAD), pos)

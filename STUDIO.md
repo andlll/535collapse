@@ -18137,3 +18137,46 @@ rimpiccioliscono".
   600 in inglese ("Starting resources" in scala), tedesco
   ("Bevölkerungsgrenze") e portoghese, e a 1280 x 720 in tedesco; le
   altre scritte invariate; nessun errore.
+
+### 9.304 Il testo nitido sugli schermi ad alta densita'
+
+Richiesta dell'autore (14 dicembre 2026, stessa PR di §9.292, 0.2623):
+"il testo del gioco è rasterizzato? Spesso sembra a una qualità grafica
+minore rispetto ad esempio a quello del titolo, come se fosse stato
+compresso", poi, fra le proposte, "ok facciamo i font a più risoluzioni".
+
+- *La causa.* I font (§9.47) sono fogli di glifi rasterizzati da
+  `tools/05_atlas.py` alla misura del gioco (GUI_1 19 px, overdue 18,
+  gui_sblocco 36), nell'atlas `gui` senza perdita: niente compressione. Il
+  canvas pero' ha `devicePixelRatio` pixel veri per pixel CSS (fino a 2:
+  Windows al 125-150%, Retina, telefoni), e le lettere si ingrandivano di
+  1,25-2 volte col filtro lineare; in piu' le posizioni si arrotondavano ai
+  pixel CSS, cosi' a 1,25 e 1,5 cadevano fra due pixel veri. Il logo invece
+  e' disegnato grande (`tools/13_logo.py`) e si rimpicciolisce sempre.
+- *I fogli a 1,5x e 2x.* `05_atlas.py` (`FONT_HI`, `ttf_glyphs_hi`)
+  rasterizza ogni font anche a 1,5 e 2 volte la misura, con la stessa linea
+  di base (frazionaria a 1,5x: Pillow disegna fra i pixel), le lettere
+  ritagliate sull'alpha; atlas.json `fonts.<nome>.hi` = [{k, sprite,
+  glyphs: [x, y, w, h, scostamento dalla penna, dall'alto della riga]}],
+  sprite `__font_<nome>@<k>`. L'impaginazione (avanzamenti, righe,
+  larghezze, a capo) resta quella del foglio a 1x: nessun testo si sposta.
+- *La scelta.* `draw.js` `fontSheet(f, need)`: con `need` = pixel veri per
+  pixel di testo (`gl.js` `pixelScale()`: pixel della superficie corrente
+  per unita' della proiezione, quindi devicePixelRatio nel Draw GUI e la
+  scala del mondo nel mondo, per la scala del testo) il foglio a 1x fino a
+  1, poi il piu' piccolo che basta (1,25 -> 1,5x), il 2x oltre; disegnato a
+  1/k. Le righe partono sui pixel veri (`snap`). Se il foglio hi non c'e'
+  (atlas vecchio) o la sua pagina non e' pronta, quello a 1x. I messaggi
+  HTML (`domtext.js`) fanno lo stesso col loro canvas 2D.
+- *La pagina gui.* I fogli larghi 1024 + 2 px di bordo per parte non
+  stavano in due in una pagina da 2048 e il miglior lato corto lasciava le
+  icone in fondo: pagina piena (2048 x 2048) piu' una seconda. Ora i fogli
+  sono larghi 1016 (`FONT_SHEET_W`) e il gruppo gui si impacchetta in alto
+  a sinistra (`BOTTOM_LEFT`): una pagina 2048 x 1308, 10,8 MB di GPU invece
+  di 5,6 (tier core), 0,4 MB su disco come prima.
+- *Verifica.* Test di unita' (`fontsheet.test.mjs`: la scelta del foglio,
+  coordinate a 1/k sui mezzi pixel a densita' 2, il ritorno al foglio a 1x
+  senza la pagina); tutti i test passano. Nel browser, menu e livello 1 a
+  densita' 1, 1,25, 1,5 e 2 contro la versione di prima: a 1 i pixel del
+  testo identici, a 1,25-2 il testo nitido come il logo (pulsanti, dialoghi,
+  risorse, l'avviso HTML del rendering software); nessun errore.

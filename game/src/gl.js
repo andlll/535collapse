@@ -343,6 +343,14 @@ export class Renderer {
     this.proj = [x, y, w, h];
   }
 
+  // [§9.304] Pixel veri (del canvas o della superficie corrente) per
+  // unita' della proiezione: devicePixelRatio nel Draw GUI, la scala del
+  // mondo per lo zoom nel mondo. draw.js ci sceglie il foglio del font.
+  pixelScale() {
+    const t = this.targets && this.targets.length ? this.targets[this.targets.length - 1].t : null;
+    return (t ? t.width : this.canvas.width) / (this.proj ? this.proj[2] : 1) || 1;
+  }
+
   // draw_set_blend_mode [C: bm_normal, bm_add, bm_subtract nel codice].
   // Con l'alpha premoltiplicato: add = ONE, ONE. bm_subtract in GMS 1.x e'
   // (bm_zero, bm_inv_src_colour) [I, documentazione del motore]: la
