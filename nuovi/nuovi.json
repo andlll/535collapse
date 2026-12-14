@@ -189,6 +189,16 @@
       "fette": 32,
       "gruppo": "terreno"
     },
+    "logo_mtfuji": {
+      "origin": "centro",
+      "gruppo": "gui",
+      "nota": "[§9.306] il logo di Mount Fuji Software, bianco, nel menu principale col vetro spento (tools/26_logo.py)"
+    },
+    "logo_mtfuji_sdf": {
+      "origin": "centro",
+      "gruppo": "gui",
+      "nota": "[§9.306] la distanza dal bordo del logo di Mount Fuji Software nell'alpha (0,5 sul bordo, 20 texel = 0,5): il logo di vetro del menu principale (draw.js glassShape; tools/26_logo.py)"
+    },
     "logo_dustveil": {
       "origin": "centro",
       "gruppo": "ambiente",

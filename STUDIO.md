@@ -18236,3 +18236,34 @@ fermi"; "mettilo nella 33".
   passando al cartello (posizioni identiche), il clic avvia; l'editor
   senza schermata a caricamento finito; "riduci movimento" fermo; nessun
   errore. `startgate.mjs` (in CI) con il controllo nuovo "logo".
+
+### 9.306 Il logo di Mount Fuji Software, di vetro, nel menu principale
+
+Richiesta dell'autore (14 dicembre 2026, stessa PR di §9.292, 0.2623): "nella
+schermata principale vorrei mettere il logo che ti ho passato ma con
+effetto glass tipo i pulsanti e con sfondo trasparente, in modo da essere
+bello leggero. Fai una prova mettendolo in alto a destra".
+
+- *La forma.* Il vetro dei pannelli (§7.14, gl.js `glass`) ricava il
+  bordo da un rettangolo arrotondato calcolato; per il logo la forma viene
+  da una distanza dal bordo: `tools/26_logo.py` scrive
+  `nuovi/sprites/logo_mtfuji_sdf.png` (302 x 384, la distanza nell'alpha:
+  0,5 sul bordo, 20 texel = 0,5, con un margine di 20 texel attorno al
+  logo) e `logo_mtfuji.png` (lo stesso logo, bianco), nel gruppo gui
+  (senza perdita). Lo shader `glassSdf` fa come `glass` (lo sfondo sfocato
+  piegato verso l'interno vicino al bordo, la brina, il filo chiaro sul
+  bordo, il riflesso in alto a sinistra) col bordo e la sua normale letti
+  dalla distanza, e il bianco dei pannelli (GLASS_TINT) dentro lo stesso
+  passaggio. La fascia della lente si adatta alla misura (h/28 px, fra 2 e
+  16: sui pulsanti e' 16).
+- *Nel menu.* `menu.js` `drawStudioLogo` (`draw.js` `glassShape`): in alto
+  a destra, a 30 px dai bordi, alto il 16% dello schermo fra 80 e 140 px
+  (115 a 1280 x 720), con l'alpha dei pulsanti (0,69); in tutte le pagine
+  della colonna del titolo, non nella campagna (li' in alto a destra ci
+  sono lucchetto e "Indietro"). Col vetro spento: il logo bianco con
+  l'alpha dei pannelli senza vetro.
+- *Verifica.* Test di unita' (`loadlogo.test.mjs`: la posizione e la
+  misura a 1280 x 720, 1920 x 1080, 1024 x 600, 800 x 400); tutti i test
+  passano. Nel browser, il menu a densita' 1 e 2 col vetro (lo stesso
+  aspetto dei pulsanti) e col vetro spento; nessun errore. Atlas gui: 11,7
+  MB di GPU (+0,9).

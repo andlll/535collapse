@@ -528,6 +528,25 @@ export function enemyManagerMenu() {
 // AA l'anno e NN un progressivo, che sale di 1 a ogni nuova PR (CLAUDE.md)
 export const VERSION = "0.2623";
 const LOGO_MARGIN = 40; // §9.72
+// [§9.306, richiesta dell'autore] Il logo di Mount Fuji Software in alto a
+// destra, di vetro come i pulsanti e senza sfondo (draw.js glassShape: la
+// forma dalla distanza dal bordo di logo_mtfuji_sdf, tools/26_logo.py).
+// STUDIO_LOGO: margine dai bordi (px), altezza (frazione dello schermo,
+// fra min e max px); la tela dello sprite ha PAD texel di margine attorno
+// al logo (la distanza codificata, SPREAD).
+export const STUDIO_LOGO = { margin: 30, frac: 0.16, min: 80, max: 140, pad: 21, spread: 20 };
+export function studioLogoBox(W, H, sprite) {
+  const L = STUDIO_LOGO, h = Math.round(Math.min(L.max, Math.max(L.min, H * L.frac)));
+  const sc = h / (sprite.height - 2 * L.pad), ch = sprite.height * sc, cw = sprite.width * sc;
+  return { x: W - L.margin - cw + L.pad * sc, y: L.margin - L.pad * sc, h: ch, w: cw };
+}
+function drawStudioLogo(d, W, H) {
+  const s = d.a.sprites && d.a.sprites.logo_mtfuji_sdf;
+  if (!s) return;
+  const b = studioLogoBox(W, H, s);
+  d.glassShape("logo_mtfuji_sdf", "logo_mtfuji", b.x, b.y, b.h, STUDIO_LOGO.spread, 0.69);
+}
+
 function drawTitle(i, d, W, H) {
   const b = titleButtons(W, H, i.page); // §9.157: la pagina della colonna
   d.setHalign("center");
@@ -541,6 +560,7 @@ function drawTitle(i, d, W, H) {
     d.setAlpha(0.75);
     d.text(W / 2, (y1 + y2) / 2, label);
   }
+  drawStudioLogo(d, W, H); // §9.306
   if (i.page === "credits") drawCredits(d, W, H, b.top); // §9.284
   if (b.full) drawFullButton(d, ...b.full, i.fullhover); // §9.119
   if (b.back) { // §9.158: il cerchio di "Indietro", come nella campagna

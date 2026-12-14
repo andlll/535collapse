@@ -54,8 +54,9 @@ per gli schermi ad alta densita' (§9.304: `draw.js` `fontSheet`). Il logo del m
 solo se cambiano testo, font o misura. Il logo di Mount Fuji Software della schermata di
 caricamento (§9.305: `nuovi/logo/mtfuji.png`, un tracciato per faccia e per lettera in
 `game/src/logodata.js`, animato da `game/src/loadlogo.js`, un punto d'ingresso a parte del
-bundle) si rifa' con `python3 tools/26_logo.py` (richiede numpy, scipy e potracer) solo se
-cambia l'immagine. Le origini degli sprite del
+bundle) e gli sprite del logo di vetro del menu principale (§9.306:
+`nuovi/sprites/logo_mtfuji_sdf.png`, la distanza dal bordo, e `logo_mtfuji.png`) si rifanno
+con `python3 tools/26_logo.py` (richiede numpy, scipy e potracer) solo se cambia l'immagine. Le origini degli sprite del
 lavoratore nemico (`nuovi/sprites/omino_blu/`, §9.49) e scala e posizione
 degli sprite danneggiati dell'autore (§9.85) si ricalcolano con
 `python3 tools/14_allinea.py` (richiede numpy) se cambiano le immagini. Le texture dei

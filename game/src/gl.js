@@ -588,6 +588,49 @@ void main() {
   vec3 col = bg + vec3(0.30 * spec + 0.25 * rim);
   o = vec4(clamp(col, 0.0, 1.0), 1.0) * a * uAlpha;
 }`,
+  // [§9.306] vetro a forma di sprite: come `glass`, ma il bordo viene da
+  // una distanza dal bordo nell'alpha di uno sprite dell'atlas (0,5 sul
+  // bordo; uSpread px = 0,5), non da un rettangolo arrotondato: il logo di
+  // Mount Fuji Software nel menu principale. uEdge: la fascia della lente
+  // (px), uTint: il bianco sopra (GLASS_TINT dei pannelli).
+  glassSdf: `#version 300 es
+precision highp float;
+uniform sampler2D uBg;
+uniform sampler2D uSdf;
+uniform vec4 uQuad;   // x0, y0, x1, y1 del ritaglio dello sprite (px della proiezione)
+uniform vec4 uUV;     // u0, v0, u1, v1 del ritaglio nell'atlas (0..1)
+uniform vec2 uTexel;  // un texel dell'atlas (0..1)
+uniform float uSpread;
+uniform float uEdge;
+uniform vec2 uScale;
+uniform float uAlpha;
+uniform float uFrost;
+uniform float uTint;
+in vec2 vPos;
+in vec2 vScr;
+out vec4 o;
+float sd(vec2 uv) { return (0.5 - texture(uSdf, uv).a) * 2.0 * uSpread; }
+void main() {
+  vec2 t = (vPos - uQuad.xy) / (uQuad.zw - uQuad.xy);
+  vec2 uv = mix(uUV.xy, uUV.zw, t);
+  float d = sd(uv);
+  float a = clamp(0.5 - d, 0.0, 1.0);
+  if (a <= 0.0) discard;
+  vec2 nrm = normalize(vec2(sd(uv + vec2(uTexel.x, 0.0)) - sd(uv - vec2(uTexel.x, 0.0)),
+                            sd(uv + vec2(0.0, uTexel.y)) - sd(uv - vec2(0.0, uTexel.y))) + 1e-5);
+  float edge = clamp(-d / uEdge, 0.0, 1.0);
+  float k = (1.0 - edge) * (1.0 - edge);
+  vec2 suv = vScr - vec2(nrm.x, -nrm.y) * k * uEdge * 0.75 * uScale;
+  vec3 bg = texture(uBg, suv).rgb;
+  float l = dot(bg, vec3(0.299, 0.587, 0.114));
+  bg = mix(vec3(l), bg, 1.25);
+  bg = mix(bg, vec3(1.0), uFrost);
+  float rim = pow(1.0 - clamp(-d / max(1.0, uEdge * 0.2), 0.0, 1.0), 2.0);
+  float spec = k * clamp(dot(nrm, normalize(vec2(-1.0, -1.0))), 0.0, 1.0);
+  vec3 col = clamp(bg + vec3(0.30 * spec + 0.25 * rim), 0.0, 1.0);
+  col = mix(col, vec3(1.0), uTint);
+  o = vec4(col, 1.0) * a * uAlpha;
+}`,
 };
 
 // Pesi di una gaussiana di deviazione `sigma` (in texel) per uno shader che

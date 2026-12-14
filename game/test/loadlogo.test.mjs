@@ -43,3 +43,17 @@ test("la fermata: avanti fino alla posa, ferma in posa, indietro dall'uscita", (
   const back = settlePlan(L - 100, pose);
   assert.equal(back.target, pose); assert.ok(back.rate < 0); assert.ok(back.wait < 1000);
 });
+
+// [§9.306] il logo di vetro del menu principale in alto a destra: il logo
+// (la tela meno il margine della distanza) a STUDIO_LOGO.margin px dal
+// bordo destro e da quello in alto, alto fra min e max px
+import { studioLogoBox, STUDIO_LOGO } from "../src/menu.js";
+test("§9.306 il logo di vetro in alto a destra", () => {
+  const sprite = { width: 302, height: 384 }, L = STUDIO_LOGO;
+  for (const [W, H, h] of [[1280, 720, 115], [1920, 1080, 140], [1024, 600, 96], [800, 400, 80]]) {
+    const b = studioLogoBox(W, H, sprite), sc = b.h / sprite.height;
+    assert.ok(Math.abs(b.h - L.pad * 2 * sc - h) < 0.5, `${W}x${H}`);
+    assert.ok(Math.abs(b.x + b.w - L.pad * sc - (W - L.margin)) < 1e-6);
+    assert.ok(Math.abs(b.y + L.pad * sc - L.margin) < 1e-6);
+  }
+});

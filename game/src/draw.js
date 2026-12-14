@@ -273,6 +273,38 @@ export class Draw {
     return true;
   }
 
+  // [§9.306, richiesta dell'autore] Uno sprite di vetro, come i pulsanti:
+  // la forma dalla distanza dal bordo nell'alpha di `sdf` (gl.js glassSdf;
+  // `spread` texel = 0,5), alta `h` px con l'angolo in alto a sinistra in
+  // (x, y). Col vetro spento (o senza lo sfondo sfocato) `plain`, bianco,
+  // con l'alpha dei pannelli senza vetro.
+  glassShape(sdf, plain, x, y, h, spread, alpha = this.alpha) {
+    const fr = this.a.frame(sdf, 0);
+    if (!fr) return;
+    const sc = h / fr.s.height;
+    const [tx, ty, tw, th] = fr.f.trim;
+    const q = [x + tx * sc, y + ty * sc, x + (tx + tw) * sc, y + (ty + th) * sc];
+    const g = this.glass;
+    if (!g) {
+      drawSprite(this.r, this.a, plain, 0, x + fr.s.origin[0] * sc, y + fr.s.origin[1] * sc, sc, sc, 0, 0xffffff, alpha * GLASS_TINT);
+      return;
+    }
+    const R = this.r, [u, v, w, hh] = fr.f.rect, T = fr.tex;
+    R.pass("glassSdf", q[0], q[1], q[2], q[3], (gl, U, tex) => {
+      gl.uniform1i(U.uBg, tex(g));
+      gl.uniform1i(U.uSdf, tex(T));
+      gl.uniform4f(U.uQuad, ...q);
+      gl.uniform4f(U.uUV, u / T.width, v / T.height, (u + w) / T.width, (v + hh) / T.height);
+      gl.uniform2f(U.uTexel, 1 / T.width, 1 / T.height);
+      gl.uniform1f(U.uSpread, spread * sc);
+      gl.uniform1f(U.uEdge, Math.max(2, Math.min(16, h / 28)));
+      gl.uniform2f(U.uScale, 1 / R.proj[2], 1 / R.proj[3]);
+      gl.uniform1f(U.uAlpha, this.glassBlend ?? Math.min(1, alpha / 0.69));
+      gl.uniform1f(U.uFrost, this.glassFrost ?? 0.3);
+      gl.uniform1f(U.uTint, alpha * GLASS_TINT);
+    });
+  }
+
   roundrectColourExt(x1, y1, x2, y2, xrad, yrad, c1, c2, outline = false) {
     const l = Math.min(x1, x2), rgt = Math.max(x1, x2), t = Math.min(y1, y2), btm = Math.max(y1, y2);
     // raggi limitati a meta' lato (con raggio piu' grande gli angoli si

@@ -13,6 +13,15 @@ Scrive game/src/logodata.js (versionato: il gioco non ricalca niente):
 LOGO = {W, H, X0, Y0, pieces: [{n: nome, g: gruppo, b: [x, y, w, h], d:
 tracciato SVG}]}, coordinate del PNG; lo usa game/src/loadlogo.js.
 
+[§9.306] Scrive anche, per il logo di vetro del menu principale, due
+sprite della stessa tela (il logo con un margine di SPREAD texel per parte,
+SDF_H px d'altezza), nel gruppo gui:
+  nuovi/sprites/logo_mtfuji_sdf.png  la distanza dal bordo nell'alpha
+      (0,5 sul bordo, piu' dentro piu' alta; SPREAD texel = 0,5), bianca:
+      draw.js glassShape ci fa il vetro a forma di logo (gl.js glassSdf)
+  nuovi/sprites/logo_mtfuji.png      il logo bianco, per il disegno senza
+      vetro (opzione spenta)
+
 Richiede numpy, scipy e potracer (pip install numpy scipy potracer), solo
 qui: si rilancia solo se cambia il logo.
 
@@ -31,6 +40,9 @@ SRC = os.path.join(REPO_DIR, "nuovi", "logo", "mtfuji.png")
 OUT = os.path.join(REPO_DIR, "game", "src", "logodata.js")
 S = 2          # ricalco a 2x
 MARGIN = 3     # px attorno a ogni pezzo (i bordi sfumati)
+SDF_H = 384    # px d'altezza degli sprite del logo di vetro (§9.306)
+SPREAD = 20    # texel della distanza codificata (0..0,5 dell'alpha)
+SPRITES = os.path.join(REPO_DIR, "nuovi", "sprites")
 ROWS = [("cubo", None), ("mtfuji", ["m", "t", "F", "U", "J", "I"]), ("software", list("SOFTWARE"))]
 
 
@@ -101,6 +113,33 @@ def main():
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(out))
     print("%d pezzi, %dx%d, %d byte -> %s" % (len(pieces), W, H, os.path.getsize(OUT), os.path.relpath(OUT, REPO_DIR)))
+    glass_sprites(big, X0, Y0, W, H)
+
+
+def glass_sprites(big, X0, Y0, W, H):
+    """[§9.306] Gli sprite del logo di vetro: distanza dal bordo e logo bianco."""
+    from scipy import ndimage
+    PAD = 256  # (a 2x) il margine puo' uscire dal PNG
+    big = np.pad(big, PAD)
+    # distanza con segno dal bordo, in px del PNG (a 2x: mezzo pixel), + dentro
+    din = ndimage.distance_transform_edt(big)
+    dout = ndimage.distance_transform_edt(~big)
+    sd = np.where(big, din - 0.5, 0.5 - dout) / S
+    f = SDF_H / (H + 2 * SPREAD * H / (SDF_H - 2 * SPREAD))   # texel per px del PNG
+    m = SPREAD / f + 2                                       # margine, px del PNG
+    box = (X0 - m, Y0 - m, X0 + W + m, Y0 + H + m)
+    tw = round((box[2] - box[0]) * f)
+    crop = tuple(v * S + PAD for v in box)
+    d = Image.fromarray(sd.astype(np.float32), "F").resize((tw, SDF_H), Image.BILINEAR, box=crop)
+    a = np.clip(0.5 + np.asarray(d) * f / (2 * SPREAD), 0, 1)
+    out = np.zeros((SDF_H, tw, 4), np.uint8)
+    out[..., :3] = 255
+    out[..., 3] = np.round(a * 255)
+    Image.fromarray(out, "RGBA").save(os.path.join(SPRITES, "logo_mtfuji_sdf.png"))
+    cov = Image.fromarray((big * 255).astype(np.uint8), "L").resize((tw, SDF_H), Image.BOX, box=crop)
+    out[..., 3] = np.asarray(cov)
+    Image.fromarray(out, "RGBA").save(os.path.join(SPRITES, "logo_mtfuji.png"))
+    print("logo di vetro: %dx%d, %d texel = 0,5 (%.2f texel per px del PNG)" % (tw, SDF_H, SPREAD, f))
 
 
 if __name__ == "__main__":
