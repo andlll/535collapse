@@ -77,7 +77,56 @@
 <div id="message" hidden></div>
 <div id="toast" hidden></div>
 <pre id="diag" hidden></pre>
-<script type="module" src="./dist/loadlogo.js"></script>
-<script type="module" src="./dist/app.js"></script>
+<!-- [§9.307] La cornice. Ogni room e' una pagina nuova (location.search =
+     ...) e il browser esce dallo schermo intero a ogni cambio di pagina:
+     dove lo schermo intero si puo' chiedere, la pagina in cima fa solo da
+     cornice (window.dvShell) e il gioco gira in un iframe a tutta pagina
+     con lo stesso indirizzo; le room cambiano dentro l'iframe, la cornice
+     resta e con lei lo schermo intero (src/fullscreen.js lo chiede per
+     lei). L'indirizzo e il titolo della cornice seguono quelli del gioco.
+     Senza cornice: dove lo schermo intero non c'e' (Safari su iPhone, un
+     portale senza allowfullscreen), nelle prove automatiche
+     (navigator.webdriver, se non chiedono ?shell=1) e con ?shell=0. -->
+<script>
+(function () {
+  var w = window, d = document, want = new URLSearchParams(location.search).get("shell"), inShell = false;
+  try { inShell = w.parent !== w && !!w.parent.dvShell; } catch (e) { /* un portale di un'altra origine */ }
+  var fs = !!(d.fullscreenEnabled || d.webkitFullscreenEnabled);
+  if (inShell || !fs || want === "0" || (navigator.webdriver && want !== "1")) {
+    // il gioco: i due moduli, nell'ordine (come i <script type="module"> di prima)
+    ["./dist/loadlogo.js", "./dist/app.js"].forEach(function (src) {
+      var s = d.createElement("script");
+      s.type = "module"; s.src = src; s.async = false;
+      d.body.appendChild(s);
+    });
+    return;
+  }
+  var f = d.createElement("iframe");
+  var game = function () { return f.contentWindow; };
+  var sync = function () {
+    try {
+      var l = game().location, u = l.pathname + l.search + l.hash;
+      if (l.href !== "about:blank" && u !== location.pathname + location.search + location.hash) history.replaceState(null, "", u);
+      var t = f.contentDocument.title;
+      if (t && t !== d.title) d.title = t;
+    } catch (e) { /* (stessa origine: non succede) */ }
+  };
+  var focus = function () { try { game().focus(); } catch (e) { /* idem */ } };
+  w.dvShell = { sync: sync };
+  d.body.textContent = "";
+  f.src = location.href;
+  f.title = d.title;
+  f.allow = "fullscreen; autoplay; gamepad; clipboard-read; clipboard-write";
+  f.style.cssText = "position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block;";
+  // a ogni room la tastiera va al gioco (anche tornando sulla scheda)
+  f.addEventListener("load", function () { sync(); focus(); });
+  w.addEventListener("focus", focus);
+  // entrata e uscita dallo schermo intero (anche con Esc), al gioco
+  ["fullscreenchange", "webkitfullscreenchange"].forEach(function (ev) {
+    d.addEventListener(ev, function () { try { game().dispatchEvent(new Event("dvfullscreenchange")); } catch (e) { /* idem */ } });
+  });
+  d.body.appendChild(f);
+})();
+</script>
 </body>
 </html>

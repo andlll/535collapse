@@ -18267,3 +18267,64 @@ bello leggero. Fai una prova mettendolo in alto a destra".
   passano. Nel browser, il menu a densita' 1 e 2 col vetro (lo stesso
   aspetto dei pulsanti) e col vetro spento; nessun errore. Atlas gui: 11,7
   MB di GPU (+0,9).
+
+### 9.307 Lo schermo intero resta cambiando room: la cornice
+
+Richiesta dell'autore (14 dicembre 2026, 0.2624): "se nel menu principale
+vado in fullscreen con l'apposito tasto, quando inizio un livello cambia url
+e torna in finestra, come possiamo fare in modo che rimanga in fullscreen?"
+
+- *Perche' usciva.* Ogni room e' una pagina nuova (`location.search =
+  ...`: menu, livelli, editor, "Ricomincia" con `location.reload()`), e il
+  browser esce dallo schermo intero quando la pagina che lo ha chiesto se ne
+  va; rientrarci da soli non si puo' (serve un gesto del giocatore).
+  Rifare il cambio di room senza ricaricare la pagina vorrebbe dire
+  smontare tutto il gioco (moduli, WebGL, audio, rete) a ogni cambio.
+- *La cornice* (`index.html`). Dove lo schermo intero si puo' chiedere, la
+  pagina in cima fa solo da cornice (`window.dvShell`): niente gioco, un
+  iframe a tutta pagina con lo stesso indirizzo, dove gira il gioco. Le room
+  cambiano dentro l'iframe; la cornice resta, e con lei lo schermo intero,
+  che `src/fullscreen.js` chiede per la cornice (il clic nell'iframe vale
+  anche per lei). La cornice tiene l'indirizzo e il titolo uguali a quelli
+  del gioco (a ogni pagina caricata e dopo i `history.replaceState` del
+  gioco, `shellSync`: ricaricare o copiare l'indirizzo va come prima), da'
+  la tastiera all'iframe a ogni pagina (e tornando sulla scheda) e gli
+  inoltra entrata e uscita dallo schermo intero (`dvfullscreenchange`, per
+  la voce della pausa: un ascoltatore dell'iframe sul documento della
+  cornice terrebbe in vita la pagina vecchia del gioco). I browser lasciano
+  caricare in un iframe lo stesso indirizzo della pagina sopra, per un
+  livello solo (provato in Chromium; Firefox e WebKit da provare).
+- *Senza cornice*, come prima: dove lo schermo intero non c'e' (Safari su
+  iPhone, un portale senza allowfullscreen), con `?shell=0` e nelle prove
+  automatiche (`navigator.webdriver`, se non chiedono `?shell=1`), che
+  leggono il gioco dalla pagina. I due moduli del gioco li aggiunge lo
+  script della cornice (nell'ordine, `async = false`), al posto dei due
+  `<script type="module">`.
+- *Verifica.* `test/browser/fullscreen.mjs` (in CI): con `?shell=1` la
+  cornice ha solo l'iframe; il pulsante del menu accende lo schermo intero,
+  che resta aprendo il livello 2 e tornando al menu; l'indirizzo della
+  cornice segue il gioco; la tastiera al gioco; l'uscita arriva al gioco;
+  senza `?shell=1` niente cornice. A mano, nella cornice col cartello
+  d'avvio (`?attesa=1`), un tasto avvia il livello. `startgate.mjs`,
+  `portal.mjs`, `soak.mjs` (menu, lvl01) e i test di unita' passano. Solo
+  Chromium provato qui (la prova di base, cornice e iframe con lo stesso
+  indirizzo, anche fuori dal gioco).
+
+### 9.308 L'icona della caserma: l'elmo al centro
+
+Richiesta dell'autore (14 dicembre 2026, stessa PR di §9.307, 0.2624):
+"l'icona della caserma e' decentrata/scalata male, prova a verificare".
+
+- *La causa.* Nel disegno dell'elmo (`nuovi/sprites/ico_caserma_autore.png`,
+  §9.268) c'erano 32 puntini quasi trasparenti (alpha fino a 8/255, quattro
+  gruppetti) a sinistra dell'elmo, fino a 128 px dal disegno: il ritaglio
+  sull'alpha (`tools/nuovi.py` derived) li teneva, e la tela ritagliata era
+  467 x 416 invece di 341 x 416. Ridotto a 60 px di lato, l'elmo veniva
+  alto 53 px invece di 60 e spostato di ~7 px a destra nella tela 63 x 65.
+- *La correzione.* Nel disegno resta solo l'elmo (la macchia piu' grande,
+  98934 pixel; via i quattro gruppetti), ritagliato e riportato a 512 px
+  (420 x 512). Ora l'icona e' 49 x 60 al centro della tela (da 7 a 56, da 2
+  a 62), come le altre; la sagoma della minimappa `mm_caserma` viene da li'.
+- *Verifica.* Prima e dopo ingranditi con gli assi della tela, accanto a
+  castello e casa; nel gioco la barra di costruzione (livello 5): l'elmo al
+  centro del suo cerchio, grande come il ferro di cavallo della stalla.

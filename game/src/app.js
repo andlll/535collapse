@@ -62,7 +62,7 @@ import { setupMultiplayer, pvpVisibility, baseOf } from "./multiplayer.js"; // �
 import { netParams, startNet, hostGame, joinMenu, netEarly, checkMap, NET_MAP } from "./netgame.js"; // §9.156, §9.157, §9.192
 import { p2SpriteMap } from "./p2sprites.js";
 import { saveSlot, loadSlot, loadSlotIndex, takePending, setPending, saveFile, openFile } from "./save.js";
-import { toggleFullscreen } from "./fullscreen.js";
+import { toggleFullscreen, onFullscreenChange, shellSync } from "./fullscreen.js";
 import { loadDomFont, setDomText } from "./domtext.js";
 import { audio } from "./audio.js"; // §9.137
 import { musicPlan, musicParts } from "./music.js"; // §9.161, §9.290
@@ -196,6 +196,7 @@ async function main() {
     for (const k of [...params.keys()]) params.delete(k); // niente salvataggio, campagna, rete...
     params.set("room", "menu");
     history.replaceState(null, "", location.pathname + "?room=menu");
+    shellSync(); // §9.307
   }
   // [§9.180] l'editor di mappe: un ciclo suo, senza partita (editor.js, in
   // un pezzo a parte del bundle: si scarica solo quando lo si apre)
@@ -611,6 +612,7 @@ async function main() {
     saved = early || (loadMode === "slot" ? await loadSlot(roomName) : await takePending()); // §9.190: early, la mappa dell'editor
     params.delete("load");
     history.replaceState(null, "", location.pathname + "?" + params.toString());
+    shellSync(); // §9.307
     if (!saved || saved.room !== roomName) { saved = null; toast(tr("Not a valid save file"), "warning"); }
   }
   if (saved) {
@@ -712,7 +714,7 @@ async function main() {
     cam.resize(w, h);
   };
   window.addEventListener("resize", resize);
-  for (const ev of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(ev, () => { pause.dirty = true; });
+  onFullscreenChange(() => { pause.dirty = true; }); // §9.307: anche nella cornice
   resize();
   // [§9.118] schermaglia: la vista sulla propria base, a misura nota
   // ([§9.155] chi gioca blu sulla base blu)
