@@ -18179,4 +18179,6 @@ compresso", poi, fra le proposte, "ok facciamo i font a più risoluzioni".
   senza la pagina); tutti i test passano. Nel browser, menu e livello 1 a
   densita' 1, 1,25, 1,5 e 2 contro la versione di prima: a 1 i pixel del
   testo identici, a 1,25-2 il testo nitido come il logo (pulsanti, dialoghi,
-  risorse, l'avviso HTML del rendering software); nessun errore.
+  risorse, l'avviso HTML del rendering software), editor a densita' 2;
+  nessun errore. `ui.mjs` in inglese: gli stessi avvisi di prima (220
+  diversi, 1953 in tutto: l'impaginazione non cambia).
