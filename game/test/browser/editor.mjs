@@ -260,13 +260,12 @@ await click(btn3("settings").x, btn3("settings").y);
 await page.waitForSelector('.ed-settings [data-net="name"]');
 await page.fill('.ed-settings [data-net="name"]', "Prova editor");
 // [§9.186, §9.311] le opzioni come nella schermaglia, tutte "a scelta del
-// giocatore" di partenza; qui la CPU statica (un clic a destra sullo stile:
-// choice -> static) e la notte (un clic a sinistra sul giorno e notte:
-// choice -> night, l'ultimo)
+// giocatore" di partenza; qui la CPU statica e la notte (un clic a sinistra
+// su stile e giorno e notte: da "a scelta" all'ultimo valore, static e night)
 const SL = await page.evaluate(() => window.__editor.settingsLayout());
 const half = (key, dir) => { const R = SL.cards.find((q) => q.key === key).card; return [dir < 0 ? R[0] + 20 : R[2] - 20, (R[1] + R[3]) / 2]; };
 check("tutte a scelta del giocatore", await page.evaluate(() => Object.values(window.__editor.ed.settings.v).filter((x) => x === "choice").length === 9));
-await click(...half("style", 1));
+await click(...half("style", -1));
 await click(...half("daynight", -1));
 await click(...at(SL.apply));
 await page.waitForTimeout(300);
