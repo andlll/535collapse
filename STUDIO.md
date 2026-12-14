@@ -18432,3 +18432,54 @@ fiumi e montagne vecchie e rimpiazzali con le nuove".
   coppie; i test unitari (§6.6 con una montagna del generatore; §9.195 e
   §9.271 con il menu); `tools/24_dvmap.mjs --all --check`; nel browser le
   prove dei livelli e del menu.
+- *Dopo (le prove nel browser).* Il match ha ora montagne del generatore:
+  la prova della nebbia (`stealth.js` provaNebbia, `?prova=nebbia`) metteva
+  la torre sul fianco di una di loro, che le copriva il tiro; ora la torre
+  va nel primo posto fuori dalle montagne e con la zona della prova in
+  vista. La prova della minimappa disegna su un disegnatore finto, che ora
+  da' il renderer vero alle texture delle montagne (`minimap.mjs`).
+
+### 9.311 Editor: le impostazioni della mappa come la schermaglia
+
+*Richiesta:* nelle impostazioni della mappa anche giorno e notte (con la
+scelta lasciata al giocatore), la pioggia e in generale tutte le opzioni
+della schermaglia; la scheda, ora un muro di testo, disposta come quella
+della schermaglia.
+
+- *Le opzioni.* La mappa fissa (o lascia al giocatore) tutte le opzioni
+  della schermaglia, non piu' solo difficolta' e stile della CPU:
+  `mapfile.js` MAP_RULES (vittoria, risorse, popolazione, tregua,
+  visibilita', giorno e notte, pioggia: gli stessi valori di
+  `skirmish.js` SK_OPTIONS, un test lo controlla) e MAP_OPTIONS (piu'
+  difficolta' e stile, ognuna con "choice" davanti). `newMap` parte con
+  tutto "a scelta" (`allChoice`); `validateMap` tiene i valori buoni e
+  mette "a scelta" gli altri (le mappe di prima: tutto il resto a scelta,
+  come giocavano). Nella schermaglia (`skuser.js` skForMap, `isFixed`,
+  fixedBy) ogni opzione fissata dalla mappa vale e il suo riquadro ha il
+  lucchetto (`menu.js` locked); anche la tregua 0, che prima con `||` si
+  perdeva.
+- *La schermata.* Non piu' il pannello HTML con le righe di pulsanti
+  (`ed.dom`), ma una schermata disegnata nel canvas come la schermaglia:
+  il titolo in alto; a sinistra il riquadro della mappa (la copertina o
+  "Nessuna copertina", sotto nome e descrizione) e sotto "Carica
+  un'immagine..." (un clic sulla foto fa lo stesso; la x la toglie); a
+  destra la griglia 3 x 3 delle opzioni nello stesso ordine della
+  schermaglia, coi riquadri della schermaglia (`menu.js` drawOptCard:
+  titolo, frecce, icona, valore; "a scelta del giocatore" e' un "?"
+  grande, la pioggia ha le gocce al posto delle particelle), e una quarta
+  fila per la mappa: sfondo (il colore), misure (due caselle), password
+  (una casella; "Togli" se la mappa ha gia' il lucchetto). "Applica"
+  sotto la colonna di mezzo, "Indietro" (annulla) in basso a destra come
+  nella schermaglia; Esc annulla, Invio in una casella applica. Le
+  caselle di testo sono HTML vere sopra il canvas (`.ed-settings`),
+  rimesse al loro posto se cambia la finestra. Con la schermata aperta
+  l'editor disegna solo la mappa velata sotto (non la colonna e il
+  riquadro). `editor.js` settingsLayout, settingsHit (provati per
+  1280 x 720, 1920 x 1080, 2560 x 1440: niente fuori dalla finestra,
+  niente sovrapposizioni).
+- *Verifica.* Test unitari (le opzioni uguali a quelle della schermaglia,
+  la convalida, skForMap con giorno e notte, pioggia, tregua 0 e
+  popolazione fissati, la disposizione); nel browser `editor.mjs` (stile
+  statico e notte coi clic sulle meta' dei riquadri, Applica, la
+  copertina dal riquadro "Carica un'immagine...") e `skcustom.mjs`; le
+  foto della schermata a 1280 x 720 e 1920 x 1080.

@@ -66,14 +66,14 @@ import { Loop } from "./loop.js";
 import { Draw } from "./draw.js";
 import { lodFor } from "./ground.js";
 import { drawSprite } from "./sprites.js";
-import { SK_MAPS, SK_OPTIONS, loadSkirmish } from "./skirmish.js";
-import { skForMap } from "./skuser.js";
+import { SK_MAPS, SK_OPTIONS, loadSkirmish, optionLabel } from "./skirmish.js";
+import { skForMap, registerImage } from "./skuser.js";
 import { NetPanel } from "./netui.js";
 import { setDomText } from "./domtext.js";
-import { glowText } from "./menu.js";
+import { glowText, drawOptCard } from "./menu.js"; // §9.311: i riquadri dei parametri
 import { glassBackdrop } from "./glass.js"; // §9.203
 import { dcos, dsin, dhypot } from "./dmath.js";
-import { newMap, roomToScenario, validateMap, MAP_SIZE, mapSizeOk, MAP_BACKGROUNDS, CPU_DIFFICULTY, CPU_STYLE, SYMMETRY, NAME_MAX, DESC_MAX,
+import { newMap, roomToScenario, validateMap, MAP_SIZE, mapSizeOk, MAP_BACKGROUNDS, MAP_OPTIONS, allChoice, SYMMETRY, NAME_MAX, DESC_MAX,
          testRoom, TEST_ROOM, sidesOk, SIDES, lockOf, lockOpens, isStart, FOG_SETTINGS, FOG_DEFAULTS, fogOf, fogDiff,
          GARRISON_SETTINGS, EDIT_SETTINGS, EDIT_DEFAULTS, settingsOf, settingsPatch } from "./mapfile.js"; // §9.243
 import { EditScene, CATALOG, START, STARTS, SYSTEM, groupsFor, tightBounds, paletteItems, stylesOf, catalogObjects, allowedObjects,
@@ -291,7 +291,7 @@ export const EDITOR_TEXTS = ["Map editor", "Coming soon", "Open map", "This map 
                              "Move the pointer: straight or around the corner. Click: place. Right click: cancel.", "Wall",
                              "The changes to this map will be lost.", "Continue", "Cancel",
                              // [§9.184] salva, apri, impostazioni, simmetria
-                             "Map settings", "Name", "Description", "Width", "Height", "Background", "Difficulty", "CPU style",
+                             "Map settings", "Name", "Description", "Width", "Height", "Size", "Background", "Difficulty", "CPU style", // (§9.311: Size)
                              "Static", "Symmetry", "Apply", "Save in the browser", "Save to file", "Give the map a name.", "Map saved",
                              "Saving failed", "Your maps", "Templates", "Open a file…", "No saved maps yet", "This map will be deleted.",
                              "Delete", "Player's choice", ...Object.values(BG_NAMES), ...Object.values(SYM_NAMES),
@@ -529,6 +529,56 @@ export function openLayout(W, H, nMine = 0, scroll = 0) {
   const fy = top + Math.max(1, mine.length) * (OPEN.h + OPEN.gap) + 6;
   return { mine, rows, first, file: [L + 40, fy, L + OPEN.w - 40, fy + OPEN.h], title: [W / 2, top - 95],
            heads: [[L + OPEN.w / 2, top - 30], [R + OPEN.w / 2, top - 30]], left: [L, top, L + OPEN.w, top + h] };
+}
+
+// [§9.311] Le impostazioni della mappa, come la schermata della schermaglia
+// (menu.js skLayout): il riquadro della mappa a sinistra, largo uguale, la
+// griglia dei parametri a destra, 3 colonne; le prime tre file nell'ordine
+// della schermaglia (SK_OPTIONS), la quarta della mappa (sfondo, misure,
+// password). La foto 3:2, rimpicciolita se nome e descrizione non ci stanno.
+export const SETTING_CARDS = [...Object.keys(MAP_OPTIONS), "background", "size", "password"];
+export function settingsLayout(W, H) {
+  const top = 110, gap = 18, nRows = Math.ceil(SETTING_CARDS.length / 3);
+  const lx1 = Math.max(30, W * 0.05), LW = Math.min(440, W * 0.33);
+  const ch = Math.min(185, (H - top - 120 - (nRows - 1) * gap) / nRows);
+  const gx1 = lx1 + LW + 40, gx2 = W - 40, cw = (gx2 - gx1 - 2 * gap) / 3;
+  const cards = SETTING_CARDS.map((key, k) => {
+    const x = gx1 + (k % 3) * (cw + gap), y = top + Math.floor(k / 3) * (ch + gap);
+    return { key, card: [x, y, x + cw, y + ch] };
+  });
+  const card = [lx1, top, lx1 + LW, top + nRows * ch + (nRows - 1) * gap];
+  let pw = LW - 40, ph = Math.round(pw * 2 / 3);
+  const room = card[3] - card[1] - 20 - 16 - 44 - 12 - 90 - 20; // (sotto: il nome, almeno 90 px di descrizione)
+  if (ph > room) { ph = Math.max(80, Math.round(room)); pw = Math.round(ph * 1.5); }
+  const px = lx1 + (LW - pw) / 2, photo = [px, top + 20, px + pw, top + 20 + ph];
+  const name = [lx1 + 20, photo[3] + 16, card[2] - 20, photo[3] + 60];
+  const desc = [lx1 + 20, name[3] + 12, card[2] - 20, card[3] - 20];
+  const fy = Math.min(H - 59, Math.max(H - 100, card[3] + 14));
+  const sx = gx1 + cw + gap;
+  // le caselle delle misure e della password, a meta' del loro riquadro
+  const C = (k) => cards.find((q) => q.key === k).card;
+  const [zx1, zy1, zx2, zy2] = C("size"), zy = (zy1 + zy2) / 2 + 2, zw = Math.min(96, (zx2 - zx1 - 60) / 2);
+  const [qx1, qy1, qx2, qy2] = C("password"), qy = (qy1 + qy2) / 2 + 2;
+  return { cards, card, photo, name, desc, uncover: [photo[2] - 20, photo[1] + 20, 14], cover: [card[0], fy, card[2], fy + 55],
+           apply: [sx, H - 100, sx + cw, H - 45], back: [gx2 - 30, H - 72.5, 30],
+           sizeW: [(zx1 + zx2) / 2 - 14 - zw, zy - 17, (zx1 + zx2) / 2 - 14, zy + 17], sizeH: [(zx1 + zx2) / 2 + 14, zy - 17, (zx1 + zx2) / 2 + 14 + zw, zy + 17],
+           pw: [qx1 + 24, qy - 17, qx2 - 24, qy + 17], unlock: [qx1 + 40, qy2 - 40, qx2 - 40, qy2 - 8] };
+}
+// cosa c'e' sotto il puntatore nelle impostazioni: { kind, key?, dir?, card? }
+export function settingsHit(SL, mx, my, hasCover, hasLock) {
+  if (hasCover && dhypot(mx - SL.uncover[0], my - SL.uncover[1]) <= SL.uncover[2]) return { kind: "uncover" };
+  if (!hasCover && inRect(mx, my, SL.photo)) return { kind: "photo" };
+  if (inRect(mx, my, SL.cover)) return { kind: "cover" };
+  if (inRect(mx, my, SL.apply)) return { kind: "apply" };
+  if (dhypot(mx - SL.back[0], my - SL.back[1]) <= SL.back[2]) return { kind: "back" };
+  for (const q of SL.cards) {
+    const [x1, y1, x2, y2] = q.card;
+    if (!inRect(mx, my, q.card)) continue;
+    if (q.key === "size") return null;
+    if (q.key === "password") return hasLock && inRect(mx, my, SL.unlock) ? { kind: "unlock", card: q } : { kind: "pwtip", card: q };
+    return { kind: "opt", key: q.key, dir: mx < (x1 + x2) / 2 ? -1 : 1, card: q };
+  }
+  return null;
 }
 
 // [§9.182] La conferma: il testo e i pulsanti in fila, al centro. [§9.187]
@@ -1684,103 +1734,206 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     }
     mark(value);
   };
+  // [§9.311, richiesta dell'autore: "nelle impostazioni della mappa devono
+  // esserci anche controlli per giorno notte (anche li lasciando l'opzione
+  // per far scegliere al giocatore), per la pioggia e in generale per tutte
+  // le opzioni che si trovano nella schermaglia. Forse ha piu' senso
+  // ristrutturare la scheda in modo che sia uguale a quella della
+  // schermaglia come posizione degli oggetti?"] Le impostazioni della mappa
+  // come la schermata della schermaglia (menu.js skLayout, drawOptCard): a
+  // sinistra il riquadro della mappa (la copertina, il nome, la
+  // descrizione; sotto "Carica un'immagine"), a destra i riquadri dei
+  // parametri, nello stesso ordine, ognuno anche "a scelta del giocatore",
+  // e una fila in piu' per la mappa (sfondo, misure, password); "Applica"
+  // sotto la colonna di mezzo, "Indietro" (annulla) in basso a destra. Il
+  // disegno nel canvas; nome, descrizione, misure e password caselle HTML
+  // vere sopra il canvas (ed.settings.fields).
+  let coverSeq = 0;
+  const showCover = (S) => {
+    const src = S.v.cover;
+    if (S.coverFor === src) return;
+    S.coverFor = src;
+    S.coverSprite = null;
+    if (!src) return;
+    fetch(src).then((res) => res.blob()).then((b) => registerImage(assets, "__edcover_" + coverSeq++, b))
+      .then((n) => { if (S.coverFor === src) S.coverSprite = n; }, (e) => console.error(e));
+  };
+  const closeSettings = () => {
+    const S = ed.settings;
+    if (!S) return;
+    S.fields.root.remove();
+    ed.settings = null;
+    input.releaseAll();
+  };
   const openSettings = () => {
-    const m = scene.map, v = { width: m.width, height: m.height, background: m.background, ...m.cpu };
-    const [p, close] = panel(tr("Map settings"));
-    const name = textField(p, tr("Name"), m.name, NAME_MAX);
-    const desc = textField(p, tr("Description"), m.description || "", DESC_MAX, true);
-    // [§9.185, richiesta dell'autore] la copertina, come la foto delle
-    // mappe della schermaglia (720 x 480, §9.121): un'immagine caricata,
-    // ritagliata al centro e compressa (mapstore.js makeCover)
-    v.cover = m.cover || null;
-    const cov = line(p, tr("Cover"));
-    const img = document.createElement("img"), none = document.createElement("div");
-    Object.assign(img.style, { width: "180px", height: "120px", objectFit: "cover", borderRadius: "10px", border: "1px solid rgba(0, 0, 0, .2)" });
-    Object.assign(none.style, { width: "180px", height: "120px", borderRadius: "10px", border: "1px dashed rgba(0, 0, 0, .3)",
-                                display: "flex", alignItems: "center", justifyContent: "center" });
-    setDomText(none, tr("No cover"), { font: "overdue", colour: "#666", width: 170, center: true });
-    img.dataset.net = "cover";
-    // (con display: flex nello stile l'attributo hidden non basta)
-    const showCover = () => { img.hidden = !v.cover; none.style.display = v.cover ? "none" : "flex"; if (v.cover) img.src = v.cover; };
-    const coverBtns = document.createElement("div");
-    Object.assign(coverBtns.style, { display: "flex", flexDirection: "column", gap: "6px", justifyContent: "center" });
-    cov.append(img, none, coverBtns);
-    const load = p.button(coverBtns, tr("Load an image…"), () => {
-      const input = document.createElement("input");
-      input.type = "file"; input.accept = "image/*";
-      input.style.cssText = "position:fixed;left:-9999px;top:-9999px;";
-      document.body.append(input);
-      input.onchange = async () => {
-        const file = input.files && input.files[0];
-        input.remove();
-        if (!file) return;
-        try { v.cover = await makeCover(file); showCover(); p.status(""); } catch (e) { console.error(e); p.status(tr("This image could not be read."), "error"); }
-      };
-      input.click();
-    }, { name: "cover-load" });
-    const drop = p.button(coverBtns, tr("Remove"), () => { v.cover = null; showCover(); }, { name: "cover-remove" });
-    for (const b of [load, drop]) Object.assign(b.style, { minWidth: "0", height: "32px", padding: "0 12px" });
-    showCover();
-    // [§9.233, richiesta dell'autore] larghezza e altezza: numeri interi da
-    // scrivere, fra MAP_SIZE.min e MAP_SIZE.max (controllati con "Applica")
-    const size = (key, label, value) => {
-      const row = line(p, label), t = document.createElement("input");
-      Object.assign(t, { type: "number", min: MAP_SIZE.min, max: MAP_SIZE.max, step: 1, value: String(value) });
-      t.inputMode = "numeric"; t.dataset.net = key;
-      Object.assign(t.style, INPUT, { width: "130px", flex: "0 0 130px" });
-      const unit = document.createElement("div");
-      setDomText(unit, "px", { font: "overdue", colour: "#666", width: 30 });
-      Object.assign(unit.style, { alignSelf: "center" });
-      row.append(t, unit);
+    const m = scene.map;
+    const v = { width: m.width, height: m.height, background: m.background, ...allChoice(), ...m.cpu, cover: m.cover || null, lock: m.lock || null };
+    const root = document.createElement("div");
+    Object.assign(root.style, { position: "fixed", left: "0", top: "0", width: "0", height: "0", zIndex: "20" });
+    root.className = "ed-settings";
+    // i tasti battuti qui non arrivano all'editor (input.js ascolta window);
+    // Esc chiude anche da dentro una casella
+    for (const ev of ["keydown", "keyup", "keypress"]) {
+      root.addEventListener(ev, (e) => {
+        e.stopPropagation();
+        if (ev === "keydown" && e.key === "Escape") closeSettings();
+        if (ev === "keydown" && e.key === "Enter" && e.target.tagName === "INPUT") applySettings();
+      });
+    }
+    const field = (tag, net, props = {}, style = {}) => {
+      const t = document.createElement(tag);
+      Object.assign(t, props);
+      t.dataset.net = net;
+      t.spellcheck = false;
+      Object.assign(t.style, INPUT, { position: "absolute", margin: "0" }, style);
+      root.append(t);
       return t;
     };
-    const wIn = size("width", tr("Width"), v.width), hIn = size("height", tr("Height"), v.height);
-    choice(p, "background", tr("Background"), MAP_BACKGROUNDS, (b) => tr(BG_NAMES[b]), v.background, (x) => { v.background = x; });
-    // [§9.186] "a scelta del giocatore": li sceglie chi lancia la partita
-    const cpuName = (names) => (q) => tr(q === "choice" ? "Player's choice" : q === "static" ? "Static" : names[q]);
-    choice(p, "difficulty", tr("Difficulty"), CPU_DIFFICULTY, cpuName(SK_OPTIONS.difficulty.names), v.difficulty, (x) => { v.difficulty = x; });
-    choice(p, "style", tr("CPU style"), CPU_STYLE, cpuName(SK_OPTIONS.style.names), v.style, (x) => { v.style = x; });
-    // [§9.198, richiesta dell'autore] la password per modificarla (vuota:
-    // resta quella di prima; "Togli": nessuna); giocarla resta libero
-    v.lock = m.lock || null;
-    const pwRow = line(p, tr("Password"));
-    const pw = document.createElement("input");
-    pw.type = "password"; pw.maxLength = 64; pw.autocomplete = "new-password"; pw.dataset.net = "password";
-    Object.assign(pw.style, INPUT, { flex: "1 1 160px" });
-    const pwNote = document.createElement("div");
-    Object.assign(pwNote.style, { flex: "1 1 100%" });
-    const showLock = () => {
-      pw.placeholder = tr(v.lock ? "Set (leave empty to keep it)" : "No password");
-      setDomText(pwNote, tr("Only who knows it can edit the map in the editor; anyone can play it."), { font: "overdue", colour: "#666", width: 420 });
+    const fields = {
+      root,
+      name: field("input", "name", { type: "text", maxLength: NAME_MAX, value: m.name || "", placeholder: tr("Name") }, { textAlign: "center", fontSize: "18px" }),
+      desc: field("textarea", "description", { maxLength: DESC_MAX, value: m.description || "", placeholder: tr("Description") }, { resize: "none" }),
+      width: field("input", "width", { type: "number", min: MAP_SIZE.min, max: MAP_SIZE.max, step: 1, value: String(m.width), inputMode: "numeric" }, { textAlign: "center", padding: "6px 4px" }),
+      height: field("input", "height", { type: "number", min: MAP_SIZE.min, max: MAP_SIZE.max, step: 1, value: String(m.height), inputMode: "numeric" }, { textAlign: "center", padding: "6px 4px" }),
+      password: field("input", "password", { type: "password", maxLength: 64, autocomplete: "new-password" }, { textAlign: "center", padding: "6px 8px" }),
     };
-    const pwDrop = p.button(pwRow, tr("Remove"), () => { v.lock = null; pw.value = ""; showLock(); }, { name: "password-remove" });
-    Object.assign(pwDrop.style, { minWidth: "0", height: "32px", padding: "0 12px" });
-    pwRow.prepend(pw);
-    pwRow.append(pwNote);
-    showLock();
-    const row = p.row();
-    p.button(row, tr("Apply"), () => {
-      const num = (t) => (/^\s*\d+\s*$/.test(t.value) ? Number(t.value) : NaN);
-      v.width = num(wIn); v.height = num(hIn);
-      if (!mapSizeOk(v.width) || !mapSizeOk(v.height)) {
-        p.status(tr(SIZE_RANGE, { min: MAP_SIZE.min, max: MAP_SIZE.max }), "error");
-        (mapSizeOk(v.width) ? hIn : wIn).focus();
-        return;
-      }
-      const resize = v.width !== m.width || v.height !== m.height || v.background !== m.background;
-      Object.assign(m, { name: name.value.trim().slice(0, NAME_MAX), description: desc.value.trim().slice(0, DESC_MAX),
-                         width: v.width, height: v.height, background: v.background,
-                         cpu: { difficulty: v.difficulty, style: v.style } });
-      if (v.cover) m.cover = v.cover; else delete m.cover;
-      if (pw.value) v.lock = lockOf(pw.value); // §9.198
-      if (v.lock) m.lock = v.lock; else delete m.lock;
-      ed.meta = true;
-      close();
-      if (resize) rebuildScene();
-    }, { primary: true, name: "apply" });
-    p.button(row, tr("Cancel"), close);
-    name.focus();
+    document.body.append(root);
+    ed.settings = { v, fields, hover: null, status: "", coverFor: undefined, coverSprite: null, at: null };
+    ed.hover = null;
+    placeSettings();
+    showCover(ed.settings);
+    fields.name.focus();
   };
+  // le caselle HTML sopra i loro riquadri (di nuovo se la finestra cambia)
+  const placeSettings = () => {
+    const S = ed.settings, W = view.cssW, H = view.cssH, at = W + "x" + H + ":" + !!S.v.lock;
+    if (S.at === at) return;
+    S.at = at;
+    const SL = settingsLayout(W, H), F = S.fields, rc = canvas.getBoundingClientRect();
+    const put = (el, R) => Object.assign(el.style, { left: rc.left + R[0] + "px", top: rc.top + R[1] + "px", width: R[2] - R[0] + "px", height: R[3] - R[1] + "px" });
+    put(F.name, SL.name);
+    put(F.desc, SL.desc);
+    put(F.width, SL.sizeW);
+    put(F.height, SL.sizeH);
+    put(F.password, SL.pw);
+    F.password.placeholder = tr(S.v.lock ? "Set (leave empty to keep it)" : "No password");
+  };
+  const applySettings = () => {
+    const S = ed.settings;
+    if (!S) return;
+    const m = scene.map, v = S.v, F = S.fields;
+    const num = (t) => (/^\s*\d+\s*$/.test(t.value) ? Number(t.value) : NaN);
+    v.width = num(F.width); v.height = num(F.height);
+    if (!mapSizeOk(v.width) || !mapSizeOk(v.height)) {
+      S.status = tr(SIZE_RANGE, { min: MAP_SIZE.min, max: MAP_SIZE.max });
+      (mapSizeOk(v.width) ? F.height : F.width).focus();
+      return;
+    }
+    const resize = v.width !== m.width || v.height !== m.height || v.background !== m.background;
+    Object.assign(m, { name: F.name.value.trim().slice(0, NAME_MAX), description: F.desc.value.trim().slice(0, DESC_MAX),
+                       width: v.width, height: v.height, background: v.background,
+                       cpu: Object.fromEntries(Object.keys(MAP_OPTIONS).map((k) => [k, v[k]])) });
+    if (v.cover) m.cover = v.cover; else delete m.cover;
+    if (F.password.value) v.lock = lockOf(F.password.value); // §9.198
+    if (v.lock) m.lock = v.lock; else delete m.lock;
+    ed.meta = true;
+    closeSettings();
+    if (resize) rebuildScene();
+  };
+  // la copertina: un'immagine caricata, ritagliata al centro e compressa
+  // (§9.185, mapstore.js makeCover)
+  const loadCover = () => {
+    const S = ed.settings, input2 = document.createElement("input");
+    input2.type = "file"; input2.accept = "image/*"; input2.dataset.net = "cover-file";
+    input2.style.cssText = "position:fixed;left:-9999px;top:-9999px;";
+    document.body.append(input2);
+    input2.onchange = async () => {
+      const file = input2.files && input2.files[0];
+      input2.remove();
+      if (!file || ed.settings !== S) return;
+      try { S.v.cover = await makeCover(file); S.status = ""; showCover(S); } catch (e) { console.error(e); S.status = tr("This image could not be read."); }
+    };
+    input2.click();
+  };
+  // il passo con le impostazioni aperte: il puntatore, i clic
+  const settingsStep = (W, H, mx, my, K) => {
+    const S = ed.settings, SL = settingsLayout(W, H), v = S.v;
+    placeSettings();
+    S.hover = !input.inside ? null : settingsHit(SL, mx, my, !!v.cover, !!v.lock);
+    if (K(27)) { closeSettings(); return; }
+    if (!input.mouseReleased[0] || !S.hover) return;
+    const h = S.hover;
+    if (h.kind === "opt") {
+      const vs = h.key === "background" ? MAP_BACKGROUNDS : MAP_OPTIONS[h.key], k = vs.indexOf(v[h.key]);
+      v[h.key] = vs[((k < 0 ? 0 : k) + h.dir + vs.length) % vs.length];
+    } else if (h.kind === "back") closeSettings();
+    else if (h.kind === "apply") applySettings();
+    else if (h.kind === "cover" || h.kind === "photo") loadCover();
+    else if (h.kind === "uncover") { v.cover = null; showCover(S); }
+    else if (h.kind === "unlock") { v.lock = null; S.fields.password.value = ""; placeSettings(); }
+  };
+  // i nomi dei valori (come nella schermaglia; "a scelta del giocatore")
+  const optName = (key, val) => (val === "choice" ? tr("Player's choice") : key === "style" && val === "static" ? tr("Static") : optionLabel(key, val));
+  const BG_SWATCH = { green1: 0x5a8c78, city2: 0x96a5aa, city1: 0x7d878c }; // (BGR: il prato, il lastricato, la pietra)
+  const drawSettings = (W, H) => {
+    const S = ed.settings, SL = settingsLayout(W, H), v = S.v, h = S.hover;
+    draw.setColour(c.black); draw.setAlpha(0.5); draw.rectangle(0, 0, W, H);
+    draw.setHalign("center"); draw.setValign("middle");
+    draw.setFont("gui_sblocco");
+    glowText(draw, W / 2, 55, tr("Map settings"));
+    // la mappa: il riquadro, la copertina (o il posto vuoto)
+    const [cx1, cy1, cx2, cy2] = SL.card, P = SL.photo;
+    draw.setAlpha(0.69);
+    draw.roundrectColourExt(cx1, cy1, cx2, cy2, 50, 50, c.white, c.white, false);
+    const spr = S.coverSprite && assets.sprites[S.coverSprite];
+    if (spr) {
+      const k = Math.min((P[2] - P[0]) / spr.width, (P[3] - P[1]) / spr.height);
+      draw.spriteExt(S.coverSprite, 0, (P[0] + P[2]) / 2, (P[1] + P[3]) / 2, k, k, 0, c.white, 1);
+      const [ux, uy, ur] = SL.uncover, on = h && h.kind === "uncover";
+      draw.setAlpha(on ? 0.9 : 0.6);
+      draw.circleColour(ux, uy, ur, on ? 0x3030c0 : DARK, on ? 0x3030c0 : DARK, false);
+      draw.setAlpha(1);
+      draw.lineWidthColour(ux - 5, uy - 5, ux + 5, uy + 5, 2, c.white, c.white);
+      draw.lineWidthColour(ux + 5, uy - 5, ux - 5, uy + 5, 2, c.white, c.white);
+    } else {
+      draw.setAlpha(h && h.kind === "photo" ? 0.5 : 0.35);
+      draw.roundrectColourExt(P[0], P[1], P[2], P[3], 30, 30, c.gray, c.gray, false);
+      draw.setFont("overdue"); draw.setColour(c.black); draw.setAlpha(0.6);
+      draw.text((P[0] + P[2]) / 2, (P[1] + P[3]) / 2, tr("No cover"));
+    }
+    draw.setFont("GUI_1");
+    button(SL.cover, tr("Load an image…"), h && h.kind === "cover");
+    // i parametri
+    for (const q of SL.cards) {
+      const hov = h && h.card === q ? h.dir ?? 0 : null;
+      if (q.key === "background") {
+        drawOptCard(draw, q.card, { title: tr("Background"), label: tr(BG_NAMES[v.background]), hover: hov });
+        const [x1, y1, x2, y2] = q.card, mx2 = (x1 + x2) / 2, my2 = (y1 + y2) / 2 + 2, sw = Math.min(64, x2 - x1 - 90), sh = Math.min(40, (y2 - y1) - 80);
+        draw.setAlpha(0.95);
+        draw.roundrectColourExt(mx2 - sw / 2, my2 - sh / 2, mx2 + sw / 2, my2 + sh / 2, 14, 14, BG_SWATCH[v.background], BG_SWATCH[v.background], false);
+      } else if (q.key === "size") {
+        drawOptCard(draw, q.card, { title: tr("Size"), label: "px", arrows: false });
+        draw.setFont("overdue"); draw.setColour(c.black); draw.setAlpha(0.7);
+        draw.text((SL.sizeW[2] + SL.sizeH[0]) / 2, (SL.sizeW[1] + SL.sizeW[3]) / 2, "x");
+      } else if (q.key === "password") {
+        drawOptCard(draw, q.card, { title: tr("Password"), label: v.lock ? tr("Remove") : "", arrows: false, hover: h && h.kind === "unlock" ? 0 : null });
+      } else {
+        const title = tr(SK_OPTIONS[q.key].label);
+        drawOptCard(draw, q.card, { title, key: q.key, value: v[q.key], label: optName(q.key, v[q.key]), hover: hov });
+      }
+    }
+    button(SL.apply, tr("Apply"), h && h.kind === "apply");
+    const [bx, by, br] = SL.back;
+    draw.setAlpha(h && h.kind === "back" ? 0.99 : 0.69);
+    draw.circleColour(bx, by, br, c.white, c.white, false);
+    draw.setAlpha(1);
+    draw.spriteExt("ico_indietro", 0, bx, by, 0.6, 0.6, 0, c.white, 1);
+    if (S.status) { draw.setFont("overdue"); glowText(draw, (SL.apply[0] + SL.apply[2]) / 2, SL.apply[1] - 22, S.status); }
+    if (h && h.kind === "pwtip") tooltip(mx0() + 14, my0(), tr("Only who knows it can edit the map in the editor; anyone can play it."));
+    draw.setColour(c.white);
+    draw.setAlpha(1);
+  };
+  const mx0 = () => input.x, my0 = () => input.y;
   // [§9.188] Salvare: dove la mappa e' collegata (il suo posto nel browser,
   // il suo file) o, la prima volta, dove si sceglie. where: { browser, file }.
   // Il file: riscritto se e' collegato, se no "Salva con nome" (che lo
@@ -1929,6 +2082,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     if (ed.tool === "brush" && ed.brush.kind === "grass") { if (!tufts) makeTufts(); uiParts.step(); } // §9.218
     if (ed.loading || ed.dom) return;
     const W = view.cssW, H = view.cssH, L = layoutNow(), mx = input.x, my = input.y; // (§9.206: col riquadro della nebbia)
+    if (ed.settings) { settingsStep(W, H, mx, my, (k) => input.pressed.has(k)); return; } // §9.311
     const [rx, ry] = view.toRoom(mx, my);
     // ([§9.199] Ctrl anche se gia' lasciato, se il tasto e' stato premuto con
     // Ctrl tenuto: su una macchina lenta Ctrl+S arriva cosi')
@@ -2737,6 +2891,9 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     const W = view.cssW, H = view.cssH, L = layoutNow(), map = scene.map;
     r.setProjection(0, 0, W, H);
     draw.reset();
+    // [§9.311] le impostazioni come una schermata a se' (la schermaglia):
+    // sopra la mappa velata, senza la colonna, il riquadro e le scritte
+    if (ed.settings) { drawSettings(W, H); draw.setAlpha(1); return; }
     // il titolo, e la mappa: nome (o "Nuova mappa") e misure
     draw.setHalign("center"); draw.setValign("middle");
     // ([§9.187, richiesta dell'autore] niente titolo "Editor di mappe": grande
@@ -3447,6 +3604,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
                       layout: () => editorLayout(view.cssW, view.cssH, ed.colScroll),
                       openLayout: () => openLayout(view.cssW, view.cssH, ed.open && ed.open.mine ? ed.open.mine.length : 0, ed.open ? ed.open.scroll : 0),
                       confirmLayout: () => confirmLayout(view.cssW, view.cssH, ed.confirm ? ed.confirm.buttons.length : 2),
+                      settingsLayout: () => settingsLayout(view.cssW, view.cssH), openSettings, // §9.311
                       palette: () => paletteNow(editorLayout(view.cssW, view.cssH, ed.colScroll).panel),
                       get scene() { return scene; }, openTemplate, catalog: () => catalog, dirty, quickSave, openPanel, testMap, openSaved, // (§9.198: openSaved)
                       brushLayout: () => brushLayout(editorLayout(view.cssW, view.cssH, ed.colScroll).panel),

@@ -1487,6 +1487,8 @@ export const TEXTS = {
   "Description": { it: "Descrizione", es: "Descripción", pt: "Descrição", de: "Beschreibung", fr: "Description" },
   "Width": { it: "Larghezza", es: "Anchura", pt: "Largura", de: "Breite", fr: "Largeur" },
   "Height": { it: "Altezza", es: "Altura", pt: "Altura", de: "Höhe", fr: "Hauteur" },
+  // [§9.311] le misure della mappa, nel loro riquadro
+  "Size": { it: "Dimensioni", es: "Tamaño", pt: "Tamanho", de: "Größe", fr: "Taille" },
   "Background": { it: "Sfondo", es: "Fondo", pt: "Fundo", de: "Hintergrund", fr: "Fond" },
   // ([§9.189] la statica reagisce, le manca l'economia)
   "Static": { it: "Statica (senza economia)", es: "Estática (sin economía)", pt: "Estática (sem economia)", de: "Statisch (ohne Wirtschaft)", fr: "Statique (sans économie)" },

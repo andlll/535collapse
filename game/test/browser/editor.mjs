@@ -257,15 +257,20 @@ await page.goto(`${base}/index.html?room=editor`);
 await page.waitForFunction(() => window.__editor && window.__editor.ready, null, { timeout: 120000 });
 const L3 = await page.evaluate(() => window.__editor.layout()), btn3 = (k) => L3.buttons.find((b) => b.key === k);
 await click(btn3("settings").x, btn3("settings").y);
-await page.waitForSelector(".net-panel input");
-await page.fill(".net-panel input", "Prova editor");
-// [§9.186] la CPU: "a scelta del giocatore" di partenza; qui la statica
-check("CPU a scelta del giocatore", await page.locator('.net-panel [data-net="difficulty-choice"].primary').count() === 1
-      && await page.locator('.net-panel [data-net="style-choice"].primary').count() === 1);
-await page.locator('.net-panel [data-net="style-static"]').click();
-await page.locator('.net-panel [data-net="apply"]').click();
+await page.waitForSelector('.ed-settings [data-net="name"]');
+await page.fill('.ed-settings [data-net="name"]', "Prova editor");
+// [§9.186, §9.311] le opzioni come nella schermaglia, tutte "a scelta del
+// giocatore" di partenza; qui la CPU statica (un clic a destra sullo stile:
+// choice -> static) e la notte (un clic a sinistra sul giorno e notte:
+// choice -> night, l'ultimo)
+const SL = await page.evaluate(() => window.__editor.settingsLayout());
+const half = (key, dir) => { const R = SL.cards.find((q) => q.key === key).card; return [dir < 0 ? R[0] + 20 : R[2] - 20, (R[1] + R[3]) / 2]; };
+check("tutte a scelta del giocatore", await page.evaluate(() => Object.values(window.__editor.ed.settings.v).filter((x) => x === "choice").length === 9));
+await click(...half("style", 1));
+await click(...half("daynight", -1));
+await click(...at(SL.apply));
 await page.waitForTimeout(300);
-check("impostazioni applicate", await page.evaluate(() => { const m = window.__editor.scene.map; return m.name === "Prova editor" && m.cpu.style === "static" && m.cpu.difficulty === "choice" && !window.__editor.ed.dom; }));
+check("impostazioni applicate", await page.evaluate(() => { const m = window.__editor.scene.map; return m.name === "Prova editor" && m.cpu.style === "static" && m.cpu.daynight === "night" && m.cpu.difficulty === "choice" && m.cpu.rain === "choice" && !window.__editor.ed.settings && !document.querySelector(".ed-settings"); }));
 await click(btn3("insert").x, btn3("insert").y);
 await page.waitForFunction(() => window.__editor.catalog() === "ready", null, { timeout: 120000 });
 // [§9.186] la simmetria e' dello strumento: la riga in fondo al riquadro
@@ -439,13 +444,14 @@ const png = await page.evaluate(() => {
   return c.toDataURL("image/png").split(",")[1];
 });
 await click(btn3("settings").x, btn3("settings").y);
-await page.waitForSelector(".net-panel input");
-await page.fill(".net-panel input", "Con copertina");
-const [chooser2] = await Promise.all([page.waitForEvent("filechooser"), page.locator('.net-panel [data-net="cover-load"]').click()]);
+await page.waitForSelector('.ed-settings [data-net="name"]');
+await page.fill('.ed-settings [data-net="name"]', "Con copertina");
+const SL2 = await page.evaluate(() => window.__editor.settingsLayout());
+const [chooser2] = await Promise.all([page.waitForEvent("filechooser"), click(...at(SL2.cover))]);
 await chooser2.setFiles({ name: "prova.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
-await page.waitForFunction(() => { const i = document.querySelector('.net-panel img[data-net="cover"]'); return i && !i.hidden && i.naturalWidth > 0; }, null, { timeout: 10000 });
-const coverDims = await page.evaluate(() => { const i = document.querySelector('.net-panel img[data-net="cover"]'); return [i.naturalWidth, i.naturalHeight]; });
-await page.locator('.net-panel [data-net="apply"]').click();
+await page.waitForFunction(() => { const S = window.__editor.ed.settings; return S && S.v.cover && S.coverSprite; }, null, { timeout: 10000 });
+const coverDims = await page.evaluate(() => new Promise((ok) => { const i = new Image(); i.onload = () => ok([i.naturalWidth, i.naturalHeight]); i.src = window.__editor.ed.settings.v.cover; }));
+await click(...at(SL2.apply));
 await page.waitForTimeout(200);
 const cover = await page.evaluate(() => (window.__editor.scene.map.cover || "").slice(0, 30));
 check("la copertina 720 x 480", coverDims[0] === 720 && coverDims[1] === 480 && /^data:image\/(webp|jpeg);base64,/.test(cover));

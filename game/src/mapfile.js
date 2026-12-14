@@ -42,6 +42,22 @@ export const MAP_BACKGROUNDS = ["green1", "city2", "city1"];
 export const PATCH_BACKGROUNDS = [...MAP_BACKGROUNDS, "sabbia"];
 export const CPU_DIFFICULTY = ["choice", "easy", "normal", "hard", "rigged"];
 export const CPU_STYLE = ["choice", "balanced", "aggressive", "defensive", "economic", "raider", "random", "static"];
+// [§9.311, richiesta dell'autore: "nelle impostazioni della mappa devono
+// esserci anche controlli per giorno notte (anche li lasciando l'opzione per
+// far scegliere al giocatore), per la pioggia e in generale per tutte le
+// opzioni che si trovano nella schermaglia"] i valori delle altre opzioni
+// della schermaglia (skirmish.js SK_OPTIONS, gli stessi: test/skuser.test.mjs).
+// Nella mappa stanno in `cpu` con difficolta' e stile (il nome di prima: le
+// impostazioni della partita), "choice" se le sceglie il giocatore.
+export const MAP_RULES = {
+  victory: ["conquest", "townhall", "score20", "score40", "score60"], resources: ["low", "normal", "high"],
+  pop: [50, 75, 99], truce: [0, 5, 10], fog: ["normal", "explored", "none"], daynight: ["cycle", "day", "night"],
+  rain: ["normal", "frequent", "off"],
+};
+// tutte, nell'ordine della schermaglia, coi valori ammessi nella mappa
+export const MAP_OPTIONS = { difficulty: CPU_DIFFICULTY, style: CPU_STYLE,
+                             ...Object.fromEntries(Object.entries(MAP_RULES).map(([k, vs]) => [k, ["choice", ...vs]])) };
+export const allChoice = () => Object.fromEntries(Object.keys(MAP_OPTIONS).map((k) => [k, "choice"]));
 export const SYMMETRY = ["none", "diagonal", "horizontal", "vertical"];
 export const NAME_MAX = 40, DESC_MAX = 600;
 // [§9.191, richiesta dell'autore] Gli schieramenti: le partenze (il centro)
@@ -183,7 +199,7 @@ export function newMap({ name = "", width = 6000, height = 6000, background = MA
   return { format: MAP_FORMAT, version: MAP_VERSION, name, width, height, background, colour: MAP_COLOUR,
            view: { x: 0, y: 0, w: 3000, h: 2000 },
            instances: [], roads: [], rivers: [], bridges: [], patches: [], mountains: [], meadows: [],
-           description: "", cpu: { difficulty: "choice", style: "choice" } };
+           description: "", cpu: allChoice() }; // §9.311
 }
 
 // [§9.184] La convalida di una mappa che arriva da fuori (un file, il
@@ -303,8 +319,9 @@ export function validateMap(data, allowed, objects) {
       return l.map((f) => cleanMeadow(f, inPt) || (bad("meadows"), null)).filter(Boolean);
     })(),
     description: str(data.description, DESC_MAX) ? data.description : "",
-    cpu: { difficulty: CPU_DIFFICULTY.includes(data.cpu && data.cpu.difficulty) ? data.cpu.difficulty : "choice",
-           style: CPU_STYLE.includes(data.cpu && data.cpu.style) ? data.cpu.style : "choice" },
+    // ([§9.311] tutte le opzioni della schermaglia; quelle che mancano, nelle
+    // mappe di prima: a scelta del giocatore)
+    cpu: Object.fromEntries(Object.entries(MAP_OPTIONS).map(([k, vs]) => [k, data.cpu && vs.includes(data.cpu[k]) ? data.cpu[k] : "choice"])),
   };
   // [§9.198] la password per modificarla (solo l'impronta: lockOf)
   if (data.lock !== undefined) {

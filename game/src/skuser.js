@@ -12,7 +12,7 @@
 // mappa dentro: la room non e' fra quelle del gioco), il ritorno al menu.
 
 import { listMaps, loadMap, openMapFile, putService } from "./mapstore.js";
-import { validateMap, testRoom, TEST_ROOM, sidesOk, hallsOk, redStart, START } from "./mapfile.js";
+import { validateMap, testRoom, TEST_ROOM, sidesOk, hallsOk, redStart, START, MAP_OPTIONS } from "./mapfile.js";
 import { mountainGeometry } from "./mountains.js"; // §9.214
 
 // l'ultima mappa dell'editor scelta nella schermaglia (il suo id nel browser)
@@ -26,16 +26,19 @@ export function rememberUserMap(id) {
 // schermaglia del giocatore, con difficolta' e stile della CPU della mappa
 // se sono fissati (anche "Prova mappa", editor.js); [§9.191] la partenza
 // del giocatore e' quella rossa (non a caso come nelle mappe del gioco)
+// ([§9.311] e tutte le altre opzioni fissate dalla mappa)
 export function skForMap(sk, map) {
-  const cpu = map && map.cpu;
-  return { ...sk, map: TEST_ROOM, difficulty: !cpu || cpu.difficulty === "choice" ? sk.difficulty : cpu.difficulty,
-           style: !cpu || cpu.style === "choice" ? sk.style : cpu.style, ...(map ? { start: redStart(map) } : {}),
+  const fixed = Object.fromEntries(Object.keys(MAP_OPTIONS).filter((k) => isFixed(map, k)).map((k) => [k, map.cpu[k]]));
+  return { ...sk, map: TEST_ROOM, ...fixed, ...(map ? { start: redStart(map) } : {}),
            // [§9.232] senza un municipio per parte niente vittoria Municipio
            // (la schermaglia la mostra in grigio; "Prova mappa": Conquista)
-           ...(map && sk.victory === "townhall" && !hallsOk(map) ? { victory: "conquest" } : {}) };
+           ...(map && (fixed.victory ?? sk.victory) === "townhall" && !hallsOk(map) ? { victory: "conquest" } : {}) };
 }
-// il parametro `key` fissato dalla mappa (null: a scelta del giocatore)
-export const fixedBy = (map, key) => (map && map.cpu && map.cpu[key] && map.cpu[key] !== "choice" ? map.cpu[key] : null);
+// il parametro `key` e' fissato dalla mappa (no: a scelta del giocatore);
+// ([§9.311] la tregua puo' essere 0: si guarda se c'e', non se e' vero)
+export const isFixed = (map, key) => !!(map && map.cpu) && map.cpu[key] !== undefined && map.cpu[key] !== null && map.cpu[key] !== "choice";
+// il valore fissato dalla mappa, o null
+export const fixedBy = (map, key) => (isFixed(map, key) ? map.cpu[key] : null);
 
 // Le voci della schermata: { user: true, id (nel browser) o file, name,
 // state: "idle" | "loading" | "ok" | "bad", map, sides (§9.191: una

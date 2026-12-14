@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { editorLayout, hitTest, EditorView, TOOLS, ACTIONS, EDITS, LABEL, DESC, EDITOR_TEXTS, VIEW_MIN, VIEW_MAX, VIEW_MARGIN,
+import { settingsLayout, settingsHit, SETTING_CARDS, editorLayout, hitTest, EditorView, TOOLS, ACTIONS, EDITS, LABEL, DESC, EDITOR_TEXTS, VIEW_MIN, VIEW_MAX, VIEW_MARGIN,
          openLayout, TEMPLATES, mapLabel, paletteLayout, confirmLayout, brushLayout, BRUSH_W, BRUSH_SPACING, brushSpacing, symLayout,
          lineLayout, segDist, LINE_MIN, LINE_MAX, LINE_DEFAULT, LINE_KEY, lineKind, fogLayout, fogValue, sliderValue, sliderPos, roundTo, slAt, PEAK_RANGE } from "../src/editor.js";
 import { EditScene, CATALOG, variantOf, SYSTEM, START, HOUSES, paletteItems, stylesOf, catalogObjects, allowedObjects,
@@ -21,7 +21,7 @@ import { lodFor } from "../src/ground.js";
 import { riverGeometry, ISO } from "../src/rivers.js";
 import { fogSight, FOG_SIGHT } from "../src/enemies.js";
 import { fogDensity, BANK } from "../src/stealth.js";
-import { skForMap, fixedBy } from "../src/skuser.js";
+import { skForMap, fixedBy, isFixed } from "../src/skuser.js";
 import { roomLabel } from "../src/menu.js";
 import { setLanguage } from "../src/i18n.js";
 import { TEXTS } from "../src/texts.js";
@@ -283,7 +283,7 @@ test("§9.184 convalida delle mappe", { skip: !existsSync(OBJECTS) }, async () =
     assert.deepEqual(v.map.rivers, sc.rivers || []);
     assert.deepEqual(v.map.roads, sc.roads || []);
     assert.equal(v.map.symmetry, undefined); // §9.186: la simmetria e' degli strumenti
-    assert.deepEqual(v.map.cpu, { difficulty: "choice", style: "choice" }); // §9.186: a scelta del giocatore
+    assert.deepEqual(v.map.cpu, allChoice()); // §9.186: a scelta del giocatore (§9.311: tutte le opzioni)
   }
   const ok = { ...newMap(), instances: [{ object: "albero", x: 100, y: 100, sprite: objects.albero.choices[2] }],
                cpu: { difficulty: "hard", style: "static" }, symmetry: "vertical", evil: "<script>" }; // (symmetry: d'ora in poi si perde)
@@ -531,6 +531,13 @@ test("§9.190 la CPU della mappa e le etichette degli slot", () => {
   assert.equal(fixedBy({ cpu: { difficulty: "choice", style: "raider" } }, "difficulty"), null);
   assert.equal(fixedBy({ cpu: { difficulty: "choice", style: "raider" } }, "style"), "raider");
   assert.equal(fixedBy(null, "style"), null);
+  // [§9.311] tutte le opzioni della schermaglia: la tregua 0 (no) e' fissata
+  // anche se e' 0; il municipio senza municipi diventa Conquista
+  const all = { ...allChoice(), daynight: "night", rain: "off", truce: 0, pop: 99, victory: "townhall" };
+  assert.deepEqual(skForMap({ ...sk, truce: 10, daynight: "cycle", rain: "normal", pop: 50 }, m(all)),
+                   { ...sk, map: TEST_ROOM, daynight: "night", rain: "off", truce: 0, pop: 99, victory: "conquest", start: "A" });
+  assert.equal(isFixed({ cpu: { truce: 0 } }, "truce"), true);
+  assert.equal(isFixed({ cpu: { truce: "choice" } }, "truce"), false);
 
   setLanguage("en");
   assert.equal(roomLabel("sk_padus"), "Skirmish: Padania");
@@ -867,7 +874,7 @@ test("§9.206 le impostazioni della nebbia", () => {
 
 // [§9.232, richiesta dell'autore] le bandierine solo per la vista iniziale;
 // le partite senza centro citta'; le mappe salvate prima tengono i centri
-import { hallsOk, hallsOf, MAP_VERSION } from "../src/mapfile.js";
+import { hallsOk, hallsOf, MAP_VERSION, allChoice, MAP_RULES, MAP_OPTIONS } from "../src/mapfile.js";
 test("§9.232 bandierine, municipi, le mappe della versione 1", () => {
   const I = (object, x, y, extra = {}) => ({ object, x, y, scale_x: 1, scale_y: 1, rotation: 0, ...extra });
   const objects = { centro: { sprite: "cc_spr" }, ally_warrior: { sprite: "w" } }, allowed = new Set(["centro", "ally_warrior"]);
@@ -922,4 +929,33 @@ test("§9.263 slider fluidi", () => {
   assert.equal(brushSpacing(3.5), 82.5);
   assert.equal(brushSpacing(0), 180);
   assert.equal(brushSpacing(5), 60);
+});
+
+// [§9.311] le impostazioni della mappa come la schermaglia: le opzioni della
+// mappa sono quelle della schermaglia (stessi valori, piu' "a scelta"); la
+// convalida tiene quelle buone e le altre a scelta; la griglia 3 x 4 nella
+// finestra, senza sovrapposizioni, coi riquadri della schermaglia per primi
+test("§9.311 le impostazioni della mappa: tutte le opzioni della schermaglia", () => {
+  assert.deepEqual(Object.keys(MAP_OPTIONS), Object.keys(SK_OPTIONS));
+  for (const [k, vs] of Object.entries(MAP_RULES)) assert.deepEqual(vs, SK_OPTIONS[k].values, k);
+  const raw = { ...newMap({ name: "x" }), cpu: { daynight: "night", rain: "storm", truce: 0, pop: "99" } };
+  const v = validateMap(raw, allowedObjects(), {});
+  assert.deepEqual(v.map.cpu, { ...allChoice(), daynight: "night", truce: 0 });
+  for (const [W, H] of [[1280, 720], [1920, 1080], [2560, 1440]]) {
+    const SL = settingsLayout(W, H);
+    assert.deepEqual(SL.cards.map((q) => q.key), SETTING_CARDS);
+    assert.deepEqual(SL.cards.slice(0, 9).map((q) => q.key), Object.keys(SK_OPTIONS));
+    const boxes = [SL.card, ...SL.cards.map((q) => q.card), SL.apply, SL.cover];
+    for (const R of boxes) assert.ok(R[0] >= 0 && R[1] >= 0 && R[2] <= W && R[3] <= H, W + "x" + H + " " + R);
+    for (let a = 0; a < boxes.length; a++) for (let b = a + 1; b < boxes.length; b++) {
+      const A = boxes[a], B = boxes[b];
+      assert.ok(A[2] <= B[0] || B[2] <= A[0] || A[3] <= B[1] || B[3] <= A[1], W + "x" + H + ": " + a + " " + b);
+    }
+    // nome e descrizione dentro il riquadro della mappa, sotto la foto
+    assert.ok(SL.name[1] >= SL.photo[3] && SL.desc[1] >= SL.name[3] && SL.desc[3] <= SL.card[3] && SL.desc[3] - SL.desc[1] >= 80);
+    const q = SL.cards[0], [x1, y1, x2, y2] = q.card;
+    assert.deepEqual(settingsHit(SL, x1 + 5, (y1 + y2) / 2, false, false), { kind: "opt", key: q.key, dir: -1, card: q });
+    assert.equal(settingsHit(SL, x2 - 5, (y1 + y2) / 2, false, false).dir, 1);
+    assert.equal(settingsHit(SL, (SL.apply[0] + SL.apply[2]) / 2, (SL.apply[1] + SL.apply[3]) / 2, false, false).kind, "apply");
+  }
 });

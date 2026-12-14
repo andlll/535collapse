@@ -43,7 +43,7 @@ import { saveUnlock } from "./progress.js";
 import { audio } from "./audio.js"; // §9.168
 import { irandomRange } from "./gm.js";
 import { SK_MAPS, SK_OPTIONS, loadSkirmish, saveSkirmish, optionLabel } from "./skirmish.js";
-import { userMapList, loadUserMap, openUserFile, playUserMap, registerImage, coverImage, skForMap, fixedBy, lastUserMap,
+import { userMapList, loadUserMap, openUserFile, playUserMap, registerImage, coverImage, skForMap, fixedBy, isFixed, lastUserMap,
          rememberUserMap } from "./skuser.js"; // §9.190
 import { Particles, partType } from "./particles.js";
 import { datan2, dcos, dhypot, dsin } from "./dmath.js"; // §9.152
@@ -257,9 +257,10 @@ const offline = (i, r) => !!i.skNet && r.kind === "opt" && CPU_ONLY.has(r.key);
 // impostazioni della mappa, §9.184): in grigio col lucchetto, col valore
 // della mappa
 const userMapOf = (i) => { const m = mapAt(i); return m && m.user && m.state === "ok" ? m.map : null; };
-const locked = (i, r) => r.kind === "opt" && CPU_ONLY.has(r.key) && !!fixedBy(userMapOf(i), r.key);
+// ([§9.311] e tutte le altre opzioni, se la mappa le fissa)
+const locked = (i, r) => r.kind === "opt" && isFixed(userMapOf(i), r.key);
 const held = (i, r) => offline(i, r) || locked(i, r);
-const optValue = (i, key) => (CPU_ONLY.has(key) && fixedBy(userMapOf(i), key)) || i.sk[key];
+const optValue = (i, key) => (isFixed(userMapOf(i), key) ? fixedBy(userMapOf(i), key) : i.sk[key]);
 // [§9.232, richiesta dell'autore: "i giocatori possano giocare senza centro
 // citta' volendo (in quel caso l'obiettivo di distruggere il centro citta'
 // per vincere e' grayed out)"] su una mappa dell'editor senza un municipio
@@ -813,6 +814,53 @@ function drawGrid(i, d, W, H, L, m) {
   d.setValign("middle");
 }
 
+// [§9.311] Un riquadro di parametro come nella schermaglia, per le
+// impostazioni della mappa dell'editor: il titolo in alto, l'icona del
+// valore fra le due frecce (hover: -1 / 1 la freccia sotto il puntatore, 0
+// il riquadro), il nome del valore in basso. key null: niente icona (il
+// riquadro lo riempie chi chiama); value "choice": a scelta del giocatore,
+// l'omino (chi lancia la partita). arrows: false per un riquadro senza.
+export function drawOptCard(d, card, { title, key = null, value = null, label = "", hover = null, arrows = true, faded = false }) {
+  const [x1, y1, x2, y2] = card, cx = (x1 + x2) / 2, iy = (y1 + y2) / 2 + 2;
+  d.setHalign("center");
+  d.setValign("middle");
+  d.setAlpha(hover !== null ? 0.9 : 0.69);
+  d.roundrectColourExt(x1, y1, x2, y2, 40, 40, c.white, c.white, false);
+  d.setFont("overdue");
+  d.setColour(c.black);
+  d.setAlpha(0.8);
+  scaledText(d, cx, y1 + 26, title, x2 - x1 - 2 * SK_TEXT_PAD);
+  if (key) {
+    iconFade = faded ? 0.3 : 1;
+    if (value === "choice") { // a scelta del giocatore: un "?" grande
+      d.setFont("overdue"); d.setColour(DARK); d.setAlpha(0.7 * iconFade);
+      d.textTransformed(cx, iy, "?", Math.max(1, Math.min(4.4, (y2 - y1 - 74) / 22)));
+    } else if (key === "rain") { // (nella schermaglia le particelle: qui le gocce)
+      const k = Math.max(0.4, Math.min(1, (y2 - y1 - 74) / 64)), [nx, ny] = { normal: [3, 2], frequent: [5, 3] }[value] || [0, 0];
+      d.setAlpha(0.7 * iconFade);
+      for (let a = 0; a < nx; a++) for (let b = 0; b < ny; b++) { // a file sfalsate, inclinate
+        const gx = cx + (a - (nx - 1) / 2) * 22 * k + (b % 2) * 11 * k, gy = iy + (b - (ny - 1) / 2) * 22 * k;
+        d.lineWidthColour(gx + 4 * k, gy - 8 * k, gx - 4 * k, gy + 8 * k, 3.5 * k, DARK, DARK);
+      }
+      d.setAlpha(1);
+    } else {
+      iconScale = skIconScale(x2 - x1, y2 - y1, key, value);
+      drawOptIcon(d, key, value, cx, iy, null);
+    }
+    iconFade = 1;
+    iconScale = 1;
+  }
+  if (arrows) {
+    arrow(d, x1 + 24, iy, 14, -1, hover === -1);
+    arrow(d, x2 - 24, iy, 14, 1, hover === 1);
+  }
+  d.setFont("overdue");
+  d.setColour(c.black);
+  d.setAlpha(faded ? 0.35 : 0.8);
+  if (label) scaledText(d, cx, y2 - 24, label, x2 - x1 - 2 * SK_TEXT_PAD);
+  d.setAlpha(1);
+}
+
 // una freccia a sinistra (dir -1) o a destra (dir 1). [§9.131, richiesta
 // dell'autore] il disegno dell'autore (ico_sk_freccia, indietro), specchiato
 // per avanti, al posto del triangolo di linee: alta quanto il triangolo
@@ -932,7 +980,7 @@ function skRainStep(i, L) {
       life: [Math.floor(fall / (speed + 1.5)), Math.floor(fall / speed)] });
     SK_DROP.fall = fall;
   }
-  const n = { normal: 1, frequent: 3, off: 0 }[i.sk.rain] || 0;
+  const n = { normal: 1, frequent: 3, off: 0 }[optValue(i, "rain")] || 0; // (§9.311: o quella della mappa)
   for (let k = 0; k < n; k++) i.skRain.create(i.skRainPs, x1 + 55 + vrand() * (x2 - x1 - 90), y1 + 44, SK_DROP, 1); // fra le frecce
   i.skRain.step();
 }
