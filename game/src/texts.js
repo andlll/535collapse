@@ -1540,6 +1540,9 @@ export const TEXTS = {
   "The Town hall victory needs a town centre on each side (Insert, Buildings): choose another victory.": { it: "La vittoria Municipio ha bisogno di un centro città per parte (Inserisci, Edifici): scegli un'altra vittoria.", es: "La victoria Ayuntamiento necesita un centro urbano por bando (Insertar, Edificios): elige otra victoria.", pt: "A vitória Prefeitura precisa de um centro da cidade para cada lado (Inserir, Edifícios): escolha outra vitória.", de: "Der Sieg Rathaus braucht ein Dorfzentrum pro Seite (Einfügen, Gebäude): wähle einen anderen Sieg.", fr: "La victoire Hôtel de ville demande un centre-ville par camp (Insérer, Bâtiments) : choisis une autre victoire." },
   "A skirmish map needs a red and a blue starting position (Insert, Setup).": { it: "Una mappa della schermaglia ha bisogno di una partenza rossa e di una blu (Inserisci, Regia).", es: "Un mapa de escaramuza necesita una salida roja y una azul (Insertar, Dirección).", pt: "Um mapa de escaramuça precisa de uma partida vermelha e de uma azul (Inserir, Direção).", de: "Eine Gefechtskarte braucht eine rote und eine blaue Startposition (Einfügen, Regie).", fr: "Une carte d'escarmouche a besoin d'un départ rouge et d'un départ bleu (Insérer, Régie)." },
   "Back to the editor": { it: "Torna all'editor", es: "Volver al editor", pt: "Voltar ao editor", de: "Zurück zum Editor", fr: "Retour à l'éditeur" },
+  // [§9.299] i pulsanti della vittoria (endgame.js victoryButtons)
+  "Next level": { it: "Livello successivo", es: "Siguiente nivel", pt: "Próximo nível", de: "Nächstes Level", fr: "Niveau suivant" },
+  "Continue playing": { it: "Continua a giocare", es: "Seguir jugando", pt: "Continuar a jogar", de: "Weiterspielen", fr: "Continuer à jouer" },
   // [§9.190] le mappe dell'editor nella schermaglia
   // [§9.193] unita' ed edifici degli schieramenti in "Inserisci"
   "Units": { it: "Unità", es: "Unidades", pt: "Unidades", de: "Einheiten", fr: "Unités" },

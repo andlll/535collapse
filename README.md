@@ -22,7 +22,7 @@ Metodo e convenzioni da [andlll/n_redux](https://github.com/andlll/n_redux)
 | `game/assets/`, `game/dist/` | no | atlas, maschere, scene (tools 05–07) e bundle JS: si rigenerano |
 | `mappe/` | sì | le mappe del gioco, tutte fatte o aperte con l'editor del gioco (file `.dvmap`, §9.259, §9.271-§9.272): il tutorial (`match`), i livelli 1-8 e le cinque schermaglie (`sk_*`) |
 | `scenari/` | sì | le stesse mappe convertite per il gioco (tools 24); la CI controlla che corrispondano |
-| `nuovi/` | sì | sprite e oggetti nuovi dell'autore (il monastero): `nuovi.json`, `sprites/` |
+| `nuovi/` | sì | sprite e oggetti nuovi dell'autore (il monastero, il faro): `nuovi.json`, `sprites/` |
 
 ## Rigenerare
 
@@ -42,14 +42,21 @@ python3 tools/05_atlas.py       # atlas WebP per gruppo -> game/assets/ (~2 minu
 python3 tools/06_masks.py       # maschere di collisione -> game/assets/masks.json
 python3 tools/07_scene.py       # room -> game/assets/rooms/
 python3 tools/18_audio.py       # effetti sonori -> game/assets/audio/ (serve ffmpeg)
+python3 tools/25_glifo.py <gif> <nome>   # un glifo animato (GIF) -> nuovi/sprites/<nome>/ (§9.297)
 cd game && npm install && npm run build   # bundle -> game/dist/
 python3 -m http.server 8000 --directory game
 ```
 
 I font dell'interfaccia sono Cinzel e Cinzel Decorative (OFL, `nuovi/font/`,
-§9.47), rasterizzati da `05_atlas.py`. Il logo del menu "Dust Veil: Collapse"
+§9.47), rasterizzati da `05_atlas.py` alla misura del gioco e a 1,5x e 2x
+per gli schermi ad alta densita' (§9.304: `draw.js` `fontSheet`). Il logo del menu "Dust Veil: Collapse"
 (`nuovi/sprites/logo_dustveil.png`, §9.72) si rifa' con `python3 tools/13_logo.py`
-solo se cambiano testo, font o misura. Le origini degli sprite del
+solo se cambiano testo, font o misura. Il logo di Mount Fuji Software della schermata di
+caricamento (§9.305: `nuovi/logo/mtfuji.png`, un tracciato per faccia e per lettera in
+`game/src/logodata.js`, animato da `game/src/loadlogo.js`, un punto d'ingresso a parte del
+bundle) e gli sprite del logo di vetro del menu principale (§9.306:
+`nuovi/sprites/logo_mtfuji_sdf.png`, la distanza dal bordo, e `logo_mtfuji.png`) si rifanno
+con `python3 tools/26_logo.py` (richiede numpy, scipy e potracer) solo se cambia l'immagine. Le origini degli sprite del
 lavoratore nemico (`nuovi/sprites/omino_blu/`, §9.49) e scala e posizione
 degli sprite danneggiati dell'autore (§9.85) si ricalcolano con
 `python3 tools/14_allinea.py` (richiede numpy) se cambiano le immagini. Le texture dei
@@ -58,12 +65,15 @@ acqua, sassolini, grana di carta) si rifanno con `python3 tools/15_fiumi.py` (do
 `tools/01`) solo se cambiano i dipinti da cui vengono. La texture delle montagne del generatore
 (`nuovi/montagne/roccia.png`, §9.213, dalla pietra di montagna9) si rifa' con `python3 tools/20_montagne.py`
 (dopo `tools/01`); la sabbia del pennello (`nuovi/sfondi/sabbia.png`, §9.219: il prato ricolorato) con `python3 tools/22_sabbia.py` (dopo `tools/01`); la prova di stile delle montagne (fogli PNG accanto ai disegni dell'autore) con
-`node tools/21_prova_montagne.mjs`; la prova nel browser dello strumento montagna dell'editor con `node game/test/browser/mountains.mjs` (senza server: i file li serve Playwright). Le mappe del gioco (§9.271: niente piu' Tiled) sono in `mappe/` come file `.dvmap`, quelli che l'editor salva su file: si aprono nell'editor ("Apri", "Apri un file"), si modificano e si risalvano sopra; `node tools/24_dvmap.mjs --all` le fa diventare `scenari/<room>.json` (il nome del file e' la room: `match`, `lvl01`..`lvl08`, `sk_padus`...; [§9.272] per il tutorial e il livello 1 lo scenario prende il posto della room di GameMaker, come per il livello 2) con le regole di "Prova mappa" (il blu diventa il nemico, le bandierine solo la vista iniziale; nelle schermaglie la bandierina e' anche il centro della sua parte, nei livelli i municipi sono centri), poi `tools/07`. Gli oggetti dei livelli (monastero, il fiume grande col ponte da riparare, rovine, casse...) sono nella scheda "Speciali" dell'editor; i gruppi della regia (`group`) e i percorsi (`paths`) restano nella mappa. I ponti dei livelli sono quelli modulari (rampe e moduli, §9.253). La foto di ogni mappa nella schermata della
+`node tools/21_prova_montagne.mjs`; la prova nel browser dello strumento montagna dell'editor con `node game/test/browser/mountains.mjs` (senza server: i file li serve Playwright). Le mappe del gioco (§9.271: niente piu' Tiled) sono in `mappe/` come file `.dvmap`, quelli che l'editor salva su file: si aprono nell'editor ("Apri", "Apri un file"), si modificano e si risalvano sopra; `node tools/24_dvmap.mjs --all` le fa diventare `scenari/<room>.json` (il nome del file e' la room: `match`, `lvl01`..`lvl08`, `sk_padus`...; [§9.272] per il tutorial e il livello 1 lo scenario prende il posto della room di GameMaker, come per il livello 2) con le regole di "Prova mappa" (il blu diventa il nemico, le bandierine solo la vista iniziale; nelle schermaglie la bandierina e' anche il centro della sua parte, nei livelli i municipi sono centri), poi `tools/07`. Gli oggetti dei livelli (monastero, il fiume grande col ponte da riparare, rovine, casse, il faro delle campagne §9.293...) sono nella scheda "Speciali" dell'editor; i gruppi della regia (`group`) e i percorsi (`paths`) restano nella mappa. I ponti dei livelli sono quelli modulari (rampe e moduli, §9.253). La foto di ogni mappa nella schermata della
 schermaglia (`nuovi/sprites/sk_*_cartolina.png`, §9.121) la fa `node tools/17_cartoline.mjs` col gioco
 in esecuzione (e poi `tools/05`). Le foto delle macchie a particelle nella scheda "Natura" dell'editor
 (`nuovi/sprites/ed_natura_*.png`, §9.203) le fa `node tools/19_natura.mjs` allo stesso modo (poi `tools/05`). Gli effetti sonori (`nuovi/audio/`: i file d'origine, i tagli
 delle varianti in `audio.json`, fonti e licenze in `CREDITI.md`, §9.137) li fa
-`python3 tools/18_audio.py` (serve ffmpeg) -> `game/assets/audio/`.
+`python3 tools/18_audio.py` (serve ffmpeg) -> `game/assets/audio/`. Alla vittoria (e alla sconfitta) la musica sfuma nel secondo della sfocatura e poi suona `vittoria` (o `sconfitta`) una volta, col volume della musica (§9.294, §9.295). Per la vittoria e la sconfitta `tools/18` scrive anche
+l'inviluppo del suono (`"inviluppo": true`: il volume per banda e i colpi);
+`game/src/endfx.js` lo usa per mettere a tempo gli effetti della fine (il
+glifo, il fuoco, l'alone, le faville; §9.297; per la vittoria la luce, §9.298).
 
 Poi `http://127.0.0.1:8000/` (menu) o `?room=match`, `?room=lvl01`,
 `?room=lvl02`, `?room=lvl03`, `?room=lvl04` (il fiume e il ponte, §9.40), `?room=lvl06` (la mappa del livello 6, §9.100), `?room=lvl07` (l'arciere nella nebbia, §9.178), `?room=lvl08` (le razzie nella tempesta, §9.259-§9.262), `?room=lvl09` (i due valichi, §9.274), `?room=sk_padus` (la schermaglia su Padus, coi parametri scelti nel menu, §9.118) per entrare direttamente in una room; `?room=editor` apre l'editor di mappe (§9.180-§9.184: mappe da schermaglia; modelli, "Inserisci", "Sposta", annulla e ripeti, salva e apri nel browser o su file `.dvmap`, impostazioni con la copertina, simmetria degli strumenti, pennello ovale per boschi e texture, polilinea per fiumi e strade, montagne del generatore in due passi, cresta e base (§9.213-§9.214), file collegati, "Prova mappa" nella room `custom`). Sono giocabili il menu
@@ -75,7 +85,7 @@ col puntatore uscito dalla finestra; nelle opzioni grafiche si può
 bloccare il mouse nella finestra), X/Z o la rotella per lo zoom (morbido, §9.83), J per
 andare all'ultimo allarme d'attacco della minimappa (§9.108),
 **F3** per il pannello di diagnostica (anche `?diag=1`: tempo CPU e, se
-il browser lo espone, tempo GPU per frame); `?musica=loop3` (o `loop1`, `loop2`, `loop4`) per ascoltare un brano solo in qualunque room (§9.277; il brano 4 e' quello del menu principale, §9.287; ogni room scarica e decodifica solo i brani della sua scaletta, nella barra di caricamento, §9.290); `?fps=30` per il
+il browser lo espone, tempo GPU per frame); `?musica=loop3` (o `loop1`, `loop2`, `loop4`) per ascoltare un brano solo in qualunque room (§9.277; il brano 4 e' quello del menu principale, §9.287, che parte con una dissolvenza di 3 s e tutte le parti tranne le percussioni, che entrano due giri dopo, §9.292; ogni room scarica e decodifica solo i brani della sua scaletta, nella barra di caricamento, §9.290); `?fps=30` per il
 tetto a 30 fps. Nelle opzioni grafiche "Quality" (Alta, Media, Bassa)
 disegna il mondo a risoluzione ridotta sugli schermi ad alta densita',
 lasciando nitida l'interfaccia (e, in Media e Bassa, l'erba piu' rada);
@@ -125,7 +135,7 @@ node game/test/browser/skcustom.mjs                     # le mappe dell'editor n
 node game/test/browser/edstyles.mjs                     # le mappe dell'editor nella partita: stili di case e alberi, municipi in piu', la sconfitta con l'ultimo, la nebbia
 node game/test/browser/nocentro.mjs                     # una mappa dell'editor senza centri citta' (le bandierine solo per la vista) e di misure qualsiasi
 node game/test/browser/pausevol.mjs                     # il menu di pausa: i cursori del volume di musica ed effetti, il contatore FPS fra le opzioni grafiche
-node game/test/browser/startgate.mjs                    # a fine caricamento il livello aspetta un clic o un tasto, che non arriva al gioco; il menu e le prove no (§9.291)
+node game/test/browser/startgate.mjs                    # a fine caricamento il livello (e il menu, §9.292) aspetta un clic o un tasto, che non arriva al gioco; le prove no (§9.291); la musica del menu parte senza percussioni
 node game/test/browser/netmap.mjs                       # la partita online su una mappa dell'editor (WebRTC vero): chi entra la riceve, la tiene, la seconda volta no
 node game/test/browser/alarms.mjs                       # allarmi d'attacco sulla minimappa: per zona, anelli, J, suggerimento
 node game/test/browser/minimap.mjs                      # clic sulla minimappa: sposta la view, ordini col destro, riquadro della view

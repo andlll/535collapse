@@ -27,11 +27,31 @@
   #loading { position: fixed; left: 50%; top: 50%; width: min(60vw, 480px);
              transform: translate(-50%, -50%); color: #e8e2d0;
              font: 16px/1.4 system-ui, sans-serif; text-align: center; }
-  #loading-track { height: 8px; margin-top: 10px; background: #3a3d33; border-radius: 4px; overflow: hidden; }
-  #loading-bar { height: 100%; width: 0; background: #c8b98a; transition: width .15s; }
-  /* [§9.291] a fine caricamento: "Clicca o premi un tasto per iniziare", che pulsa piano */
-  #loading.gate #loading-track { display: none; }
-  #loading.gate #loading-text { animation: gate 1.8s ease-in-out infinite; }
+  /* [§9.305] il logo di Mount Fuji Software (src/loadlogo.js): un <svg> per
+     pezzo, animati; lo spazio e' riservato da subito (aspect-ratio dal
+     logo, altezza fissa sotto) */
+  #logo { position: relative; height: min(40vh, 340px); aspect-ratio: 841 / 1109; margin: 0 auto 34px; color: #e8e2d0; }
+  #logo svg { position: absolute; overflow: visible; will-change: transform, opacity; }
+  #logo .shine { position: absolute; inset: 0; pointer-events: none; opacity: 0;
+                 background: linear-gradient(105deg, transparent 40%, rgba(255,250,230,.95) 50%, transparent 60%);
+                 background-size: 300% 100%; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
+  /* la barra (rombi come la faccia in alto del cubo) e la scritta finale
+     nello stesso posto, di altezza fissa: passando dall'una all'altra non
+     si sposta niente */
+  #status { position: relative; height: 28px; }
+  #bar { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+         display: flex; gap: 9px; height: 12px; transition: opacity .5s; }
+  #bar i { width: 20px; height: 12px; background: #e8e2d0; opacity: .14;
+           clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); transition: opacity .3s; }
+  #bar i.on { opacity: 1; }
+  #bar i.now { animation: now .8s ease-in-out infinite alternate; }
+  @keyframes now { from { opacity: .25; } to { opacity: .8; } }
+  #loading-text { position: absolute; left: 0; right: 0; top: 0; white-space: nowrap; opacity: 0; }
+  /* [§9.291] a fine caricamento: "Clicca o premi un tasto per iniziare", che
+     compare al posto dei rombi e pulsa piano */
+  #loading.gate #bar { opacity: 0; }
+  #loading.gate #loading-text { opacity: 1; animation: gatein .6s ease-out .2s both, gate 1.8s ease-in-out .8s infinite; }
+  @keyframes gatein { from { opacity: 0; } to { opacity: 1; } }
   @keyframes gate { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
   #message { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%);
              max-width: min(90vw, 720px); padding: 10px 16px; border-radius: 8px;
@@ -51,11 +71,13 @@
 </head>
 <body>
 <canvas id="game"></canvas>
-<!-- il testo si mostra col font del gioco (domtext.js), non prima -->
-<div id="loading"><div id="loading-text" style="visibility: hidden">Loading…</div><div id="loading-track"><div id="loading-bar"></div></div></div>
+<!-- [§9.305] il logo e i rombi (src/loadlogo.js); la scritta finale col
+     font del gioco (domtext.js) -->
+<div id="loading"><div id="logo"></div><div id="status"><div id="bar"></div><div id="loading-text"></div></div></div>
 <div id="message" hidden></div>
 <div id="toast" hidden></div>
 <pre id="diag" hidden></pre>
+<script type="module" src="./dist/loadlogo.js"></script>
 <script type="module" src="./dist/app.js"></script>
 </body>
 </html>

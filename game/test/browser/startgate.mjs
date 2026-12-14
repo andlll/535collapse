@@ -8,8 +8,11 @@
 //               a livello partito la sceglie)
 //   audio     = dopo il gesto l'audio e' sbloccato e la musica del livello
 //               suona (le sue parti caricate con la barra, §9.290)
-//   menu      = il menu non aspetta; le prove automatiche senza ?attesa=1
-//               partono subito
+//   logo      = [§9.305] il logo dei 17 pezzi fermo nella posa al cartello,
+//               i rombi della barra tutti accesi
+//   menu      = [§9.292] anche il menu aspetta; poi la sua musica suona con
+//               tutte le parti tranne le percussioni; le prove automatiche
+//               senza ?attesa=1 partono subito
 // Esce con codice 1 se qualcosa non torna.
 //
 //   python3 -m http.server 8123 --directory game     (in un altro terminale)
@@ -41,6 +44,14 @@ await open("room=lvl02&attesa=1");
 await page.waitForTimeout(1500);
 const s0 = await state();
 check("fermo: il cartello, il mondo al passo 0", s0.gate && s0.step === 0 && s0.text === "Click or press a key to start");
+// [§9.305] il logo: 17 pezzi, fermo nella posa al cartello (niente si
+// sposta passando dai rombi alla scritta), i rombi tutti accesi
+const where = () => page.evaluate(() => JSON.stringify([...document.querySelectorAll("#logo svg, #status")].map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y]; })));
+const settled = await page.waitForFunction(() => window.dvLoad && window.dvLoad.settled, null, { timeout: 10000 }).then(() => true).catch(() => false);
+const w0 = await where();
+await page.waitForTimeout(1000);
+const lg = await page.evaluate(() => ({ n: document.querySelectorAll("#logo svg").length, on: document.querySelectorAll("#bar i.on").length, fx: window.dvLoad.effect }));
+check("logo: 17 pezzi fermi nella posa, rombi accesi", settled && lg.n === 17 && lg.on === 9 && w0 === await where());
 await page.keyboard.press("Escape");
 await page.waitForFunction(() => window.__game.world._stepNo > 30, null, { timeout: 60000 }).catch(() => {});
 const s1 = await state();
@@ -82,11 +93,29 @@ if (at) {
   check("controprova: a livello partito lo stesso riquadro sceglie", !!at2 && (await chosen()) > 0);
 }
 
-// menu e prove senza ?attesa=1: subito
+// [§9.292] anche il menu aspetta (senza il gesto la sua musica non
+// partiva); dopo, la musica del menu (il brano 4) suona con tutte le parti
+// tranne le percussioni, che entrano due giri dopo
+await open("room=menu&attesa=1");
+await page.waitForTimeout(1500);
+const m0 = await state();
+check("menu: il cartello, il mondo al passo 0", m0.gate && m0.step === 0);
+await page.keyboard.press("Enter");
+await page.waitForFunction(() => window.__game.world._stepNo > 30, null, { timeout: 60000 }).catch(() => {});
+const m1 = await state();
+check("menu: parte dopo il tasto", m1.step > 30 && !m1.gate);
+const mu = await page.waitForFunction(() => {
+  const a = window.__game.audio, L = a.layers;
+  const up = (n) => L.has(n) && L.get(n).target > 0;
+  return a.ctx && a.ctx.state === "running" && a.brano && a.brano.name === "loop4" &&
+    ["musica4_organ", "musica4_string1", "musica4_evil", "musica4_sub", "musica4_string2"].every(up) && !up("musica4_drums");
+}, null, { timeout: 30000 }).then(() => true).catch(() => false);
+check("menu: la musica con tutte le parti tranne le percussioni", mu);
+// le prove senza ?attesa=1: subito, anche il menu
 await open("room=menu");
 await page.waitForFunction(() => window.__game.world._stepNo > 30, null, { timeout: 60000 }).catch(() => {});
 const s3 = await state();
-check("menu: niente attesa", s3.step > 30 && !s3.gate);
+check("menu senza ?attesa=1: subito", s3.step > 30 && !s3.gate);
 await open("room=lvl02");
 await page.waitForFunction(() => window.__game.world._stepNo > 30, null, { timeout: 60000 }).catch(() => {});
 const s4 = await state();

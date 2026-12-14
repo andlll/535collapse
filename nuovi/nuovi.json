@@ -59,6 +59,13 @@
     "monastero_piazza": {
       "origin": "centro"
     },
+    "faro": {
+      "origin": "maschera",
+      "fette": 64
+    },
+    "faro_cappello": {
+      "origin": [275, 702]
+    },
     "Fiume_Completo": {
       "origin": "centro",
       "maschera": "alpha",
@@ -181,6 +188,16 @@
       "maschera": "alpha",
       "fette": 32,
       "gruppo": "terreno"
+    },
+    "logo_mtfuji": {
+      "origin": "centro",
+      "gruppo": "gui",
+      "nota": "[§9.306] il logo di Mount Fuji Software, bianco, nel menu principale col vetro spento (tools/26_logo.py)"
+    },
+    "logo_mtfuji_sdf": {
+      "origin": "centro",
+      "gruppo": "gui",
+      "nota": "[§9.306] la distanza dal bordo del logo di Mount Fuji Software nell'alpha (0,5 sul bordo, 20 texel = 0,5): il logo di vetro del menu principale (draw.js glassShape; tools/26_logo.py)"
     },
     "logo_dustveil": {
       "origin": "centro",
@@ -1614,6 +1631,52 @@
       "origin": [113, 124],
       "gruppo": "ambiente",
       "nota": "[§9.270] la stessa rovina con poca pietra (sotto meta'); origine allineata a pietra_piccolo_b1 (stesso disegno, 4 px piu' in alto)"
+    },
+    "glifo_sconfitta": {
+      "fotogrammi": ["glifo_sconfitta/f00", "glifo_sconfitta/f01", "glifo_sconfitta/f02", "glifo_sconfitta/f03", "glifo_sconfitta/f04", "glifo_sconfitta/f05", "glifo_sconfitta/f06", "glifo_sconfitta/f07", "glifo_sconfitta/f08", "glifo_sconfitta/f09", "glifo_sconfitta/f10", "glifo_sconfitta/f11", "glifo_sconfitta/f12", "glifo_sconfitta/f13", "glifo_sconfitta/f14", "glifo_sconfitta/f15", "glifo_sconfitta/f16", "glifo_sconfitta/f17", "glifo_sconfitta/f18", "glifo_sconfitta/f19", "glifo_sconfitta/f20", "glifo_sconfitta/f21", "glifo_sconfitta/f22", "glifo_sconfitta/f23", "glifo_sconfitta/f24", "glifo_sconfitta/f25", "glifo_sconfitta/f26", "glifo_sconfitta/f27", "glifo_sconfitta/f28", "glifo_sconfitta/f29", "glifo_sconfitta/f30", "glifo_sconfitta/f31"],
+      "origin": "centro",
+      "gruppo": "ambiente",
+      "nota": "[§9.297] il glifo della sconfitta (endgame.js, endfx.js): la bandiera strappata col corvo, GIF dell'autore (1024 px, 32 fotogrammi da 60 ms, nera su trasparente); fotogrammi bianchi a 512 px da tools/25_glifo.py (in gioco si colora)"
+    },
+    "glifo_sconfitta_alone": {
+      "origin": "centro",
+      "sfuma": 16,
+      "riduci": 0.5,
+      "gruppo": "ambiente",
+      "nota": "[§9.297] l'alone dietro il glifo della sconfitta: l'unione delle sagome dei 32 fotogrammi (tools/25_glifo.py) sfocata (16 px) e ridotta a meta' (in gioco si disegna al doppio, centrata col glifo)"
+    },
+    "fx_morbida": {
+      "origin": "centro",
+      "gruppo": "ambiente",
+      "nota": "[§9.297] una particella degli effetti della fine (endfx.js): macchia tonda bianca che sfuma (gaussiana, 64 px; tools/25_glifo.py --forme): fumo, bagliori, faville"
+    },
+    "fx_lingua": {
+      "origin": [32, 96],
+      "gruppo": "ambiente",
+      "nota": "[§9.297] una particella degli effetti della fine (endfx.js): lingua di fiamma bianca, piena in basso e a punta in alto (64 x 128; tools/25_glifo.py --forme); origine nella parte piena"
+    },
+    "glifo_vittoria": {
+      "fotogrammi": ["glifo_vittoria/f00", "glifo_vittoria/f01", "glifo_vittoria/f02", "glifo_vittoria/f03", "glifo_vittoria/f04", "glifo_vittoria/f05", "glifo_vittoria/f06", "glifo_vittoria/f07", "glifo_vittoria/f08", "glifo_vittoria/f09", "glifo_vittoria/f10", "glifo_vittoria/f11", "glifo_vittoria/f12", "glifo_vittoria/f13", "glifo_vittoria/f14", "glifo_vittoria/f15", "glifo_vittoria/f16", "glifo_vittoria/f17", "glifo_vittoria/f18", "glifo_vittoria/f19", "glifo_vittoria/f20", "glifo_vittoria/f21", "glifo_vittoria/f22", "glifo_vittoria/f23", "glifo_vittoria/f24", "glifo_vittoria/f25", "glifo_vittoria/f26", "glifo_vittoria/f27", "glifo_vittoria/f28", "glifo_vittoria/f29", "glifo_vittoria/f30", "glifo_vittoria/f31", "glifo_vittoria/f32", "glifo_vittoria/f33", "glifo_vittoria/f34", "glifo_vittoria/f35"],
+      "origin": "centro",
+      "gruppo": "ambiente",
+      "nota": "[§9.298] il glifo della vittoria dell'autore (la spada nella corona d'alloro, 36 fotogrammi da 80 ms; tools/25_glifo.py): bianco, si colora in gioco (endfx.js)"
+    },
+    "glifo_vittoria_alone": {
+      "origin": "centro",
+      "sfuma": 16,
+      "riduci": 0.5,
+      "gruppo": "ambiente",
+      "nota": "[§9.298] l'alone dietro il glifo della vittoria: l'unione delle sagome dei 36 fotogrammi sfocata (16 px) e ridotta a meta' (in gioco si disegna al doppio)"
+    },
+    "fx_raggio": {
+      "origin": [16, 255],
+      "gruppo": "ambiente",
+      "nota": "[§9.298] una particella degli effetti della fine (endfx.js): raggio di luce bianco, pieno in basso e che svanisce in punta (32 x 256; tools/25_glifo.py --forme); origine alla base, si gira attorno al glifo"
+    },
+    "fx_anello": {
+      "origin": "centro",
+      "gruppo": "ambiente",
+      "nota": "[§9.298] una particella degli effetti della fine (endfx.js): anello bianco sottile (128 px, raggio 54; tools/25_glifo.py --forme): l'onda di luce"
     }
   },
   "objects": {
@@ -3644,6 +3707,25 @@
       "depth": -9999,
       "kit": false,
       "nota": "il suggerimento degli allarmi d'attacco sulla minimappa, la prima volta che ce n'e' uno (§9.108, attackalarm.js)"
+    },
+    "faro": {
+      "sprite": "faro",
+      "parents": [
+        "natural_parent"
+      ],
+      "solid": true,
+      "depth": {
+        "y": 0
+      },
+      "nota": "il faro delle campagne (§9.293, props.js lighthouse): edificio speciale come quelli della citta', senza punti vita; a fette, il cappello (faro_cappello) davanti e il fuoco della lanterna fra i due"
+    },
+    "faro_cappello": {
+      "sprite": "faro_cappello",
+      "parents": [],
+      "solid": false,
+      "depth": 0,
+      "kit": false,
+      "nota": "la cupola e le colonnine davanti della lanterna del faro (§9.293), sulla stessa tela e con la stessa origine di faro: la crea il faro, appena davanti alle sue fette, con il fuoco in mezzo"
     }
   },
   "derivati": {

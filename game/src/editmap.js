@@ -47,7 +47,8 @@ export const FOG_OBJECTS = ["sk_nebbia", "nebbia_banco"];
 export const SPECIAL_OBJECTS = ["monastero_corpo", "monastero_muro", "monastero_casetta", "monastero_piazza", "fiume_grande",
                                 "ccruin", "casruin", "casaruin", "magruin", "barnruin", "o_box1", "o_box2", "o_statua1_real",
                                 "palo_1", "aquila_01", "campo_fond", "aggr_assign", "def_assign", "hint_legna",
-                                "dialogo_1_0"]; // ([§9.272] il primo dialogo del livello 1)
+                                "dialogo_1_0", // ([§9.272] il primo dialogo del livello 1)
+                                "faro"]; // [§9.293] il faro delle campagne
 // [§9.271] le strade, i sentieri e i fiumi dipinti dei livelli 2-7 (gli
 // sprite dell'originale): come le montagne dipinte (§9.222) restano nelle
 // mappe che li hanno, ma le strade e i fiumi nuovi li fa la polilinea

@@ -17667,3 +17667,603 @@ da solo".
   la sceglie e non manda avanti il dialogo d'apertura del livello 2, mentre
   a livello partito lo stesso riquadro la sceglie (la controprova); il menu
   e le prove senza `?attesa=1` partono subito. Test di unita'.
+
+### 9.292 Il menu aspetta il clic; il brano del menu parte pieno, le percussioni dopo
+
+Richiesta dell'autore (13 dicembre 2026, nuova PR, 0.2623): "il click to
+continue nella schermata di caricamento deve esserci anche in quella di
+caricamento del menu altrimenti l'audio non parte. La traccia audio del menu
+deve partire con tutti gli strumenti attivi tranne i drums che partono due
+loop dopo".
+
+- **app.js waitGate.** Il cartello "Clicca o premi un tasto per iniziare"
+  (§9.291) ora c'e' anche nel menu: tolta l'eccezione `roomName !==
+  "menu"`. Il menu si apre sempre in una pagina nuova (all'avvio e da un
+  livello, `toMenu`), e senza un gesto in quella pagina il browser non
+  lascia suonare la sua musica. Restano senza attesa la partita in rete e
+  le prove automatiche senza `?attesa=1`; l'editor ha il suo ciclo.
+- **music.js, l'inizio del brano 4.** `SEQ4_INTRO = [5, 5]`: i primi due
+  giri suonano organ, string1, evil bass, sub bass e string2 dal primo
+  campione; al terzo giro (32,8 s) entrano le
+  percussioni, programmate sul primo campione come gli altri ingressi
+  (§9.289). Da li' il ciclo SEQ4 di prima dall'ingresso delle percussioni
+  (`SEQ4_FROM = 5`): tutte e sei per 7 giri, poi fuori una a giro fino
+  all'organ da solo, e di nuovo su una a giro (l'evil bass, quando rientra
+  da solo, con la sua salita).
+- **Salita e dissolvenza.** Alla domanda se l'evil bass all'inizio dovesse
+  partire al pieno con le altre o salire piano, l'autore: "si fallo salire
+  piano. Fai partire tutto il brano con un leggero fade in". L'evil bass
+  sale anche al primo giro con la salita di §9.288 (due battute, 4,1 s), e
+  tutto il brano entra con una dissolvenza di 3 s (`BRANI.loop4.fadeIn`):
+  audio.js, all'inizio del turno del brano, porta il volume della musica
+  (musicBus) da 0 al suo valore in linea retta. Il cursore della musica
+  mosso durante la dissolvenza la ferma dove e' (cancelAndHoldAtTime) e va
+  al valore nuovo. Solo il brano 4 ha la dissolvenza.
+- Prove: `game/test/music.test.mjs` (la sequenza giro per giro dall'inizio:
+  5, 5, 6x7, 5, 4, 3, 2, 1, 2...; ingressi e uscite programmati; la salita
+  dell'evil bass al primo giro e al rientro; la dissolvenza del solo brano
+  4); nel browser, a mano: il volume della musica da 0 a 1 in 3 s dal
+  primo campione, l'evil bass al suo volume in circa 4 s; `game/test/browser/startgate.mjs`: il menu
+  con `?attesa=1` resta al passo 0 col cartello, parte al tasto, e la musica
+  del menu suona con le cinque parti e senza le percussioni; senza
+  `?attesa=1` parte subito.
+- Versione 0.2623 (nuova PR).
+
+### 9.293 Il faro delle campagne (scheda Speciali)
+
+Richiesta dell'autore (13 dicembre 2026, stessa PR di §9.292, 0.2623), con
+due immagini: "ti passo un nuovo edificio da aggiungere al set "speciali"
+usati per le campagne: è un faro, la prima immagine è formata
+dall'edificio + una copia del cappello, la seconda è la sua collision mask
+in viola. se vedi il cappello è ripetuto perché metterei un sistema
+particellare fuoco/luce che sta sopra il faro ma sotto al cappello a
+livello di depth, simulando come funziona il faro vero. Chiaramente in
+gioco deve vedersi sovrapposto. Inizia a implementare l'oggetto, è speciale
+tipo gli edifici città per cui non ha punti vita".
+
+- *Le immagini* (632 x 865, `nuovi/sprites/`). `faro.png`: la prima
+  immagine senza la copia del cappello (in alto a destra) e senza 87 pixel
+  quasi trasparenti sparsi (alpha 1-16, nessun vicino pieno entro 2 px:
+  allungavano i ritagli delle fette). `faro_mask.png`: la seconda, la
+  maschera (la base a rombo). `faro_cappello.png`: la copia del cappello
+  (cupola e colonnine davanti della lanterna) messa sulla stessa tela, nel
+  punto in cui combacia col cappello disegnato sul faro: cercato pixel per
+  pixel, 239 px a sinistra e 2 in alto della copia. Stessa tela e stessa
+  origine (275, 702, il baricentro della maschera): in gioco il cappello si
+  sovrappone esattamente al suo.
+- *L'oggetto* `faro` (nuovi.json): `natural_parent`, solido, depth -y, come
+  il corpo del monastero e gli edifici della citta' (`ocr_*`): niente punti
+  vita, non si attacca, e' un ostacolo (la base, dalla maschera) e ferma le
+  frecce (world.js blocksShots). Disegnato a fette di 64 px (§9.10): e'
+  alto e la base e' un rombo largo 543 px; con una depth sola chi sta
+  accanto al lato destro della base, davanti, verrebbe coperto.
+- *Cappello e fuoco* (props.js `lighthouse`, effects.js
+  `lighthouseFireCreate/Step`). Il faro crea il cappello (`faro_cappello`,
+  non nell'editor) 2 sotto la depth della fetta piu' avanti, e il sistema
+  di particelle della lanterna 1 sotto: le fiamme coprono l'interno della
+  lanterna del faro, il cappello copre le fiamme in alto e fra le
+  colonnine. Il fuoco: fiamme che salgono dal pavimento della lanterna
+  (`LANTERN`, 57 px a destra e 603 sopra l'origine) verso la cupola;
+  categoria "fire" (si spegne con le altre fiamme nelle opzioni grafiche),
+  smorzato dalla pioggia come bracieri e torce (§9.166), e solo con la
+  lanterna nella view. Specchiato (sx -1) la lanterna va dall'altra parte.
+  Fette, cappello e fuoco se ne vanno col faro.
+- *L'editor:* il faro e' nella scheda "Speciali" (editmap.js
+  SPECIAL_OBJECTS), disegnato intero (lo sprite ha gia' il cappello).
+- *Il fuoco come le fiaccole delle case.* La prima versione (fiamme
+  additive dal giallo chiaro al rosso e un alone; poi, perche' sul grigio
+  chiaro della lanterna erano una macchia bianca, fiamme non additive) e'
+  stata sostituita su richiesta dell'autore: "per il fuoco: puoi prendere
+  come base quello che applichiamo alle fiaccole sulle case di notte"
+  (§9.104). Ora le particelle sono proprio quelle delle fiaccole (TORCIA,
+  la fiamma della torcia del palo: flare additivo rosso, arancio, giallo,
+  vita 5-20 passi, su a 1-2 px per passo), da un emettitore largo quanto il
+  pavimento della lanterna (24 px, la fiaccola 10) e 3 per passo (la
+  fiaccola 2); niente alone. In gioco, di giorno, si vedono fiamme gialle e
+  arancio fra le colonnine, non piu' la macchia bianca (le TORCIA sono
+  piccole e brevi). La luce della notte e' quella delle fiaccole: si
+  accende con la notte che scende (da night 0,3 a 0,8, torchLit) e di
+  giorno non c'e', grande quanto quella di un edificio in fiamme (scala 5,
+  le fiaccole 0,7). Le fiamme restano accese anche di giorno (le fiaccole
+  solo di notte): se il faro deve accendersi solo di notte e' una riga
+  (lighthouseFireStep).
+- Prove: test di unita' (`game/test/faro.test.mjs`: oggetti, stessa tela e
+  origine di faro e cappello, la lanterna dentro il cappello; nel mondo 10
+  fette, il cappello davanti a tutte, il fuoco fra le fette e il cappello,
+  niente punti vita, la base ostacolo e la torre no, le frecce fermate, le
+  fiamme nella view e spente fuori, le stesse particelle delle fiaccole, la
+  luce della notte come le fiaccole (niente di giorno, a meta' a night
+  0,55), specchiato,
+  distrutto senza resti). Nel gioco (livello 2, il faro creato vicino alla
+  vista, foto): il cappello combacia, le fiamme si vedono fra le
+  colonnine e la cupola le copre, nessun errore. La luce di notte non
+  l'ho vista a occhio (la notte si disegna solo con la nebbia, che per la
+  foto era spenta): la dice il test.
+- *Piu' grande, luce ampia.* Richiesta dell'autore: "facciamolo anche un
+  po' piu' grande? prova a mandarmi anche uno screen di notte, dovrebbe
+  fare una luce bella ampia". Le fiamme: le particelle della fiaccola con
+  la misura 1,5 volte (0,3-0,75), un po' piu' veloci (1,2-2,2 px per
+  passo) e lunghe (8-24 passi), 4 per passo da 28 px di pavimento (colori,
+  alpha, direzione e fusione restano quelli della fiaccola). La luce: 9
+  volte lo sprite della luce (191 px; era 5, come un edificio in fiamme):
+  arriva alla base del faro, 603 px sotto la lanterna (fog.js
+  `FARO_LIGHT`). Foto di notte nel livello 2 (nebbia accesa e tutta
+  scoperta, notte forzata a ogni passo): la luce calda copre torre, base e
+  i dintorni.
+- *Da fare / da decidere:* il faro non ha un'icona sulla minimappa (come
+  il resto degli edifici della citta').
+
+### 9.294 Il suono della vittoria, dopo la musica che sfuma
+
+Richiesta dell'autore (13 dicembre 2026, stessa PR di §9.292, 0.2623), con
+un file audio (`winner_sound.wav`): "ti passo un suono da riprodurre al
+momento della vittoria di una mappa, integralo e verifica che si senta in
+grazia di dio. Quando l'utente vince deve esserci un fade out della
+soundtrack in corso che deve prendere il tempo che di solito prende il blur
+dell'interfaccia al momento della vittoria, poi parte questo suono (no
+loop) insieme a un'animazione bella che dobbiamo ragionare insieme".
+
+- *Il file* (`nuovi/audio/vittoria.wav`, dell'autore, in `CREDITI.md`): WAV
+  16 bit, 32 kHz, stereo, 10 s. Il suono comincia a 110 ms e si spegne
+  verso i 7,1 s (sotto -50 dB), poi silenzio. Volume medio -20,4 LUFS,
+  picco -4 dB: come la musica al pieno (il brano 4 a -20,6).
+- *La conversione* (`audio.json` "vittoria", tools/18): da 95 ms a 8,095 s
+  (0,9 s di dissolvenza in fondo, dove il suono e' gia' sotto -50 dB),
+  volume originale, gain 1, nessuna variazione d'altezza, MP3 stereo a 192
+  kbit/s (8 s, 190 KB). Gli effetti non a giro erano tutti mono: la nuova
+  voce `stereo` (tools/18) vale anche per un suono che non gira.
+- *In gioco* (audio.js `victory`, poi `ending` col §9.295, `jingle`, `musicResume`; endgame.js
+  victoryManager step). Alla vittoria la musica sfuma in VICTORY.blurIn
+  passi (60, un secondo: quanto la scena impiega a sfocarsi) con la curva
+  (1 - x)^2 (una rampa lineare del guadagno resta forte e cade in fondo),
+  le sue parti si fermano a sfumatura finita e la musica non riparte; alla
+  fine della sfumatura, allo stesso istante del clock audio, parte il
+  suono della vittoria, una volta. Il suono va col volume della musica
+  (il suo bus, `jingleBus`, segue il cursore della musica del menu di
+  pausa), non con quello degli effetti: e' musica; con la musica spenta
+  non si sente. Nel tutorial (match), dove dopo la vittoria si continua a
+  giocare, il clic che chiude la vittoria spegne il suono in mezzo
+  secondo e la musica riparte. Nella campagna il clic (possibile dopo 2,5
+  s) torna al menu: il suono si ferma con la pagina.
+- *Verifica.* Test di unita' (`sfx.test.mjs`: la sfumatura dal volume della
+  musica a zero in un secondo, sotto un terzo a meta', le parti fermate,
+  il suono all'istante della fine, una volta sola, col volume della
+  musica e il suo cursore, la musica che riparte con musicResume; la voce
+  di audio.json). Nel browser (Chromium, livello 1): tutto quello che va
+  all'uscita audio registrato (MediaRecorder) per 20 s, la vittoria al
+  nono secondo. La musica (con l'ambiente: -26,9 LUFS a inizio livello)
+  scende da -30 a -55 dB in 0,8 s; il suono parte un secondo dopo la
+  vittoria, -18,8 LUFS nei primi 3 s (8 dB sopra la musica di inizio
+  livello, 2 sopra la musica al pieno), picco -4,3 dBFS (niente
+  saturazione), poi si spegne pulito verso i 18 s; nessun errore.
+- *Da decidere con l'autore:* l'animazione che parte col suono. Oggi i
+  testi della vittoria compaiono dal passo 40 (prima del suono, che parte
+  al 60).
+
+### 9.295 Il suono della sconfitta
+
+Richiesta dell'autore (13 dicembre 2026, stessa PR di §9.292, 0.2623), con
+un file audio (`535_defeat.wav`): "intanto questo è il suono per la
+sconfitta, implementalo poi capiamo le animazioni".
+
+- *Il file* (`nuovi/audio/sconfitta.wav`, dell'autore, in `CREDITI.md`):
+  WAV 16 bit, 32 kHz, stereo, 11,4 s. Comincia a 43 ms, resta forte per 3 s
+  (-18/-23 dB di media) e si spegne verso i 6,7 s (sotto -50 dB), poi
+  silenzio. Volume medio -21,2 LUFS, picco -8 dB: come la vittoria (-20,4).
+- *La conversione* (`audio.json` "sconfitta", tools/18): da 30 ms a 7,53 s
+  con 0,8 s di dissolvenza in fondo, volume originale, gain 1, stereo, MP3
+  a 192 kbit/s (7,5 s, 180 KB).
+- *In gioco*: come la vittoria (§9.294). audio.js `victory` diventa
+  `ending(nome, s)`, la fine della partita vinta o persa: la musica sfuma
+  nel secondo della sfocatura (VICTORY.blurIn) e si ferma, poi il suono una
+  volta, col volume della musica. La chiama lo step di gameover_manager
+  ("sconfitta") come quello di victory_manager ("vittoria"); una volta sola
+  per pagina (la prima fine che arriva). I pulsanti della sconfitta
+  (ricomincia, carica, menu) cambiano pagina: il suono si ferma con lei.
+  Nella partita a due ognuno ha il suo manager (skirmish.js, `fx`): chi
+  vince sente la vittoria, chi perde la sconfitta.
+- *Verifica.* Test di unita' (`sfx.test.mjs`: i due manager chiedono
+  ciascuno il suo suono, con la durata della sfocatura; il suono parte a
+  sfumatura finita, una volta; la voce di audio.json). Nel browser
+  (livello 1, l'uscita audio registrata come in §9.294, la sconfitta al
+  nono secondo): la musica (-26,8 LUFS con l'ambiente) scende da -30 a -57
+  dB in 0,75 s, il suono parte un secondo dopo la sconfitta, -19,7 LUFS nei
+  primi 3 s, picco -8,2 dBFS, e si spegne pulito; nessun errore.
+- *Da decidere con l'autore:* le animazioni della vittoria e della
+  sconfitta.
+
+### 9.296 I suoni della fine entrano con la musica che sfuma
+
+Richiesta dell'autore (13 dicembre 2026, stessa PR di §9.292, 0.2623):
+"sui suoni: facciamoli partire con un leggerissimo fade in appena inizia il
+fade out della soundtrack, rimandami prove".
+
+- I suoni della vittoria e della sconfitta (§9.294, §9.295) non aspettano
+  piu' la fine della sfumatura della musica: partono quando comincia
+  (audio.js `ending`), con una dissolvenza in entrata lineare di 0,3 s
+  (`JINGLE_IN`, `jingle(nome, quando, fadeIn)`). Per un secondo musica e
+  suono si incrociano: la musica scende (la curva (1 - x)^2, sempre in un
+  secondo), il suono sale.
+- Prove: test di unita' (`sfx.test.mjs`: il suono parte all'inizio della
+  sfumatura, da zero al suo volume in 0,3 s). Nel browser (livello 1,
+  l'uscita audio registrata come in §9.294): il suono sale nei primi
+  0,25-0,3 s mentre la musica scende; picco -4,2 dBFS con la vittoria,
+  -6,9 con la sconfitta (prima -8,2: per un attimo suona anche la
+  musica); nessun errore. Le due registrazioni mandate all'autore.
+
+### 9.297 L'animazione della sconfitta: il glifo e il fuoco a tempo col suono
+
+Richiesta dell'autore (13 dicembre 2026, stessa PR di §9.292, 0.2623), con
+la GIF del glifo della sconfitta (la bandiera strappata col corvo, 32
+fotogrammi da 60 ms): "vorrei fosse una cosa abbastanza concettuale alla
+age of empires con una sorta di glifo (te lo passo io) con effettistica
+applicata da te, va bene un glow o una cosa del genere. per la sconfitta
+potrebbe essere una cosa simile ma con fiamme rosse o molto scure,
+cerchiamo di sincronizzare gli effetti grafici con gli strumenti degli sfx,
+dalle waves dei suoni dovresti capire quando è il momento giusto. Questa è
+la gif della sconfitta, falla comparire insieme alla scritta della
+sconfitta con un effetto grafico (fade? altro?) dietro deve esserci il
+sistema particellare del fuoco rosso sullo sfondo. Partiamo da qui poi
+facciamo la vittoria".
+
+- *Il glifo* (`tools/25_glifo.py <gif> <nome> [lato]`): la GIF diventa
+  `nuovi/sprites/<nome>/f00..fNN.png`, bianchi (il colore lo mette il
+  gioco) e ridotti a 512 px, piu' `<nome>_alone.png` (l'unione dei
+  fotogrammi, sfumata dall'atlante: l'alone). `--forme` rifa' le due forme
+  degli effetti: `fx_morbida` (una macchia gaussiana) e `fx_lingua` (una
+  lingua di fuoco, larga in basso e a punta). Tutto in `nuovi.json`,
+  gruppo ambiente.
+- *Le onde del suono* (tools/18, `"inviluppo": true` in audio.json per
+  "vittoria" e "sconfitta"): il manifest ha l'`envelope` del suono, il
+  volume RMS 30 volte al secondo (0-100 su 40 dB) per tutto il suono e per
+  bassi (<150 Hz), medi e acuti (>1500 Hz), e i *colpi* di ogni banda (dove
+  sale di 6 dB in 0,1 s vicino al massimo). La sconfitta: un colpo dei
+  bassi a 0,13 s (il tonfo), poi colpi degli acuti a 0,17, 0,33, 0,77,
+  0,97, 1,5, 2,27 ... 4,87 s (i piatti e i rintocchi); il volume resta alto
+  fino a ~3 s, poi cala.
+- *L'effetto* (`game/src/endfx.js`, disegnato dall'overlay della
+  sconfitta in endgame.js, sopra il velo e sotto la scritta): il tempo e'
+  quello del suono (audio.js `endingTime`, dall'inizio della sfumatura);
+  senza audio quello dei passi della partita.
+  - il fuoco: fiamme rosso cupo (giallo-arancio alla base, rosso, poi
+    quasi nero) che salgono dal fondo dello schermo e da dietro il glifo,
+    col fumo scuro e un bagliore rosso sotto; quante, lo dice il volume del
+    suono; a suono finito resta acceso a un terzo (la schermata resta);
+  - il glifo compare *sul colpo degli acuti di 0,77 s* (il primo dopo
+    0,6 s: `appearFrom`), con la scritta e i pulsanti: dissolvenza di 0,45
+    s e si assesta da 1,12 a 1; rovente (arancio, con un bagliore che
+    sfuma in 1,2 s) e si raffredda fino a una sagoma scura quando il suono
+    cala (3,1 s), davanti a un alone rosso che pulsa coi bassi;
+  - le faville: una manciata a ogni colpo degli acuti (dopo il suono, ogni
+    tanto).
+  Il glifo e' alto al piu' 300 px e un terzo dello schermo; glifo, scritta
+  e pulsanti stanno insieme al centro. Solo disegno: niente stato della
+  partita (i numeri a caso sono dell'effetto, niente seno di Math).
+- *Verifica.* Test di unita' (`endfx.test.mjs`: l'inviluppo letto fra due
+  valori, il glifo sul primo colpo, rovente quando compare e scuro a 3,1 s,
+  il fuoco a riposo dopo il suono, l'effetto senza inviluppo, le voci di
+  audio.json e nuovi.json); tutti i test passano. Nel browser (livello 1,
+  la sconfitta chiamata dal manager, foto a 0,5/0,85/1,3/2,2/3,5/7 s): a
+  0,5 s solo il fuoco, a 0,85 s il glifo arancio (255,108,53) con la
+  scritta, a 2,2 s rosso scuro, da 3,5 s sagoma (23,7,7) sull'alone; nessun
+  errore. Le foto mandate all'autore.
+- *Poi:* la vittoria, col suo glifo.
+
+### 9.298 L'animazione della vittoria: il glifo e la luce
+
+Richiesta dell'autore (13 dicembre 2026, stessa PR di §9.292, 0.2623), con
+la GIF del glifo della vittoria (la spada nella corona d'alloro, 36
+fotogrammi da 80 ms, l'alloro che si muove appena): "questo invece è quello
+per la vittoria. tieni tonalità sul giallo/bianco per gli effetti
+particellari, tipo irradiamento luminoso".
+
+- *Il glifo e le forme* (tools/25_glifo.py, §9.297): `glifo_vittoria`
+  (f00..f35, 512 px, bianchi) e `glifo_vittoria_alone`; `--forme` fa anche
+  `fx_raggio` (32 x 256: un raggio di luce, pieno alla base e che svanisce
+  in punta; l'origine alla base) e `fx_anello` (128 px: un anello sottile,
+  l'onda di luce). In nuovi.json, gruppo ambiente.
+- *Il suono* (l'inviluppo di §9.297): tre squilli (colpi dei medi a 0,2,
+  0,4 e 0,57 s), l'accordo pieno dal colpo degli acuti di 0,77 s, tre colpi
+  dei bassi (1,2, 1,47, 1,83 s), poi cala fino a ~5,5 s.
+- *L'effetto* (endfx.js `VICTORY_FX`, `light`, `drawLight`; l'overlay della
+  vittoria in endgame.js):
+  - sui tre squilli, prima del glifo, tre bagliori a stella bianco-oro dove
+    comparira', ognuno un po' piu' grande;
+  - sull'accordo (0,77 s) il glifo, col lampo, un'onda di luce ad anello e
+    una raffica di scintille che si allargano; nasce bianco caldo e diventa
+    oro (2,2 s), con un'ombra leggera che lo stacca dal velo bianco;
+  - dietro, 20 raggi d'oro con un filo di luce bianca che girano piano,
+    tanto accesi quanto il suono (a suono finito restano al 40%); l'alone
+    dorato pulsa coi bassi; granelli di luce salgono piano da tutto lo
+    schermo e attorno al glifo;
+  - su ogni colpo dei bassi un'onda di luce piu' piccola, un guizzo dei
+    raggi e un riflesso sul glifo.
+- *La schermata*: i testi compaiono col glifo (prima a VICTORY.textAt) e
+  stanno sotto di lui, tutto centrato in altezza: glifo, "VITTORIA", la
+  riga del livello, "clicca per continuare" (il posto c'e' anche prima),
+  il codice del livello successivo. Prima i testi erano a posti fissi
+  attorno al centro (-200 ... +300 px). Colori e font come prima.
+- *Prove.* La prima versione nel browser aveva il lampo troppo forte (il
+  glifo spariva nel bianco per quasi mezzo secondo): lampo, riflesso e alone
+  del primo istante abbassati, il glifo parte da un oro chiaro. Test di
+  unita' (`endfx.test.mjs`: la vittoria prende la sua configurazione e
+  compare sul colpo di 0,77 s, dal bianco all'oro; i tre bagliori; le onde
+  col glifo e sui tre bassi, nel fotogramma del colpo; i granelli; le voci
+  di nuovi.json); tutti i test passano. Nel browser (livello 1, la
+  vittoria chiamata a mano, un fotogramma ogni due passi messo in un video
+  col suono): nessun errore; il video mandato all'autore.
+
+### 9.299 I pulsanti della vittoria
+
+Richiesta dell'autore (13 dicembre 2026, stessa PR di §9.292, 0.2623):
+"mettiamo anche nella schermata di vittoria dei tasti al posto di click
+anywhere, se ad esempio siamo nella campagna mettiamo gioca il livello
+successivo o torna al menu, in schermaglie online e non solo torna al
+menu".
+
+- Niente piu' "clicca ovunque per continuare" (e niente attesa di 150
+  passi): sotto i testi della vittoria, pulsanti di vetro come quelli della
+  sconfitta (§9.172; lo stesso disegno e lo stesso clic, endgame.js
+  `drawButtons`, `clickButtons`), che compaiono coi testi e si usano
+  subito (endgame.js `victoryButtons`):
+  - campagna, livelli 1-8: "Livello successivo" (apre il livello dopo,
+    nella campagna) e "Torna al menu"; tutti e due sbloccano il livello
+    successivo, come faceva il clic;
+  - livello 9 (l'ultimo): solo "Torna al menu" (sblocca la fine, 10);
+  - schermaglie, in rete e no: solo "Torna al menu" (in rete con il saluto
+    all'altro giocatore, come prima);
+  - tutorial (match), dove la vittoria e' parziale: "Continua a giocare"
+    (quello che faceva il clic: la schermata si chiude e la musica riparte,
+    §9.294) e "Torna al menu".
+  Nella prova di una mappa dall'editor il pulsante del menu dice "Torna
+  all'editor" (dove porta davvero, §9.188), anche nella sconfitta
+  (`hooks.editorTest`, app.js). Testi nuovi in texts.js ("Next level",
+  "Continue playing") in tutte le lingue.
+- Ordine: glifo, "VITTORIA", la riga del livello, il codice, i pulsanti,
+  tutto centrato in altezza; il glifo della vittoria al piu' 0,3
+  dell'altezza (era 0,34: con i pulsanti sotto, nel livello 5 a 720 px
+  toccava il bordo).
+- *Verifica.* Test di unita' (`endfx.test.mjs`: i pulsanti di livello 1,
+  5, 9, schermaglia, prova dall'editor e tutorial, e quello che fanno:
+  livello aperto, sblocco, campagna, la schermata chiusa nel tutorial);
+  tutti i test passano. Nel browser (1280 x 720 e 600): livelli 1 e 5 e
+  tutorial impaginati; un clic vero su "Livello successivo" nel livello 1
+  apre `?room=lvl02&campaign=1`, su "Continua a giocare" nel tutorial la
+  schermata si chiude e la musica riparte; nessun errore.
+
+### 9.300 Il menu principale: schermo intero e "Indietro" in basso a destra
+
+Richiesta dell'autore (13 dicembre 2026, stessa PR di §9.292, 0.2623):
+"menu principale: il tasto indietro spostiamolo in basso a destra,
+simmetricamente a quello in alto a destra del fullscreen", poi "anzi fai
+una cosa, metti in basso anche quello del fullscreen, per cui sposta un po'
+a sinistra quello di indietro per fargli posto".
+
+- Il cerchio dello schermo intero (§9.119) non e' piu' in alto a destra: e'
+  in basso a destra, a 50 px dal bordo destro e dal fondo, in tutte le
+  pagine del menu principale. Nelle pagine interne ("Single player",
+  "Multiplayer", "Credits") il cerchio di "Indietro" (§9.158) gli sta
+  subito a sinistra, 70 px piu' in la' (come prima in alto); dove il
+  browser non permette lo schermo intero, "Indietro" e' nell'angolo
+  (menu.js `titleButtons`, `full`, `back`). Stessi disegni e stessi clic.
+  La schermata della schermaglia e la mappa della campagna hanno il loro
+  "Indietro" in alto a destra: non cambiano.
+- *Verifica.* Test di unita' passati. Nel browser (1280 x 720): la pagina
+  del titolo con lo schermo intero in basso a destra, "Single player" con
+  "Indietro" alla sua sinistra; in basso a destra nient'altro (la versione
+  e' in basso a sinistra, la firma al centro); un clic su "Indietro" torna
+  alla pagina del titolo; nessun errore.
+
+### 9.301 La schermaglia e la campagna: "Indietro" in basso a destra
+
+Richiesta dell'autore (13 dicembre 2026, stessa PR di §9.292, 0.2623),
+dopo §9.300: "sì, porta in basso anche schermaglia e campagna", poi "no
+aspetta, per la schermaglia mettiamo il tasto start allineato con la colonna
+centrale delle opzioni, con la stessa larghezza".
+
+- *La schermaglia* (menu.js `skLayout`): il cerchio di "Indietro" e' in
+  basso a destra, sulla riga di "Inizia" (stessa altezza al centro) e col
+  bordo destro su quello della griglia dei parametri; "Inizia" (o "Create
+  game" in rete) sta sotto la colonna centrale dei parametri, largo quanto
+  lei (prima 300 px, a filo del bordo destro). "Apri un file" non cambia.
+- *La campagna*: "Indietro" e il lucchetto in basso a destra (prima in
+  alto a destra), nello stesso ordine (il lucchetto a sinistra), a 30 px
+  dal fondo e dal bordo destro come il riquadro della storia
+  (`campBack`, `campLock`); il riquadro della storia finisce 20 px prima
+  del lucchetto (prima arrivava a 30 px dal bordo destro).
+- *Gli schermi bassi.* Misurato con tutti e nove i livelli sbloccati: a
+  1280 x 720 e piu' la storia sta sotto l'elenco dei livelli con 60-140 px
+  di margine; a 1024 x 600 gia' prima (riquadro largo) si sovrapponeva
+  all'elenco per 7 livelli su 9 (fino a 60 px), e col riquadro piu' stretto
+  di piu'. Dove non ci sta, il riquadro ora comincia a destra dell'elenco
+  (piu' alto, sopra la parte bassa della mappa) invece che al bordo
+  sinistro: niente piu' sovrapposizioni.
+- *Verifica.* Test di unita' passati. Nel browser (1280 x 720 e 1024 x
+  600, con i clic veri da "Single player"): la schermaglia con "Inizia"
+  sotto la colonna centrale e "Indietro" nell'angolo, la campagna (livello
+  9, la storia piu' lunga) col lucchetto e "Indietro" in basso a destra, a
+  1024 x 600 la storia a destra dell'elenco; un clic su "Indietro" nelle
+  due schermate torna a "Single player"; nessun errore.
+
+### 9.302 Le icone della schermaglia in scala; la campagna come prima
+
+Richiesta dell'autore (13 dicembre 2026, stessa PR di §9.292, 0.2623):
+"facciamo così: intanto le icone delle opzioni schermaglia devono potersi
+scalare sugli schermi piccoli se vanno in overlay con le scritte, per la
+campagna teniamo in alto lucchetto e indietro com'era prima. Se anche in
+questo caso l'overlay è inevitabile viene nascosto il testo della
+campagna".
+
+- *Le icone della schermaglia* (menu.js `skIconScale`, `optIconBox`,
+  `iconScale`): ogni riquadro dei parametri rimpicciolisce il disegno del
+  suo valore (le icone e le distanze fra loro: le spade della difficolta',
+  le quattro risorse, sole e luna, il numero della tregua) quanto basta
+  perche' stia fra il nome in alto e il valore in basso e fra le due
+  frecce, misurando il disegno di quel valore (non il piu' grande di
+  tutti); mai sotto 0,3. Da 1280 x 720 in su (anche 1366 x 768, 1920 x
+  1080) tutti i valori restano come prima (scala 1); a 1024 x 600, dove
+  si sovrapponevano alle scritte, si rimpiccioliscono; a 1024 x 768
+  (stretto ma alto) solo quelli troppo larghi (le risorse).
+- *La campagna*: "Indietro" e il lucchetto tornano in alto a destra e il
+  riquadro della storia largo come prima (§9.301 annullato per la
+  campagna; la schermaglia resta come in §9.301). Dove la storia non ci
+  sta sotto l'elenco dei livelli (a 1024 x 600 con tutti e nove i livelli
+  sbloccati, per 7 storie su 9: §9.301) la storia non si mostra (prima si
+  sovrapponeva all'elenco); niente piu' riquadro spostato a destra.
+- *Verifica.* Test di unita' (`skicons.test.mjs`: scala 1 per tutti i
+  valori a 1280 x 720, 1366 x 768, 1920 x 1080; sotto 1 la popolazione a
+  99 e le risorse "Alte" a 1024 x 600; a 1024 x 768 le risorse si, la
+  vittoria no); tutti i test passano. Nel browser (1280 x 720 e 1024 x
+  600, coi clic veri da "Single player"): a 1280 la schermaglia come prima,
+  a 1024 le icone dentro i riquadri senza toccare le scritte; la campagna
+  col lucchetto e "Indietro" in alto, a 1024 x 600 la storia del livello 9
+  nascosta, a 1280 x 720 mostrata; i clic su "Indietro" tornano a "Single
+  player"; nessun errore.
+
+### 9.303 Le scritte dei parametri della schermaglia in scala
+
+Richiesta dell'autore (13 dicembre 2026, stessa PR di §9.292, 0.2623):
+"anche per le scritte della opzioni della schermaglia: se non ci stanno si
+rimpiccioliscono".
+
+- Il nome di un parametro (in alto nel riquadro) e il nome del suo valore
+  (in basso), se piu' larghi del riquadro meno 12 px per parte, si
+  scrivono in scala quanto basta per starci (menu.js `scaledText`,
+  `fitScale`, `SK_TEXT_PAD`; draw.js `textTransformed`); quelli che ci
+  stanno come prima. Come le icone (§9.302): solo dove servono, sugli
+  schermi piccoli o con le lingue piu' lunghe.
+- *Verifica.* Test di unita' (`skicons.test.mjs`: la scala solo oltre la
+  larghezza); tutti i test passano. Nel browser, la schermaglia a 1024 x
+  600 in inglese ("Starting resources" in scala), tedesco
+  ("Bevölkerungsgrenze") e portoghese, e a 1280 x 720 in tedesco; le
+  altre scritte invariate; nessun errore.
+
+### 9.304 Il testo nitido sugli schermi ad alta densita'
+
+Richiesta dell'autore (14 dicembre 2026, stessa PR di §9.292, 0.2623):
+"il testo del gioco è rasterizzato? Spesso sembra a una qualità grafica
+minore rispetto ad esempio a quello del titolo, come se fosse stato
+compresso", poi, fra le proposte, "ok facciamo i font a più risoluzioni".
+
+- *La causa.* I font (§9.47) sono fogli di glifi rasterizzati da
+  `tools/05_atlas.py` alla misura del gioco (GUI_1 19 px, overdue 18,
+  gui_sblocco 36), nell'atlas `gui` senza perdita: niente compressione. Il
+  canvas pero' ha `devicePixelRatio` pixel veri per pixel CSS (fino a 2:
+  Windows al 125-150%, Retina, telefoni), e le lettere si ingrandivano di
+  1,25-2 volte col filtro lineare; in piu' le posizioni si arrotondavano ai
+  pixel CSS, cosi' a 1,25 e 1,5 cadevano fra due pixel veri. Il logo invece
+  e' disegnato grande (`tools/13_logo.py`) e si rimpicciolisce sempre.
+- *I fogli a 1,5x e 2x.* `05_atlas.py` (`FONT_HI`, `ttf_glyphs_hi`)
+  rasterizza ogni font anche a 1,5 e 2 volte la misura, con la stessa linea
+  di base (frazionaria a 1,5x: Pillow disegna fra i pixel), le lettere
+  ritagliate sull'alpha; atlas.json `fonts.<nome>.hi` = [{k, sprite,
+  glyphs: [x, y, w, h, scostamento dalla penna, dall'alto della riga]}],
+  sprite `__font_<nome>@<k>`. L'impaginazione (avanzamenti, righe,
+  larghezze, a capo) resta quella del foglio a 1x: nessun testo si sposta.
+- *La scelta.* `draw.js` `fontSheet(f, need)`: con `need` = pixel veri per
+  pixel di testo (`gl.js` `pixelScale()`: pixel della superficie corrente
+  per unita' della proiezione, quindi devicePixelRatio nel Draw GUI e la
+  scala del mondo nel mondo, per la scala del testo) il foglio a 1x fino a
+  1, poi il piu' piccolo che basta (1,25 -> 1,5x), il 2x oltre; disegnato a
+  1/k. Le righe partono sui pixel veri (`snap`). Se il foglio hi non c'e'
+  (atlas vecchio) o la sua pagina non e' pronta, quello a 1x. I messaggi
+  HTML (`domtext.js`) fanno lo stesso col loro canvas 2D.
+- *La pagina gui.* I fogli larghi 1024 + 2 px di bordo per parte non
+  stavano in due in una pagina da 2048 e il miglior lato corto lasciava le
+  icone in fondo: pagina piena (2048 x 2048) piu' una seconda. Ora i fogli
+  sono larghi 1016 (`FONT_SHEET_W`) e il gruppo gui si impacchetta in alto
+  a sinistra (`BOTTOM_LEFT`): una pagina 2048 x 1308, 10,8 MB di GPU invece
+  di 5,6 (tier core), 0,4 MB su disco come prima.
+- *Verifica.* Test di unita' (`fontsheet.test.mjs`: la scelta del foglio,
+  coordinate a 1/k sui mezzi pixel a densita' 2, il ritorno al foglio a 1x
+  senza la pagina); tutti i test passano. Nel browser, menu e livello 1 a
+  densita' 1, 1,25, 1,5 e 2 contro la versione di prima: a 1 i pixel del
+  testo identici, a 1,25-2 il testo nitido come il logo (pulsanti, dialoghi,
+  risorse, l'avviso HTML del rendering software), editor a densita' 2;
+  nessun errore. `ui.mjs` in inglese: gli stessi avvisi di prima (220
+  diversi, 1953 in tutto: l'impaginazione non cambia).
+
+### 9.305 La schermata di caricamento: il logo di Mount Fuji Software
+
+Richiesta dell'autore (14 dicembre 2026, stessa PR di §9.292, 0.2623): "le
+schermate di caricamento ora come ora sono un po' 'dull' e il logo mount
+fuji non compare mai, per cui vorrei [...] fare delle animazioni con il
+logo da mettere sopra alla schermata di caricamento"; "gli effetti possono
+essere molteplici in modo da variare (loop casuale scelto ad esempio tra 5
+diversi a ogni caricamento), vorrei giocare coi singoli elementi (del cubo
++ le lettere)"; il logo nuovo come PNG ("l'ho fatto io ma non è
+vettoriale"). Dalle prove (video, fuori dal gioco): "sono bellissimi";
+"togliamo [...] la scritta 'loading' [...] La barra di caricamento
+riusciamo a farla più carina?"; fra cinque barre "teniamo i rombi, fanno
+molto longobardi o medioevo", e "quando si passa dalla barra a 'click
+to...' si spostano i vari pezzi [...] facciamo in modo che rimangano
+fermi"; "mettilo nella 33".
+
+- *Il vettoriale.* `tools/26_logo.py` ricalca `nuovi/logo/mtfuji.png`
+  (sagoma nera su trasparente) con potrace (potracer, a 2x): un tracciato
+  per ogni pezzo staccato, riconosciuto da solo per righe (le tre facce del
+  cubo: alto, sx, dx; "mtFUJI"; "SOFTWARE"). Scrive `game/src/logodata.js`
+  (versionato, 22 KB: il gioco non ricalca niente). Contro il PNG,
+  rasterizzato alla stessa misura: differenza media 0,75 su 255.
+- *Le animazioni.* `game/src/loadlogo.js`, un punto d'ingresso a parte del
+  bundle (`dist/loadlogo.js`, 28 KB; app.js ~500 KB): parte appena la
+  pagina c'e'. Ogni pezzo e' un `<svg>` a se', animato con transform e
+  opacita' (Web Animations: fuori dal thread principale, fluido mentre il
+  gioco carica). Un ciclo di 4,4 s (entrata, posa, uscita, vuoto) che si
+  ripete; l'effetto a caso a ogni caricamento (`vrand`): assemblaggio (le
+  facce dalla loro direzione, mtFUJI che sale, SOFTWARE che si apre dal
+  centro), carte (girano una dopo l'altra), caduta (dal basso in su, col
+  rimbalzo), polvere (i pezzi sparsi, ruotati e sfocati che si
+  ricompongono), centro (le facce dalla "Y" fra di loro, le lettere a
+  macchina, una luce che passa). Con "riduci movimento" il logo e' fermo.
+- *La barra.* Nove rombi (la faccia in alto del cubo) che si accendono;
+  quello in corso pulsa. Niente piu' "Loading". A fine caricamento i rombi
+  sfumano e "Clicca o premi un tasto per iniziare" (§9.291) compare nello
+  stesso posto (`#status`, altezza fissa): niente si sposta. Il logo
+  intanto arriva alla posa (`settlePlan`: finisce l'entrata, o torna
+  indietro dall'uscita) e si ferma li'.
+- *app.js.* `progress` guida rombi e logo (`window.dvLoad`); col
+  caricamento di un livello (`holdLoading`) la schermata resta anche a
+  barra piena fino al cartello (prima spariva e tornava: un attimo di
+  schermo vuoto); con l'editor, `?nostart`, la partita in rete e le texture
+  ricaricate dopo la perdita del contesto sparisce a barra piena come
+  prima (`hideLoading`).
+- *Verifica.* Test di unita' (`loadlogo.test.mjs`: i 17 pezzi, i cinque
+  effetti con una traccia per pezzo e la posa prima dell'uscita, la
+  fermata); tutti i test passano. Nel browser, livello 2 e menu con
+  `?attesa=1`: il logo c'e' prima del gioco, a fine caricamento fermo
+  nella posa coi rombi tutti accesi, i pezzi e la scritta non si spostano
+  passando al cartello (posizioni identiche), il clic avvia; l'editor
+  senza schermata a caricamento finito; "riduci movimento" fermo; nessun
+  errore. `startgate.mjs` (in CI) con il controllo nuovo "logo".
+
+### 9.306 Il logo di Mount Fuji Software, di vetro, nel menu principale
+
+Richiesta dell'autore (14 dicembre 2026, stessa PR di §9.292, 0.2623): "nella
+schermata principale vorrei mettere il logo che ti ho passato ma con
+effetto glass tipo i pulsanti e con sfondo trasparente, in modo da essere
+bello leggero. Fai una prova mettendolo in alto a destra".
+
+- *La forma.* Il vetro dei pannelli (§7.14, gl.js `glass`) ricava il
+  bordo da un rettangolo arrotondato calcolato; per il logo la forma viene
+  da una distanza dal bordo: `tools/26_logo.py` scrive
+  `nuovi/sprites/logo_mtfuji_sdf.png` (302 x 384, la distanza nell'alpha:
+  0,5 sul bordo, 20 texel = 0,5, con un margine di 20 texel attorno al
+  logo) e `logo_mtfuji.png` (lo stesso logo, bianco), nel gruppo gui
+  (senza perdita). Lo shader `glassSdf` fa come `glass` (lo sfondo sfocato
+  piegato verso l'interno vicino al bordo, la brina, il filo chiaro sul
+  bordo, il riflesso in alto a sinistra) col bordo e la sua normale letti
+  dalla distanza, e il bianco dei pannelli (GLASS_TINT) dentro lo stesso
+  passaggio. La fascia della lente si adatta alla misura (h/28 px, fra 2 e
+  16: sui pulsanti e' 16).
+- *Nel menu.* `menu.js` `drawStudioLogo` (`draw.js` `glassShape`): in alto
+  a destra, a 30 px dai bordi, alto il 16% dello schermo fra 80 e 140 px
+  (115 a 1280 x 720), con l'alpha dei pulsanti (0,69); in tutte le pagine
+  della colonna del titolo, non nella campagna (li' in alto a destra ci
+  sono lucchetto e "Indietro"). Col vetro spento: il logo bianco con
+  l'alpha dei pannelli senza vetro.
+- *Verifica.* Test di unita' (`loadlogo.test.mjs`: la posizione e la
+  misura a 1280 x 720, 1920 x 1080, 1024 x 600, 800 x 400); tutti i test
+  passano. Nel browser, il menu a densita' 1 e 2 col vetro (lo stesso
+  aspetto dei pulsanti) e col vetro spento; nessun errore. Atlas gui: 11,7
+  MB di GPU (+0,9).

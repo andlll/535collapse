@@ -14,6 +14,7 @@
 // - [§9.141] i suoni continui (la pioggia, gli incendi §9.167): ambient(nome, livello, pan);
 // - [§9.143] la musica, a parti in loop: music({ nome: volume });
 // - [§9.168] il clic dei pulsanti dell'interfaccia: ui(nome).
+// - [§9.294] la vittoria (e [§9.295] la sconfitta): ending(nome, s), la musica sfuma e poi il suono.
 import { dhypot } from "./dmath.js"; // §9.152
 import { vrand } from "./rng.js"; // §9.152
 
@@ -27,6 +28,7 @@ const FADE_TAU = 1;   // [§9.141] s: costante di tempo con cui un suono continu
 const MUSIC_WAIT = 20; // [§9.290] s: quanto la barra di caricamento aspetta al piu' la musica
 const MUSIC_TAU = 2.5; // [§9.143] s: con cui una parte della musica segue il suo volume
 const MUSIC_OUT = 1.5; // [§9.161] s: con cui sfumano le parti del brano che ha finito il turno
+export const JINGLE_IN = 0.3; // [§9.296] s: la dissolvenza in entrata dei suoni della fine (vittoria, sconfitta)
 // [§9.175, richiesta dell'autore] i suoni "lontani" (play con far: i crolli
 // degli edifici, il sasso della catapulta): fuori dalla vista non si
 // spengono a FAR px ma si sentono attutiti e riverberati fino a FAR_RANGE px
@@ -78,6 +80,10 @@ export class SoundBank {
     this.brano = null;
     this.cam = null;         // la vista: { x, y, w, h }
     this.reverb = null;      // [§9.175] il riverbero dei suoni lontani (ConvolverNode, creato al primo uso)
+    this.musicHeld = false;  // [§9.294] la musica ferma per la vittoria o la sconfitta (ending, musicResume)
+    this.jingleBus = null;   // [§9.294] il volume dei suoni della fine (quello della musica)
+    this.jingleNow = null;   // il suono della fine che suona: { src, g }
+    this.endingAt = null;    // [§9.297] l'istante (AudioContext) in cui e' cominciata la fine (ending)
     this._manifest = null;
   }
 
@@ -243,6 +249,7 @@ export class SoundBank {
   music(levels) {
     const ctx = this.ctx;
     if (!ctx || ctx.state !== "running") return;
+    if (this.musicHeld) return; // §9.294: dopo la vittoria (o la sconfitta) la musica tace
     if (!this.musicEnabled || !this.musicRoom) { this._stopMusic(); return; }
     if (!this.musicBus) {
       this.musicBus = ctx.createGain();
@@ -266,6 +273,17 @@ export class SoundBank {
         this.layers.delete(name);
       }
       this.brano = { key: seg.key, name: seg.brano, t0: this.musicT0 + seg.start, full: seg.full, played: seg.played || 0 };
+      // [§9.292] la dissolvenza in entrata del brano (BRANI fadeIn, il brano
+      // 4 del menu): il volume della musica da 0 al suo valore in fadeIn s
+      // dall'inizio del turno (un brano solo in scaletta: il bus e' di tutti)
+      const fi = (plan.brani[seg.brano] || {}).fadeIn;
+      if (fi > 0) {
+        const g = this.musicBus.gain, t0 = Math.max(ctx.currentTime, this.brano.t0);
+        g.cancelScheduledValues(ctx.currentTime);
+        g.setValueAtTime(0, ctx.currentTime);
+        g.setValueAtTime(0, t0);
+        g.linearRampToValueAtTime(this.musicVolume, t0 + fi);
+      }
     }
     const B = this.brano, info = { brano: B.name, elapsed: now - B.t0, full: B.full, played: B.played || 0, offset: plan.seqOffset || 0 }; // (§9.282: offset)
     const lv = typeof levels === "function" ? levels(info) : levels;
@@ -314,8 +332,106 @@ export class SoundBank {
   }
   setMusicVolume(v) {
     this.musicVolume = v * v;
-    if (this.musicBus) this.musicBus.gain.setTargetAtTime(this.musicVolume, this.ctx.currentTime, 0.05);
+    if (this.musicBus) {
+      // ([§9.292] il cursore mosso durante la dissolvenza: la si ferma dove e')
+      const g = this.musicBus.gain, now = this.ctx.currentTime;
+      if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(now); else g.cancelScheduledValues(now);
+      g.setTargetAtTime(this.musicVolume, now, 0.05);
+    }
+    if (this.jingleBus) this.jingleBus.gain.setTargetAtTime(this.musicVolume, this.ctx.currentTime, 0.05); // §9.294
     this.setMusicEnabled(v > 0);
+  }
+
+  // [§9.294, richiesta dell'autore: "quando l'utente vince deve esserci un
+  // fade out della soundtrack in corso che deve prendere il tempo che di
+  // solito prende il blur dell'interfaccia al momento della vittoria, poi
+  // parte questo suono (no loop)"] La musica sfuma in `fade` s (endgame.js:
+  // la sfocatura della vittoria, VICTORY.blurIn) e si ferma; parte una volta
+  // il suono `name` (stereo), col volume della musica: alla fine della
+  // sfumatura e poi ([§9.296]) all'inizio, con una breve dissolvenza. Una volta sola: le chiamate dopo non fanno niente, finche'
+  // musicResume (la partita che continua) non ridà la musica.
+  // [§9.295] Anche la sconfitta, col suo suono ("sconfitta"): la fine della
+  // partita, vinta o persa (endgame.js), una volta sola.
+  ending(name, fade) {
+    if (this.musicHeld) return false;
+    this.musicHeld = true;
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== "running") return false;
+    const t = ctx.currentTime;
+    this.endingAt = t; // §9.297: il tempo degli effetti (endingTime)
+    if (this.musicBus) {
+      // la sfumatura: (1 - x)^2, che all'orecchio scende in modo uniforme
+      // (una rampa lineare del guadagno resta forte a lungo e cade in fondo)
+      const g = this.musicBus.gain, v = g.value, n = 32, curve = new Float32Array(n);
+      for (let k = 0; k < n; k++) { const x = k / (n - 1); curve[k] = v * (1 - x) * (1 - x); }
+      g.cancelScheduledValues(t);
+      try { g.setValueCurveAtTime(curve, t, fade); } catch (e) { g.setValueAtTime(v, t); g.linearRampToValueAtTime(0, t + fade); }
+      for (const L of this.layers.values()) { try { L.src.stop(t + fade + 0.05); } catch (e) { /* gia' ferma */ } }
+      this.layers.clear();
+      this.musicT0 = null;
+      this.brano = null;
+    }
+    // ([§9.296, richiesta dell'autore: "facciamoli partire con un
+    // leggerissimo fade in appena inizia il fade out della soundtrack"] il
+    // suono entra subito, mentre la musica sfuma, in JINGLE_IN s; prima
+    // partiva a sfumatura finita)
+    return this.jingle(name, t, JINGLE_IN);
+  }
+
+  // [§9.294] Un suono della musica (la vittoria): una volta, dall'istante
+  // `when` (AudioContext), col volume della musica (jingleBus), non con
+  // quello degli effetti; senza variazioni d'altezza ne' di volume
+  // ([§9.296] fadeIn: s della dissolvenza in entrata, lineare da 0)
+  jingle(name, when = 0, fadeIn = 0) {
+    const ctx = this.ctx, s = this.sounds.get(name);
+    if (!ctx || ctx.state !== "running" || !this.musicEnabled || !s || !s.buffers.length) return false;
+    if (!this.jingleBus) {
+      this.jingleBus = ctx.createGain();
+      this.jingleBus.gain.value = this.musicVolume;
+      this.jingleBus.connect(ctx.destination);
+    }
+    const src = ctx.createBufferSource(), g = ctx.createGain();
+    src.buffer = s.buffers[0];
+    const t0 = Math.max(when, ctx.currentTime);
+    if (fadeIn > 0) { g.gain.value = 0; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(s.gain, t0 + fadeIn); }
+    else g.gain.value = s.gain;
+    src.connect(g).connect(this.jingleBus);
+    src.start(t0);
+    const J = { src, g };
+    src.onended = () => { if (this.jingleNow === J) this.jingleNow = null; };
+    this.jingleNow = J;
+    return true;
+  }
+
+  // [§9.297] Da quanti secondi e' cominciata la fine (ending), col clock del
+  // suono: gli effetti di endfx.js a tempo col suono. null senza audio
+  endingTime() {
+    const ctx = this.ctx;
+    return ctx && ctx.state === "running" && this.endingAt !== null ? ctx.currentTime - this.endingAt : null;
+  }
+
+  // [§9.297] L'inviluppo del suono `name` (tools/18_audio.py, audio.json
+  // "envelope": il volume per banda nel tempo e i colpi), o null
+  envelope(name) {
+    const s = this._manifest && this._manifest.sounds && this._manifest.sounds[name];
+    return (s && s.envelope) || null;
+  }
+
+  // [§9.294] Dopo la vittoria la partita continua (il tutorial, match): il
+  // suono della vittoria sfuma in mezzo secondo e la musica riparte dal
+  // principio, col suo volume
+  musicResume() {
+    if (!this.musicHeld) return;
+    this.musicHeld = false;
+    this.endingAt = null;
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    if (this.jingleNow) {
+      try { this.jingleNow.g.gain.setTargetAtTime(0, t, 0.12); this.jingleNow.src.stop(t + 0.8); } catch (e) { /* gia' fermo */ }
+      this.jingleNow = null;
+    }
+    if (this.musicBus) { const g = this.musicBus.gain; g.cancelScheduledValues(t); g.setValueAtTime(this.musicVolume, t); }
   }
 
   setMusicEnabled(on) {

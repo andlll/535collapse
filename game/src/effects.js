@@ -572,6 +572,39 @@ export function fireStarterStep(i, w) {
   P(w).stream(i.fire_emitter, i.fire_part, near ? damped(w, 3) : 0); // §9.166
 }
 
+// ------------------------------------------------- la lanterna del faro
+
+// [§9.293, richiesta dell'autore] Il fuoco del faro: "un sistema particellare
+// fuoco/luce che sta sopra il faro ma sotto al cappello a livello di depth,
+// simulando come funziona il faro vero". [Richiesta dell'autore: "per il
+// fuoco: puoi prendere come base quello che applichiamo alle fiaccole sulle
+// case di notte"] La fiamma delle fiaccole delle case (TORCIA, quella della
+// torcia del palo: flare additivo rosso, arancio, giallo, vita breve), su un
+// emettitore largo quanto il pavimento della lanterna (la fiaccola: 10 px)
+// e con qualche particella in piu' per passo (la fiaccola: 2). Le fiamme
+// salgono verso la cupola: il cappello, davanti, le copre in alto e fra le
+// colonnine. Sempre accese, disegnate solo con la lanterna nella view (come
+// le fiaccole); la luce della notte (fog.js nightLights) cresce con la notte
+// come quella delle fiaccole.
+// ([richiesta dell'autore: "facciamolo anche un po' piu' grande"] le
+// particelle della fiaccola 1,5 volte piu' grandi, un po' piu' alte e piu'
+// fitte)
+const FARO_FIAMMA = partType({ ...TORCIA, size: [0.3, 0.75, 0, 0], speed: [1.2, 2.2, 0, 0], life: [8, 24] });
+export const FARO_HALF = 14, FARO_N = 4;
+// (x, y): il centro del pavimento della lanterna; depth: fra le fette del
+// faro e il cappello
+export function lighthouseFireCreate(i, w, x, y, depth) {
+  i.fire_ps = P(w).systemCreate(depth, "fire");
+  i.fire_emitter = P(w).emitterCreate(i.fire_ps);
+  P(w).region(i.fire_emitter, x - FARO_HALF, x + FARO_HALF, y - 2, y + 3, "rectangle", "gaussian"); // (la fiaccola: y .. y + 5)
+  i.fire_part = FARO_FIAMMA;
+}
+export function lighthouseFireStep(i, w, x, y) {
+  const cam = w.cam, m = 150;
+  const inView = !!cam && x > cam.x - m && x < cam.x + cam.w + m && y > cam.y - m && y < cam.y + cam.h + m;
+  P(w).stream(i.fire_emitter, FARO_FIAMMA, inView ? damped(w, FARO_N) : 0);
+}
+
 // ---------------------------------------------- erba e spighe decorative
 
 // burst_erba1, burst_grano1, chiazzaparticellare [C]: oggetti senza sprite

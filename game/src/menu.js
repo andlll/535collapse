@@ -98,11 +98,17 @@ const inRect = (x, y, x1, y1, x2, y2) => x > x1 && y > y1 && x < x2 && y < y2;
 // pannello per il codice ricevuto). [§9.158, decisione dell'autore] Nelle
 // due pagine interne "Indietro" e' il cerchio in alto a destra, subito a
 // sinistra di quello dello schermo intero (back: [x, y, r]; senza schermo
-// intero al suo posto, come nella campagna). Ogni colonna finisce a 100 px
+// intero al suo posto, come nella campagna). [§9.300, richiesta
+// dell'autore] "il tasto indietro spostiamolo in basso a destra,
+// simmetricamente a quello in alto a destra del fullscreen", poi "anzi fai
+// una cosa, metti in basso anche quello del fullscreen, per cui sposta un
+// po' a sinistra quello di indietro per fargli posto": tutti e due in basso
+// a destra, lo schermo intero nell'angolo (50 px dal bordo destro e dal
+// fondo), "Indietro" 70 px a sinistra. Ogni colonna finisce a 100 px
 // dal fondo; il logo resta dove sta col titolo (top: l'alto della colonna
 // del titolo).
 const BTN_W = 400, BTN_H = 70, BTN_GAP = 20;
-const FULL_BTN = [50, 50, 30]; // dal bordo destro, dall'alto, raggio
+const FULL_BTN = [50, 50, 30]; // dal bordo destro, dal fondo (§9.300; prima dall'alto), raggio
 // [§9.208, richiesta dell'autore] il tutorial e' in "Single player", primo,
 // sopra la campagna; l'editor di mappe e' nella colonna del titolo, in fondo
 // [§9.284, richiesta dell'autore] "Credits" sotto l'editor: la sua pagina
@@ -126,8 +132,10 @@ function titleButtons(W, H, page = "title") {
     const y = first + n * (BTN_H + BTN_GAP);
     out[k] = [W / 2 - BTN_W / 2, y, W / 2 + BTN_W / 2, y + BTN_H];
   });
-  out.full = fullscreenAvailable() ? [W - FULL_BTN[0], FULL_BTN[1], FULL_BTN[2]] : null;
-  out.back = page === "title" ? null : [W - FULL_BTN[0] - (out.full ? 70 : 0), FULL_BTN[1], FULL_BTN[2]];
+  // [§9.300] in basso a destra tutti e due: lo schermo intero nell'angolo,
+  // "Indietro" subito a sinistra (o nell'angolo, senza schermo intero)
+  out.full = fullscreenAvailable() ? [W - FULL_BTN[0], H - FULL_BTN[1], FULL_BTN[2]] : null;
+  out.back = page === "title" ? null : [W - FULL_BTN[0] - (out.full ? 70 : 0), H - FULL_BTN[1], FULL_BTN[2]];
   return out;
 }
 // [Fase 4] il pannello delle partite salvate
@@ -175,7 +183,10 @@ function loadRows(W, H) {
 // l'icona del valore attuale fra due frecce, in basso il nome del valore.
 // La meta' sinistra di un riquadro torna al valore prima, la destra passa a
 // quello dopo. "Indietro" e' il cerchio in alto a destra (§9.120), "Inizia"
-// in basso a destra.
+// in basso a destra. [§9.301, richiesta dell'autore] "Indietro" in basso a
+// destra, sulla riga di "Inizia", come nel menu principale (§9.300);
+// "Inizia" sotto la colonna centrale dei parametri, largo quanto lei. (Nella
+// campagna "Indietro" e il lucchetto restano in alto a destra, §9.302.)
 // [§9.131, richiesta dell'autore] Il riquadro della mappa finisce al bordo
 // basso della terza fila dei parametri (prima arrivava fino a "Inizia"). La
 // descrizione ci deve stare in tutte le lingue: skDescH e' l'altezza della
@@ -209,9 +220,14 @@ export function skLayout(W, H, net = false) { // (export: §9.190, le prove nel 
     rows.push({ kind: "opt", key, dir: -1, x1: cx, y1: cy, x2: cx + cw / 2, y2: cy + ch, card: [cx, cy, cx + cw, cy + ch] });
     rows.push({ kind: "opt", key, dir: 1, x1: cx + cw / 2, y1: cy, x2: cx + cw, y2: cy + ch, card: [cx, cy, cx + cw, cy + ch] });
   });
-  rows.push({ kind: "back", circle: [W - 50, 50, 30] });
+  // [§9.301] "Indietro" in basso a destra (prima in alto a destra), sulla
+  // riga di "Inizia", allineato al bordo destro dei parametri; "Inizia"
+  // sotto la colonna centrale dei parametri, largo quanto lei
+  const back = [gx2 - 30, H - 72.5, 30];
+  rows.push({ kind: "back", circle: back });
   // (nella partita online, §9.157: "Create game", che apre la sala d'attesa)
-  rows.push({ kind: "start", x1: gx2 - 300, y1: H - 100, x2: gx2, y2: H - 45 });
+  const sx = gx1 + cw + gap;
+  rows.push({ kind: "start", x1: sx, y1: H - 100, x2: sx + cw, y2: H - 45 });
   // [§9.190] sotto il riquadro della mappa "Apri un file": una mappa
   // dell'editor (.dvmap); [§9.192] anche nella partita online
   const fy = Math.min(H - 59, Math.max(H - 100, card.y2 + 14));
@@ -510,8 +526,27 @@ export function enemyManagerMenu() {
 
 // [Richiesta dell'autore, §9.73] la versione in basso a sinistra: 0.AANN,
 // AA l'anno e NN un progressivo, che sale di 1 a ogni nuova PR (CLAUDE.md)
-export const VERSION = "0.2622";
+export const VERSION = "0.2623";
 const LOGO_MARGIN = 40; // §9.72
+// [§9.306, richiesta dell'autore] Il logo di Mount Fuji Software in alto a
+// destra, di vetro come i pulsanti e senza sfondo (draw.js glassShape: la
+// forma dalla distanza dal bordo di logo_mtfuji_sdf, tools/26_logo.py).
+// STUDIO_LOGO: margine dai bordi (px), altezza (frazione dello schermo,
+// fra min e max px); la tela dello sprite ha PAD texel di margine attorno
+// al logo (la distanza codificata, SPREAD).
+export const STUDIO_LOGO = { margin: 30, frac: 0.16, min: 80, max: 140, pad: 21, spread: 20 };
+export function studioLogoBox(W, H, sprite) {
+  const L = STUDIO_LOGO, h = Math.round(Math.min(L.max, Math.max(L.min, H * L.frac)));
+  const sc = h / (sprite.height - 2 * L.pad), ch = sprite.height * sc, cw = sprite.width * sc;
+  return { x: W - L.margin - cw + L.pad * sc, y: L.margin - L.pad * sc, h: ch, w: cw };
+}
+function drawStudioLogo(d, W, H) {
+  const s = d.a.sprites && d.a.sprites.logo_mtfuji_sdf;
+  if (!s) return;
+  const b = studioLogoBox(W, H, s);
+  d.glassShape("logo_mtfuji_sdf", "logo_mtfuji", b.x, b.y, b.h, STUDIO_LOGO.spread, 0.69);
+}
+
 function drawTitle(i, d, W, H) {
   const b = titleButtons(W, H, i.page); // §9.157: la pagina della colonna
   d.setHalign("center");
@@ -525,6 +560,7 @@ function drawTitle(i, d, W, H) {
     d.setAlpha(0.75);
     d.text(W / 2, (y1 + y2) / 2, label);
   }
+  drawStudioLogo(d, W, H); // §9.306
   if (i.page === "credits") drawCredits(d, W, H, b.top); // §9.284
   if (b.full) drawFullButton(d, ...b.full, i.fullhover); // §9.119
   if (b.back) { // §9.158: il cerchio di "Indietro", come nella campagna
@@ -755,11 +791,13 @@ function drawGrid(i, d, W, H, L, m) {
     d.setFont("overdue");
     d.setColour(c.black);
     d.setAlpha(off ? 0.35 : 0.8);
-    d.text(cx, y1 + 26, tr(SK_OPTIONS[r.key].label));
+    scaledText(d, cx, y1 + 26, tr(SK_OPTIONS[r.key].label), x2 - x1 - 2 * SK_TEXT_PAD); // §9.303
     const iy = (y1 + y2) / 2 + 2;
     iconFade = off || veto ? 0.3 : 1;
+    iconScale = skIconScale(x2 - x1, y2 - y1, r.key, value); // §9.302
     drawOptIcon(d, r.key, value, cx, iy, i);
     iconFade = 1;
+    iconScale = 1;
     if (!off) {
       arrow(d, x1 + 24, iy, 14, -1, i.skrow === k);
       arrow(d, x2 - 24, iy, 14, 1, i.skrow === k + 1);
@@ -767,7 +805,7 @@ function drawGrid(i, d, W, H, L, m) {
     d.setFont("overdue");
     d.setColour(c.black);
     d.setAlpha(off || veto ? 0.35 : 0.8);
-    d.text(cx, y2 - 24, optionLabel(r.key, value));
+    scaledText(d, cx, y2 - 24, optionLabel(r.key, value), x2 - x1 - 2 * SK_TEXT_PAD); // §9.303
     if (r.key === "rain") rainOnTop();
   });
   d.setAlpha(1);
@@ -800,17 +838,56 @@ function arrow(d, x, y, r, dir, hover) {
 // (skRainStep), qui niente.
 const DARK = 0x3c3c3c;
 let iconFade = 1; // [§9.156] le icone dei parametri in grigio
-function icon(d, name, x, y, s = 1, a = 0.85) { d.spriteExt(name, 0, x, y, s, s, 0, c.white, a * iconFade); }
+// [§9.302, richiesta dell'autore] "le icone delle opzioni schermaglia devono
+// potersi scalare sugli schermi piccoli se vanno in overlay con le
+// scritte": iconScale rimpicciolisce icone e distanze fra loro quanto basta
+// perche' stiano fra il nome in alto e il valore in basso e fra le due
+// frecce; 1 dove ci stanno (da 1280 x 720 in su). optIconBox: quanto e'
+// grande (px, larghezza e altezza) il disegno di un valore a scala 1 (le
+// icone: 64 px, la popolazione e le rovine 68 x 76, le risorse ~34)
+let iconScale = 1;
+function optIconBox(key, v) {
+  switch (key) {
+    case "difficulty": { const n = { easy: 1, normal: 2, hard: 3, rigged: 4 }[v] || 1; return [(n - 1) * 26 + 40, 40]; }
+    case "style": return [58, 58];
+    case "victory": return v === "conquest" ? [51, 57] : [48, 48];
+    case "resources": { const k = { low: 0.8, normal: 1, high: 1.2 }[v] || 1; return [133 * k, 34 * k]; } // (centri a +-51, larghe 30 e 32 le due ai lati)
+    case "pop": { const k = { 50: 0.55, 75: 0.72, 99: 0.9 }[v] || 0.7; return [68 * k, 76 * k]; }
+    case "truce": return [v ? 110 : 51, 51];
+    case "fog": return [54, 44];
+    case "daynight": return v === "day" || v === "night" ? [44, 44] : [68, 33];
+    default: return [0, 0];
+  }
+}
+export function skIconScale(cw, ch, key, v) {
+  // il nome finisce a ~38 px dall'alto, il valore comincia a ~36 dal fondo;
+  // le frecce (a 24 px dai lati, larghe 16) lasciano cw - 64 px
+  const [w, h] = optIconBox(key, v);
+  return Math.max(0.3, Math.min(1, h ? (ch - 74) / h : 1, w ? (cw - 64) / w : 1));
+}
+// [§9.303, richiesta dell'autore] "anche per le scritte della opzioni della
+// schermaglia: se non ci stanno si rimpiccioliscono": il nome e il valore di
+// un parametro, piu' larghi del riquadro (meno SK_TEXT_PAD per parte), si
+// scrivono in scala, quanto basta (fitScale); gli altri come prima
+const SK_TEXT_PAD = 12;
+export const fitScale = (width, maxW) => (width > maxW && maxW > 0 ? maxW / width : 1);
+function scaledText(d, x, y, str, maxW) {
+  const k = fitScale(d.stringWidth(str), maxW);
+  if (k < 1) d.textTransformed(x, y, str, k);
+  else d.text(x, y, str);
+}
+function icon(d, name, x, y, s = 1, a = 0.85) { const k = s * iconScale; d.spriteExt(name, 0, x, y, k, k, 0, c.white, a * iconFade); }
 function drawOptIcon(d, key, v, x, y, i) {
   d.setAlpha(1);
+  const u = iconScale; // le distanze fra le icone, in scala con loro
   if (key === "difficulty") {
     const n = { easy: 1, normal: 2, hard: 3, rigged: 4 }[v] || 1;
-    for (let k = 0; k < n; k++) icon(d, "ico_attacco", x + (k - (n - 1) / 2) * 26, y, 0.62, v === "rigged" ? 1 : 0.85);
+    for (let k = 0; k < n; k++) icon(d, "ico_attacco", x + (k - (n - 1) / 2) * 26 * u, y, 0.62, v === "rigged" ? 1 : 0.85);
   } else if (key === "style") {
     // [§9.286, richiesta dell'autore] lo stile a caso: il dado dell'editor
     // (ico_ed_dice, bianco: tinto di scuro, al 70% come le altre icone) al
     // posto del "?" scritto
-    if (v === "random") d.spriteExt("ico_ed_dice", 0, x, y, 0.66, 0.66, 0, DARK, 0.7 * 0.85 * iconFade);
+    if (v === "random") d.spriteExt("ico_ed_dice", 0, x, y, 0.66 * u, 0.66 * u, 0, DARK, 0.7 * 0.85 * iconFade);
     else if (v === "static") icon(d, "ico_idle", x, y, 0.95); // §9.190: la CPU statica (dall'editor), il letto
     else icon(d, { balanced: "ico_sk_equilibrio", aggressive: "ico_spade", defensive: "ico_difesa", economic: "ico_sk_oro",
                    raider: "ico_cavaliere" }[v], x, y, { balanced: 0.85, aggressive: 0.8, defensive: 0.75, economic: 0.9, raider: 0.75 }[v]);
@@ -818,19 +895,19 @@ function drawOptIcon(d, key, v, x, y, i) {
     icon(d, v === "conquest" ? "ico_ruin" : v === "townhall" ? "ico_centro" : "ico_campana", x, y, 0.75);
   } else if (key === "resources") {
     const s = { low: 0.8, normal: 1, high: 1.2 }[v] || 1;
-    ["ico_food", "ico_wood", "ico_gold", "ico_stone"].forEach((n, k) => icon(d, n, x + (k - 1.5) * 34 * s, y, s));
+    ["ico_food", "ico_wood", "ico_gold", "ico_stone"].forEach((n, k) => icon(d, n, x + (k - 1.5) * 34 * s * u, y, s));
   } else if (key === "pop") {
     icon(d, "ico_multi", x, y, { 50: 0.55, 75: 0.72, 99: 0.9 }[v] || 0.7);
   } else if (key === "truce") {
     icon(d, v ? "ico_sk_colomba" : "ico_spade", x, y, 0.8); // (§9.268: le spade, non piu' la caserma)
-    if (v) { d.setFont("overdue"); d.setColour(DARK); d.setAlpha(0.9); d.text(x + 40, y + 18, String(v)); }
+    if (v) { d.setFont("overdue"); d.setColour(DARK); d.setAlpha(0.9); d.text(x + 40 * u, y + 18 * u, String(v)); }
   } else if (key === "fog") {
     if (v === "none") icon(d, "ico_sk_occhio", x, y, 0.8); // §9.133: il disegno dell'autore
     else icon(d, "ico_sk_visibilita", x, y, 0.85, v === "explored" ? 0.4 : 0.85);
   } else if (key === "daynight") {
     if (v === "day") sun(d, x, y, 1);
     else if (v === "night") moon(d, x, y, 1);
-    else { sun(d, x - 16, y, 0.75); moon(d, x + 18, y, 0.75); }
+    else { sun(d, x - 16 * u, y, 0.75); moon(d, x + 18 * u, y, 0.75); }
   }
 }
 // [§9.286, richiesta dell'autore] il sole: il disegno dell'autore (ico_sk_sole),
@@ -1073,9 +1150,14 @@ function drawCampaign(i, g, d, W, H) {
   });
   d.setValign("top");
   d.setAlpha(0.69);
-  d.roundrectColourExt(30, H - 30, W - 30, H - 50 - i.testo_h, 50, 50, c.white, c.white, false);
-  d.setAlpha(0.8);
-  d.textExt(40, H - 40 - i.testo_h, i.testo_c, 30, W - 80);
+  // [§9.302, richiesta dell'autore] dove la storia non ci sta sotto
+  // l'elenco dei livelli (schermi bassi: a 1024 x 600 con tutti i livelli)
+  // non si mostra
+  if (H - 50 - i.testo_h >= 90 + 40 * shownCount(g) + 10) {
+    d.roundrectColourExt(30, H - 30, W - 30, H - 50 - i.testo_h, 50, 50, c.white, c.white, false);
+    d.setAlpha(0.8);
+    d.textExt(40, H - 40 - i.testo_h, i.testo_c, 30, W - 80);
+  }
   if (i.sblocco === 1) drawLock(i, d, W, H);
 }
 

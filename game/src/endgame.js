@@ -8,6 +8,7 @@ import { PRODUCERS } from "./production.js";
 import { isSkirmish, SK_OPTIONS, elapsed, skirmishScore } from "./skirmish.js";
 import { audio } from "./audio.js"; // §9.172
 import { clock } from "./lvl09.js"; // §9.274
+import { EndFx } from "./endfx.js"; // §9.297
 
 // victory_manager [C]: lo schermo sbianca (alpha +0,08 a passo fino a 0,9),
 // poi "VICTORY", il punteggio in match o il codice del livello successivo
@@ -31,79 +32,151 @@ export const VICTORY = {
   blur: 1,       // frazione della sfocatura della pausa raggiunta alla fine
   white: 0.45,   // velo bianco finale (i pulsanti di vetro: 0,69 x 0,65)
   blurIn: 60,    // passi per arrivare alla sfocatura e al velo pieni
-  textAt: 40,    // passo in cui cominciano a comparire i testi
+  textAt: 40,    // (fino a §9.297) passo in cui comparivano i testi: ora col glifo (§9.298)
   textIn: 40,    // passi della dissolvenza dei testi
+  glyphGap: 6,   // [§9.298] px fra il glifo e la scritta
 };
+// [§9.298] gli effetti della vittoria (endfx.js), per chi guarda: fuori
+// dall'istanza, che e' della partita
+const victoryFx = new WeakMap();
 const ease = (x) => { const k = Math.max(0, Math.min(1, x)); return 1 - (1 - k) * (1 - k) * (1 - k); };
 // 0..1: quanto la scena e' sfocata e velata (app.js)
 export function victoryProgress(i) { return ease((i.t || 0) / VICTORY.blurIn); }
+
+// [§9.299, richiesta dell'autore] Pulsanti invece di "clicca ovunque per
+// continuare": "se ad esempio siamo nella campagna mettiamo gioca il livello
+// successivo o torna al menu, in schermaglie online e non solo torna al
+// menu". Nella campagna: "Livello successivo" (se c'e': dopo il livello 9
+// no) e "Torna al menu", tutti e due sbloccano il livello successivo come
+// faceva il clic; nelle schermaglie (in rete e no) solo "Torna al menu";
+// nel tutorial (match), dove la vittoria e' parziale, "Continua a giocare"
+// (il clic di prima) e "Torna al menu". Come quelli della sconfitta:
+// compaiono coi testi e si usano subito.
+const NEXT = { lvl01: 2, lvl02: 3, lvl03: 4, lvl04: 5, lvl05: 6, lvl06: 7, lvl07: 8, lvl08: 9, lvl09: 10 };
+const LEVEL_ROOM = { 2: "lvl02", 3: "lvl03", 4: "lvl04", 5: "lvl05", 6: "lvl06", 7: "lvl07", 8: "lvl08", 9: "lvl09" };
+export function victoryButtons(w) {
+  const g = w.g, next = NEXT[w.room];
+  const menu = [tr(w.hooks.editorTest ? "Back to the editor" : "Back to menu"), () => w.gotoRoom("menu")];
+  if (isSkirmish(w.room)) return [menu]; // §9.118: la schermaglia finisce
+  if (next) {
+    const unlock = () => { g.campagna = 1; if (g.unlock < next) { g.unlock = next; saveUnlock(next); } };
+    return [
+      ...(LEVEL_ROOM[next] ? [[tr("Next level"), () => { unlock(); w.gotoRoom(LEVEL_ROOM[next]); }]] : []),
+      [menu[0], () => { unlock(); w.gotoRoom("menu"); }],
+    ];
+  }
+  // §9.294: la partita continua (match), e la musica
+  return [[tr("Continue playing"), (i) => { w.destroy(i); audio.musicResume(); }], menu];
+}
+// i pulsanti disegnati della vittoria (per il clic), per chi guarda
+const victoryRects = new WeakMap();
+
+// Un clic su uno dei pulsanti disegnati (rects: { x, y, w, h, fn })
+function clickButtons(rects, i, w) {
+  if (!rects) return;
+  const x = w.input.x, y = w.input.y;
+  const hit = rects.find((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
+  if (!hit) return;
+  audio.ui("clic");
+  w.mouseClear(0);
+  hit.fn(i);
+}
+
+// I pulsanti di vetro (come quelli della pausa) dall'alto `y`, centrati,
+// con trasparenza `a`; restituisce i rettangoli per il clic
+function drawButtons(d, w, B, y, a) {
+  const vw = w.cam.cssW, input = w.input, bh = DEFEAT.btnH, pitch = bh + DEFEAT.gap;
+  d.setFont("GUI_1");
+  d.setHalign("center");
+  d.setValign("middle");
+  const bw = Math.min(DEFEAT.btnW, vw - 40), bx = (vw - bw) / 2, rects = [];
+  for (const [label, fn] of B) {
+    const hover = input && input.inside && input.x >= bx && input.x <= bx + bw && input.y >= y && input.y <= y + bh;
+    d.setAlpha(a * (hover ? 1 : 0.69));
+    d.roundrectColourExt(bx, y, bx + bw, y + bh, bh, bh, hover ? 0xf2f2f2 : c.white, hover ? 0xf2f2f2 : c.white, false);
+    d.setAlpha(a * 0.85);
+    d.setColour(c.black);
+    d.text(vw / 2, y + bh / 2, label);
+    d.setColour(c.white);
+    rects.push({ x: bx, y, w: bw, h: bh, fn });
+    y += pitch;
+  }
+  return rects;
+}
 
 export function victoryManager() {
   return {
     create(i, w) {
       i.sprite_index = null;
       i.t = 0;
-      i.clicloc = 0;
-      i.alarm.set(0, 150);
       w.g.campagna = 1;
     },
-    alarm0(i) { i.clicloc = 1; i.clicT = i.t; },
-    step(i) { i.t += 1; },
-    globalLeftPressed(i, w) {
-      if (i.clicloc !== 1) return;
-      w.destroy(i);
-      const g = w.g;
-      if (isSkirmish(w.room)) { w.gotoRoom("menu"); return; } // §9.118: la schermaglia finisce
-      const next = { lvl01: 2, lvl02: 3, lvl03: 4, lvl04: 5, lvl05: 6, lvl06: 7, lvl07: 8, lvl08: 9, lvl09: 10 }[w.room];
-      if (next) {
-        g.campagna = 1;
-        if (g.unlock < next) { g.unlock = next; saveUnlock(next); }
-        w.gotoRoom("menu");
-      }
-    },
+    // [§9.294] la musica sfuma mentre la scena si sfoca (VICTORY.blurIn
+    // passi, 60 al secondo), poi il suono della vittoria (audio.js victory:
+    // una volta sola, anche se lo step la richiede a ogni passo)
+    step(i) { i.t += 1; audio.ending("vittoria", VICTORY.blurIn / 60); },
+    // §9.299: un clic su un pulsante (prima: un clic ovunque, dopo 150 passi)
+    globalLeftReleased(i, w) { clickButtons(victoryRects.get(i), i, w); },
     overlay(i, w, d) {
       const vw = w.cam.cssW, vh = w.cam.cssH;
       d.setColour(c.white);
       d.setAlpha(VICTORY.white * victoryProgress(i));
       d.rectangle(0, 0, vw, vh, false);
-      const a = ease((i.t - VICTORY.textAt) / VICTORY.textIn);
-      if (a <= 0) { d.setAlpha(1); return; }
-      d.setAlpha(a);
-      d.setColour(c.black);
-      d.setHalign("center");
-      d.setFont("gui_sblocco");
-      d.text(vw / 2, vh / 2 - 200, tr("VICTORY"));
-      d.setFont("overdue");
-      if (w.room === "match") {
-        d.text(vw / 2, vh / 2 - 100, tr("You destroyed all the secondary enemy bases"));
-        // [§9.35, richiesta dell'autore] niente punteggio
-      }
-      if (w.room === "lvl03") d.text(vw / 2, vh / 2 - 100, tr("The monastery has held out: the invaders' advance is broken"));
-      if (w.room === "lvl04") d.text(vw / 2, vh / 2 - 100, tr("The bridge is ours and the enemy town has fallen")); // §9.52
-      if (w.room === "lvl05") d.text(vw / 2, vh / 2 - 100, tr("The invaders' city has fallen: the land is ours")); // §9.76
-      if (w.room === "lvl06") d.text(vw / 2, vh / 2 - 100, tr("The column has been stopped: the city will rise again")); // §9.101
-      if (w.room === "lvl07") d.text(vw / 2, vh / 2 - 100, tr("Unseen, the archer has reached the heart of the enemy city")); // §9.178
-      if (w.room === "lvl08") d.text(vw / 2, vh / 2 - 100, tr("The invaders' base has fallen: the valley is ours")); // §9.260
-      if (w.room === "lvl09") d.text(vw / 2, vh / 2 - 100, tr("Both passes are ours: the roads of the region are in our hands")); // §9.274
+      // [§9.298] il glifo e la luce (endfx.js), a tempo col suono della
+      // vittoria; i testi compaiono col glifo, sotto di lui
+      let fx = victoryFx.get(i);
+      if (!fx) victoryFx.set(i, (fx = new EndFx("vittoria")));
+      const T = audio.endingTime() ?? (i.t || 0) / 60;
+      const a = ease((T - fx.appear) / (VICTORY.textIn / 60));
+      let line = null;
+      if (w.room === "match") line = tr("You destroyed all the secondary enemy bases"); // §9.35: niente punteggio
+      if (w.room === "lvl03") line = tr("The monastery has held out: the invaders' advance is broken");
+      if (w.room === "lvl04") line = tr("The bridge is ours and the enemy town has fallen"); // §9.52
+      if (w.room === "lvl05") line = tr("The invaders' city has fallen: the land is ours"); // §9.76
+      if (w.room === "lvl06") line = tr("The column has been stopped: the city will rise again"); // §9.101
+      if (w.room === "lvl07") line = tr("Unseen, the archer has reached the heart of the enemy city"); // §9.178
+      if (w.room === "lvl08") line = tr("The invaders' base has fallen: the valley is ours"); // §9.260
+      if (w.room === "lvl09") line = tr("Both passes are ours: the roads of the region are in our hands"); // §9.274
       if (isSkirmish(w.room)) { // §9.118
         const g = w.g;
-        d.text(vw / 2, vh / 2 - 100, g.skScore ? tr("Score: you {a}, the enemy {b}", { a: g.skScore[0], b: g.skScore[1] }) : tr("The enemy has been defeated"));
+        line = g.skScore ? tr("Score: you {a}, the enemy {b}", { a: g.skScore[0], b: g.skScore[1] }) : tr("The enemy has been defeated");
       }
       const code = { lvl01: "4 9 2 1 7", lvl02: "5 8 4 2 1", lvl03: "9 3 0 7 6", lvl04: "1 2 7 9 4", lvl05: "8 0 6 5 3",
                      lvl06: "0 7 3 6 0", lvl07: "7 6 3 0 8", lvl08: "3 5 1 6 0", lvl09: "2 1 9 4 7" }[w.room];
-      if (code) {
-        d.text(vw / 2, vh / 2 + 200, tr("Code to unlock the next level:"));
-        d.setFont("gui_sblocco");
-        d.text(vw / 2, vh / 2 + 300, code);
-      }
-      // [§9.27] col font dei testi: dopo il codice restava quello grande
-      // delle cifre (gui_sblocco) e nei livelli la scritta era enorme
+      // tutto centrato in altezza: glifo, titolo, riga, codice, pulsanti (§9.299)
+      // (prima a posti fissi attorno al centro: -200, -100, +100, +200, +300)
+      const L0 = EndFx.layout(vw, vh, 0, "vittoria");
+      const B = victoryButtons(w), pitch = DEFEAT.btnH + DEFEAT.gap;
+      const blockH = L0.size + VICTORY.glyphGap + 90 + (line ? 60 : 0) + (code ? 130 : 0) + 30 + B.length * pitch;
+      let y = Math.max(20, (vh - blockH) / 2);
+      const L = EndFx.layout(vw, vh, y, "vittoria");
+      fx.update(T, L);
+      fx.draw(d, T, L);
+      d.reset();
+      if (a <= 0) { d.setAlpha(1); victoryRects.delete(i); return; }
+      y += L.size + VICTORY.glyphGap;
+      d.setAlpha(a);
+      d.setColour(c.black);
+      d.setHalign("center");
+      d.setValign("middle");
+      d.setFont("gui_sblocco");
+      d.text(vw / 2, y + 40, tr("VICTORY"));
+      y += 90;
       d.setFont("overdue");
-      if (i.clicloc === 1) {
-        d.setAlpha(a * ease((i.t - i.clicT) / VICTORY.textIn));
-        d.text(vw / 2, vh / 2 + 100, tr("click anywhere to continue"));
+      if (line) { d.text(vw / 2, y + 25, line); y += 60; }
+      if (code) {
+        d.text(vw / 2, y + 25, tr("Code to unlock the next level:"));
+        // [§9.27] poi di nuovo il font dei testi
+        d.setFont("gui_sblocco");
+        d.text(vw / 2, y + 85, code);
+        d.setFont("overdue");
+        y += 130;
       }
+      y += 30;
+      victoryRects.set(i, drawButtons(d, w, B, y, a));
       d.setAlpha(1);
+      d.setHalign("left");
+      d.setValign("top");
     },
   };
 }
@@ -130,38 +203,38 @@ export const DEFEAT = {
   veil: 0.62,       // velo finale
   colour: 0x262626, // grigio scuro (38, 38, 38)
   btnW: 340, btnH: 46, gap: 12,
+  glyphGap: 6,      // [§9.297] px fra il glifo e la scritta
 };
 // i pulsanti disegnati (per il clic): per chi guarda, fuori dall'istanza
 // (che e' della partita: le sue variabili entrano nell'impronta)
 const defeatRects = new WeakMap();
+// [§9.297] gli effetti della sconfitta (endfx.js), per chi guarda come i pulsanti
+const defeatFx = new WeakMap();
 
 export function gameoverManager() {
   const buttons = (w) => [
     ...(w.hooks.restart ? [[tr("Restart level"), () => w.hooks.restart()]] : []),
     ...(w.hooks.loadMenu ? [[tr("Load game"), () => w.hooks.loadMenu()]] : []),
-    [tr(w.hooks.restart ? "Back to menu" : "Leave the game"), () => w.gotoRoom("menu")],
+    [tr(!w.hooks.restart ? "Leave the game" : w.hooks.editorTest ? "Back to the editor" : "Back to menu"), () => w.gotoRoom("menu")], // §9.299: dalla prova dell'editor
   ];
   return {
     create(i) { i.visible = true; i.t = 0; },
-    step(i) { i.t = (i.t || 0) + 1; },
+    // [§9.295] come la vittoria (§9.294): la musica sfuma mentre la scena si
+    // sfoca, poi il suono della sconfitta, una volta
+    step(i) { i.t = (i.t || 0) + 1; audio.ending("sconfitta", VICTORY.blurIn / 60); },
     // un clic su un pulsante (quelli disegnati per ultimi)
-    globalLeftReleased(i, w) {
-      const rects = defeatRects.get(i);
-      if (!rects) return;
-      const x = w.input.x, y = w.input.y;
-      const hit = rects.find((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
-      if (!hit) return;
-      audio.ui("clic");
-      w.mouseClear(0);
-      hit.fn();
-    },
+    globalLeftReleased(i, w) { clickButtons(defeatRects.get(i), i, w); },
     overlay(i, w, d) {
-      const g = w.g, vw = w.cam.cssW, vh = w.cam.cssH, input = w.input;
+      const g = w.g, vw = w.cam.cssW, vh = w.cam.cssH;
       d.setColour(DEFEAT.colour);
       d.setAlpha(DEFEAT.veil * victoryProgress(i));
       d.rectangle(0, 0, vw, vh, false);
-      const a = ease(((i.t || 0) - VICTORY.textAt) / VICTORY.textIn);
-      if (a <= 0) { d.setAlpha(1); defeatRects.delete(i); return; }
+      // [§9.297] il glifo, il fuoco e le faville (endfx.js), a tempo col
+      // suono della sconfitta; i testi compaiono col glifo
+      let fx = defeatFx.get(i);
+      if (!fx) defeatFx.set(i, (fx = new EndFx("sconfitta")));
+      const T = audio.endingTime() ?? (i.t || 0) / 60;
+      const a = ease((T - fx.appear) / (VICTORY.textIn / 60));
       const lines = [g.skLost === "score" ? tr("Score: you {a}, the enemy {b}", { a: g.skScore[0], b: g.skScore[1] }) // §9.118
         : g.skLost === "buildings" ? tr("All your buildings were destroyed.")
         : g.nomovesLost ? tr("You have no units left and cannot train new ones.")
@@ -175,10 +248,17 @@ export function gameoverManager() {
         lines.push(tr("You resisted for {h} hours, {m} minutes and {s} seconds.", { h: g.hours, m: g.minutes, s: g.seconds }));
       }
       if (!isSkirmish(w.room) && w.room !== "lvl07") lines.push(tr("{n} enemy bases were successfully destroyed.", { n: g.basidistrutte })); // §9.118, §9.178
-      const B = buttons(w), bh = DEFEAT.btnH, pitch = bh + DEFEAT.gap;
-      // tutto centrato in altezza: titolo, righe, spazio, pulsanti
-      const blockH = 90 + lines.length * 50 + 40 + B.length * pitch;
+      const B = buttons(w), pitch = DEFEAT.btnH + DEFEAT.gap;
+      // tutto centrato in altezza: glifo (§9.297), titolo, righe, spazio, pulsanti
+      const L0 = EndFx.layout(vw, vh, 0);
+      const blockH = L0.size + DEFEAT.glyphGap + 90 + lines.length * 50 + 40 + B.length * pitch;
       let y = Math.max(20, (vh - blockH) / 2);
+      const L = EndFx.layout(vw, vh, y);
+      fx.update(T, L);
+      fx.draw(d, T, L);
+      d.reset();
+      if (a <= 0) { d.setAlpha(1); defeatRects.delete(i); return; }
+      y += L.size + DEFEAT.glyphGap;
       d.setAlpha(a);
       d.setColour(c.white);
       d.setHalign("center");
@@ -189,20 +269,7 @@ export function gameoverManager() {
       y += 90;
       for (const t of lines) { d.text(vw / 2, y + 20, t); y += 50; }
       y += 40;
-      d.setFont("GUI_1");
-      const bw = Math.min(DEFEAT.btnW, vw - 40), bx = (vw - bw) / 2, rects = [];
-      for (const [label, fn] of B) {
-        const hover = input && input.inside && input.x >= bx && input.x <= bx + bw && input.y >= y && input.y <= y + bh;
-        d.setAlpha(a * (hover ? 1 : 0.69));
-        d.roundrectColourExt(bx, y, bx + bw, y + bh, bh, bh, hover ? 0xf2f2f2 : c.white, hover ? 0xf2f2f2 : c.white, false);
-        d.setAlpha(a * 0.85);
-        d.setColour(c.black);
-        d.text(vw / 2, y + bh / 2, label);
-        d.setColour(c.white);
-        rects.push({ x: bx, y, w: bw, h: bh, fn });
-        y += pitch;
-      }
-      defeatRects.set(i, rects);
+      defeatRects.set(i, drawButtons(d, w, B, y, a));
       d.setAlpha(1);
       d.setHalign("left");
     },

@@ -30,7 +30,7 @@ import { omino, resource, dying, recountIdle } from "./civilians.js";
 import { FAM, clicker, placer, buildAction, fond, built, allyBuild, campoFond, campo, foodBullet, centro, ominoClicker, centroCancel, workerAction, cancelWorkerAction, blink, WOOD_RUINS, woodRuin,
          prizeDrawer, idleClicker, buildButtons, monastery } from "./buildings.js";
 import { wallFond, wall, gate, enemyWall, enemyGate, mplus, wallExtender, wallPreview, gateClicker, extendAction, gateAction } from "./walls.js";
-import { CITY_FIRES, cityBuilding, fireStarter, palo, statue, houseTorch, houseTorches } from "./props.js";
+import { CITY_FIRES, cityBuilding, fireStarter, palo, statue, houseTorch, houseTorches, lighthouse } from "./props.js";
 import { FogMap, sightK } from "./fog.js";
 import { GroundCache } from "./ground.js";
 import { riverGeometry, riverJoin, roadGeometry, bridgeGeometry, patchGeometry, riverCells, riverIn, stopsAtWater } from "./rivers.js";
@@ -128,6 +128,7 @@ function waitToStart() {
   return new Promise((resolve) => {
     const el = $("loading");
     el.classList.add("gate");
+    if (window.dvLoad) window.dvLoad.gate(); // §9.305: il logo si ferma nella posa
     setDomText($("loading-text"), t("clickToStart"), { font: "GUI_1", colour: "#e8e2d0" });
     el.hidden = false;
     const evs = ["pointerdown", "pointerup", "mousedown", "mouseup", "click", "contextmenu", "keydown", "keyup", "wheel"];
@@ -140,22 +141,35 @@ function waitToStart() {
       for (const ev of evs) window.removeEventListener(ev, stop, true);
       el.hidden = true;
       el.classList.remove("gate");
-      setDomText($("loading-text"), t("loading"), { font: "GUI_1", colour: "#e8e2d0" });
+      if (window.dvLoad) window.dvLoad.hide();
+      $("loading-text").replaceChildren();
+      $("loading-text").removeAttribute("aria-label");
       resolve();
     };
     for (const ev of evs) window.addEventListener(ev, stop, true);
   });
 }
 
+// [§9.305] la barra a rombi e il logo (loadlogo.js, window.dvLoad). Col
+// caricamento di un livello (holdLoading) la schermata resta anche a barra
+// piena: poi viene "Clicca per iniziare" (waitToStart), senza un attimo di
+// schermo vuoto in mezzo; negli altri casi (editor, texture ricaricate
+// dopo la perdita del contesto WebGL) sparisce a barra piena.
+let holdLoading = false;
 function progress(done, total) {
-  const el = $("loading");
-  el.hidden = done >= total;
-  $("loading-bar").style.width = `${total ? (100 * done) / total : 0}%`;
+  const el = $("loading"), L = window.dvLoad;
+  const hide = done >= total && !holdLoading;
+  if (L && el.hidden && !hide) L.show();
+  el.hidden = hide;
+  if (L) { if (hide) L.hide(); L.progress(total ? done / total : 0); }
+}
+function hideLoading() {
+  $("loading").hidden = true;
+  if (window.dvLoad) window.dvLoad.hide();
 }
 
 async function main() {
   loadDomFont(); // §6.1 n.86: i messaggi HTML col font del gioco
-  setDomText($("loading-text"), t("loading"), { font: "GUI_1", colour: "#e8e2d0" });
   const canvas = $("game");
   const r = new Renderer(canvas);
   try {
@@ -258,7 +272,7 @@ async function main() {
   // dell'editor va nei salvataggi com'era)
   const room = custom ? JSON.parse(JSON.stringify(custom.room)) : await (await fetch(`assets/rooms/${roomName}.json`)).json();
   expandModItems(room); // §9.253: le caselle dei ponti modulari dei livelli (Tiled) diventano i pezzi
-  setDomText($("loading-text"), t("loading"), { font: "GUI_1", colour: "#e8e2d0" });
+  holdLoading = true; // §9.305: a barra piena la schermata resta, fino a waitToStart
   // [§9.290, proposta dell'autore] nella barra anche la musica della room
   // (le parti dei suoi brani, scaricate e decodificate: la musica parte col
   // livello); la barra somma le due cose
@@ -504,6 +518,7 @@ async function main() {
   for (const n of Object.keys(CITY_FIRES)) world.register(n, cityBuilding(n));
   world.register("firestarter", fireStarter(true));
   world.register("firestarter_small", fireStarter(false));
+  world.register("faro", lighthouse(objects.faro)); // §9.293 (al posto di sliced: fette, cappello e fuoco)
   world.register("palo_1", palo(path));
   if (objects.fiaccola_casa) world.register("fiaccola_casa", houseTorch()); // §9.104
   for (const n of ["o_statua1", "o_statua2", "o_statua3", "o_statua4", "o_statua1_real"]) world.register(n, statue());
@@ -784,6 +799,7 @@ async function main() {
   world.hooks.loadSlot = (name) => { location.search = "?room=" + name + "&load=slot"; };
   world.hooks.loadFile = () => pause.actions.loadFile();
   world.hooks.toast = toast; // §9.190 (la schermata della schermaglia)
+  world.hooks.editorTest = !!test; // §9.299: "Torna all'editor" sui pulsanti della fine
   // [§9.172] i pulsanti della sconfitta (endgame.js): ricomincia e carica,
   // non nella partita in rete
   if (!net) {
@@ -1176,10 +1192,13 @@ async function main() {
                          pre: netPre, mapData: netMap && net.local === 0 ? netMap.map : null }); // §9.192
   }
   // ?nostart=1: per i test, il mondo resta fermo finche' non lo si avanza.
-  // [§9.291] Un livello (non il menu, ne' la partita in rete, che ha la sua
-  // sala d'attesa) aspetta il giocatore (waitToStart). Le prove automatiche
+  // [§9.291] Un livello (non la partita in rete, che ha la sua sala
+  // d'attesa) aspetta il giocatore (waitToStart). [§9.292] Anche il menu:
+  // senza il gesto la sua musica non partiva. Le prove automatiche
   // (navigator.webdriver) partono subito, se non chiedono l'attesa (?attesa=1)
-  const waitGate = roomName !== "menu" && !net && (!navigator.webdriver || params.has("attesa"));
+  const waitGate = !net && (!navigator.webdriver || params.has("attesa"));
+  holdLoading = false;
+  if (!waitGate || params.has("nostart")) hideLoading(); // §9.305
   if (!params.has("nostart")) { if (waitGate) waitToStart().then(() => loop.start()); else loop.start(); }
   // Per i test automatici (Playwright): stato leggibile dalla pagina.
   window.__pause = pause;

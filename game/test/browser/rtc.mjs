@@ -46,7 +46,8 @@ const until = async (page, fn, arg, ms, what) => {
 // il menu (§9.157, menu.js titleButtons): "Multiplayer" (il secondo pulsante, §9.208
 // della colonna del titolo, 5 pulsanti (§9.284) alti 70 ogni 90 px, l'ultimo a 100
 // px dal fondo), poi nella pagina "Multiplayer" (2 pulsanti) "Create game" o
-// "Join game"; "Create game" in basso a destra nella schermaglia (skLayout)
+// "Join game"; "Create game" nella schermaglia (skLayout: §9.301, sotto la
+// colonna centrale dei parametri)
 const menuOf = (page) => page.evaluate(() => { const i = window.__game.world.all("enemy_manager_menu").next().value;
   return i ? { page: i.page, skmenu: i.skmenu, skNet: i.skNet } : null; });
 // (un clic alla volta, aspettando che la pagina lo veda: un secondo clic
@@ -96,8 +97,12 @@ const skOf = (P) => P.evaluate(() => window.__game.world.all("enemy_manager_menu
 const diff0 = await skOf(A), gx1 = Math.max(30, W * 0.05) + Math.min(440, W * 0.33) + 40;
 await A.mouse.move(gx1 + 150, 180); await sleep(300); await A.mouse.click(gx1 + 150, 180); await sleep(500);
 if ((await skOf(A)) !== diff0) fail.push("A: la difficolta' della CPU si cambia nella partita online");
-await A.mouse.move(W - 40 - 150, H - 72); await sleep(300);
-await Promise.all([A.waitForNavigation({ timeout: 60000 }), A.mouse.click(W - 40 - 150, H - 72)]);
+// "Create game": dove lo mette la schermata (skLayout; §9.301: sotto la
+// colonna centrale dei parametri, prima in basso a destra)
+const st = await A.evaluate(([w, h]) => window.__game.skLayout(w, h, true).rows.find((r) => r.kind === "start"), [W, H]);
+const sx = (st.x1 + st.x2) / 2, sy = (st.y1 + st.y2) / 2;
+await A.mouse.move(sx, sy); await sleep(300);
+await Promise.all([A.waitForNavigation({ timeout: 60000 }), A.mouse.click(sx, sy)]);
 await ready(A);
 if (!(await until(A, () => (document.querySelector('textarea[data-net="code"]') || {}).value?.length > 100, null, 30000, "A: niente codice"))) await finish();
 const offer = await code(A);

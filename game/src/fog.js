@@ -330,6 +330,7 @@ const BUILDING_LIGHTS = [
   ["enemy_house", 3], ["enemy_stalla", 4], ["enemy_caserma", 4], ["o_box1", 2], ["o_box2", 2],
 ];
 
+export const FARO_LIGHT = 9; // §9.293
 export function nightLights(w) {
   const out = [], f = w.g.frame;
   const flicker = (i) => 0.15 * dsin(i.x + f * 0.17);
@@ -352,6 +353,11 @@ export function nightLights(w) {
       out.push([i.x, i.y, (0.7 + 0.04 * dsin(f * 0.17 + i.id)) * lit]);
     }
   }
+  // [§9.293] la lanterna del faro: come le fiaccole, si accende con la notte
+  // che scende (lit); [richiesta dell'autore: "dovrebbe fare una luce bella
+  // ampia"] FARO_LIGHT volte lo sprite della luce (191 px): arriva fino alla
+  // base del faro, 603 px sotto la lanterna
+  if (lit > 0) for (const i of w.all("faro")) if (i.alive && i.lantern) out.push([i.lantern[0], i.lantern[1], (FARO_LIGHT + 0.3 * dsin(f * 0.17 + i.id)) * lit]);
   for (const i of w.all("flameqq_small")) if (i.alive) out.push([i.x, i.y, 2]);
   for (const i of w.all("flameqq_nosmoke")) if (i.alive) out.push([i.x, i.y, 3]);
   for (const i of w.all("fire_bullet")) if (i.alive) out.push([i.x, i.y, 1]);

@@ -15,9 +15,11 @@
 //   in verticale) ogni 180 passi, come la chiesa, e scopre la nebbia
 //   attorno a se' (manager Draw_End, solo blackfog). La prima statua
 //   attivata apre `dialogo_statua` (con i dialoghi).
+// - `faro` [§9.293]: il faro delle campagne (sotto, lighthouse).
 
 import { pointDistance, pointDirection, degtorad } from "./gm.js";
-import { fireStarterCreate, fireStarterStep } from "./effects.js";
+import { fireStarterCreate, fireStarterStep, lighthouseFireCreate, lighthouseFireStep } from "./effects.js";
+import { spawnSlices, destroySlices } from "./scenario.js"; // §9.293
 import { dsin } from "./dmath.js"; // §9.152
 import { seenByAllies } from "./fog.js"; // §9.211
 
@@ -55,6 +57,41 @@ export function fireStarter(hidden) {
       i.depth = -i.y - (hidden ? 70 : 90);
       w.particles.draw(i.fire_ps, d.r, w.assets, w.cam);
     },
+  };
+}
+
+// [§9.293, richiesta dell'autore] Il faro: "speciale tipo gli edifici citta'
+// per cui non ha punti vita" (natural_parent, solido: un ostacolo che ferma
+// anche le frecce, world.blocksShots). Disegnato a fette come il corpo del
+// monastero (§9.10: e' alto e largo, la base a rombo). Il cappello
+// (faro_cappello: la cupola e le colonnine davanti della lanterna, sulla
+// stessa tela e con la stessa origine del faro, quindi sovrapposto al suo)
+// sta appena davanti a tutte le fette, e il fuoco della lanterna fra le
+// fette e il cappello: le fiamme coprono l'interno della lanterna e il
+// cappello copre le fiamme.
+// il centro del pavimento della lanterna, in px dall'origine dello sprite
+// (faro.png: origine 275, 702 = il baricentro della maschera)
+export const LANTERN = [57, -603];
+export function lighthouse(o) {
+  return {
+    create(i, w) {
+      spawnSlices(i, w, o.slices);
+      const front = Math.min(i.depth, ...(i.fette || []).map((f) => f.depth));
+      i.cappello = w.create("faro_cappello", i.x, i.y, {
+        sx: i.image_xscale, sy: i.image_yscale, rot: i.image_angle,
+        init: (f) => { f.depth = front - 2; },
+      });
+      // (ferma: la luce della notte la legge da qui, fog.js nightLights)
+      i.lantern = [i.x + LANTERN[0] * i.image_xscale, i.y + LANTERN[1] * i.image_yscale];
+      lighthouseFireCreate(i, w, i.lantern[0], i.lantern[1], front - 1);
+    },
+    step(i, w) { lighthouseFireStep(i, w, i.lantern[0], i.lantern[1]); },
+    destroy(i, w) {
+      destroySlices(i, w);
+      if (i.cappello && i.cappello.alive) w.destroy(i.cappello);
+      if (i.fire_ps) w.particles.systemDestroy(i.fire_ps);
+    },
+    draw() { /* lo disegnano le fette */ },
   };
 }
 

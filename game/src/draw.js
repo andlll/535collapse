@@ -41,6 +41,22 @@ export const plain = (s) => s.replace(SUBST_RE, (ch) => SUBST[ch]);
 // [§7.14] quanto resta del bianco dei pannelli sopra il vetro
 const GLASS_TINT = 0.65;
 
+// [§9.304] Il foglio del font per `need` pixel veri per pixel di testo
+// (densita' dello schermo x scala del testo): il piu' piccolo dei fogli hi
+// (tools/05_atlas.py FONT_HI: 1,5x e 2x) che basta, il piu' grande se non
+// ne basta nessuno; a 1 o meno il foglio a 1x. {sprite, k, glyphs (null:
+// quelli del foglio a 1x)}.
+export function fontSheet(f, need) {
+  const base = { sprite: f.sprite, k: 1, glyphs: null };
+  if (!f.hi || !f.hi.length || need <= 1.01) return base;
+  let best = null;
+  for (const h of f.hi) {
+    if (h.k >= need - 0.01 && (!best || h.k < best.k)) best = h;
+  }
+  if (!best) for (const h of f.hi) if (!best || h.k > best.k) best = h;
+  return best;
+}
+
 export class Draw {
   constructor(r, assets) {
     this.r = r;
@@ -255,6 +271,38 @@ export class Draw {
       gl.uniform1f(U.uFrost, frost);
     });
     return true;
+  }
+
+  // [§9.306, richiesta dell'autore] Uno sprite di vetro, come i pulsanti:
+  // la forma dalla distanza dal bordo nell'alpha di `sdf` (gl.js glassSdf;
+  // `spread` texel = 0,5), alta `h` px con l'angolo in alto a sinistra in
+  // (x, y). Col vetro spento (o senza lo sfondo sfocato) `plain`, bianco,
+  // con l'alpha dei pannelli senza vetro.
+  glassShape(sdf, plain, x, y, h, spread, alpha = this.alpha) {
+    const fr = this.a.frame(sdf, 0);
+    if (!fr) return;
+    const sc = h / fr.s.height;
+    const [tx, ty, tw, th] = fr.f.trim;
+    const q = [x + tx * sc, y + ty * sc, x + (tx + tw) * sc, y + (ty + th) * sc];
+    const g = this.glass;
+    if (!g) {
+      drawSprite(this.r, this.a, plain, 0, x + fr.s.origin[0] * sc, y + fr.s.origin[1] * sc, sc, sc, 0, 0xffffff, alpha * GLASS_TINT);
+      return;
+    }
+    const R = this.r, [u, v, w, hh] = fr.f.rect, T = fr.tex;
+    R.pass("glassSdf", q[0], q[1], q[2], q[3], (gl, U, tex) => {
+      gl.uniform1i(U.uBg, tex(g));
+      gl.uniform1i(U.uSdf, tex(T));
+      gl.uniform4f(U.uQuad, ...q);
+      gl.uniform4f(U.uUV, u / T.width, v / T.height, (u + w) / T.width, (v + hh) / T.height);
+      gl.uniform2f(U.uTexel, 1 / T.width, 1 / T.height);
+      gl.uniform1f(U.uSpread, spread * sc);
+      gl.uniform1f(U.uEdge, Math.max(2, Math.min(16, h / 28)));
+      gl.uniform2f(U.uScale, 1 / R.proj[2], 1 / R.proj[3]);
+      gl.uniform1f(U.uAlpha, this.glassBlend ?? Math.min(1, alpha / 0.69));
+      gl.uniform1f(U.uFrost, this.glassFrost ?? 0.3);
+      gl.uniform1f(U.uTint, alpha * GLASS_TINT);
+    });
   }
 
   roundrectColourExt(x1, y1, x2, y2, xrad, yrad, c1, c2, outline = false) {
@@ -498,8 +546,16 @@ export class Draw {
   textExt(x, y, str, sep, width, scale = 1) {
     const f = this._font();
     if (!f) return;
-    const fr = this.a.frame(f.sprite, 0);
+    // [§9.304] il foglio che basta per i pixel veri (fontSheet); posizioni
+    // arrotondate ai pixel veri, non a quelli CSS (con 1,25 o 1,5 le lettere
+    // cadevano fra due pixel)
+    const dens = this.r.pixelScale ? this.r.pixelScale() : 1;
+    const sh = fontSheet(f, dens * scale);
+    let fr = sh.k !== 1 ? this.a.frame(sh.sprite, 0) : null;
+    const hi = fr ? sh : null;
+    if (!fr) fr = this.a.frame(f.sprite, 0);
     if (!fr) return;
+    const snap = (v) => Math.round(v * dens) / dens;
     const [ou, ov] = fr.f.rect;
     const lh = (sep === undefined || sep < 0 ? f.height : sep) * scale;
     const wrap = width === undefined || width < 0 ? width : width / scale;
@@ -520,15 +576,22 @@ export class Draw {
     lines.forEach((line, n) => {
       const w = this._width(line, f) * scale;
       let xx = this.halign === "center" ? x - w / 2 : this.halign === "right" ? x - w : x;
-      xx = Math.round(xx);
+      xx = snap(xx);
       const gap = full[n] ? (width - w) / (line.split(" ").length - 1) : 0;
-      const yr = Math.round(yy);
+      const yr = snap(yy);
       for (const ch of line) {
-        const g = f.glyphs[ch.charCodeAt(0)];
+        const code = ch.charCodeAt(0);
+        const g = f.glyphs[code];
         if (!g) continue;
-        const [gx, gy, gw, gh, shift, off, yoff = 0] = g;
-        if (gw > 0 && gh > 0) {
-          const x0 = gap ? Math.round(xx + off * scale) : xx + off * scale, y0 = yr + yoff * scale, x1 = x0 + gw * scale, y1 = y0 + gh * scale;
+        const shift = g[4];
+        // a 1x [x, y, w, h, avanzamento, off, yoff]; nei fogli hi [x, y, w,
+        // h, off, yoff] in pixel del foglio, disegnati a 1/k
+        const h = hi ? hi.glyphs[code] : null;
+        const [gx, gy, gw, gh] = h || g;
+        const q = h ? scale / hi.k : scale;
+        const off = h ? h[4] : g[5], yoff = (h ? h[5] : g[6]) || 0;
+        if (gw > 0 && gh > 0 && (h || !hi)) {
+          const x0 = gap ? snap(xx + off * q) : xx + off * q, y0 = yr + yoff * q, x1 = x0 + gw * q, y1 = y0 + gh * q;
           this.r.quad(fr.tex, x0, y0, x1, y0, x1, y1, x0, y1, ou + gx, ov + gy, ou + gx + gw, ov + gy + gh, col);
         }
         xx += shift * scale + (ch === " " ? gap : 0);
