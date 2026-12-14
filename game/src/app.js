@@ -61,6 +61,7 @@ import { SK_MAPS, SK_ROOMS, isSkirmish, loadSkirmish, skirmishPrepare, skirmishS
 import { setupMultiplayer, pvpVisibility, baseOf } from "./multiplayer.js"; // §9.155, §9.174
 import { netParams, startNet, hostGame, joinMenu, netEarly, checkMap, NET_MAP } from "./netgame.js"; // §9.156, §9.157, §9.192
 import { p2SpriteMap } from "./p2sprites.js";
+import { RETIRED_OBJECTS } from "./mapfile.js"; // §9.310
 import { saveSlot, loadSlot, loadSlotIndex, takePending, setPending, saveFile, openFile } from "./save.js";
 import { toggleFullscreen, onFullscreenChange, shellSync } from "./fullscreen.js";
 import { loadDomFont, setDomText } from "./domtext.js";
@@ -564,7 +565,8 @@ async function main() {
   const DROPPED = { lvl02: ["hint_legna"], menu: ["hint_iniziale"], match: ["ally_catapulta"] };
   // [§9.36] l'animazione del fiume dell'originale: al suo posto i riflessi,
   // le increspature e la schiuma su tutta l'acqua (effects.js, waterLife)
-  const DROPPED_ALL = ["fiume_animazione"];
+  // ([§9.310] e le montagne e i fiumi dipinti, nelle mappe di prima)
+  const DROPPED_ALL = ["fiume_animazione", ...RETIRED_OBJECTS];
   // [§9.116, richiesta dell'autore] nel menu la bandierina rossa a sinistra
   // (1308, 1035) sventolava da sola: e' quella del castello del tutorial
   // (match, castello a 1310, 1140), che nel menu e' altrove

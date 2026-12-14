@@ -122,6 +122,12 @@ def used_as_texture(sprites, objects):
 # ~1100
 BOTTOM_LEFT = {"gui"}
 
+# [§9.310, richiesta dell'autore: "eliminare gli sprite vecchi dal set"] le
+# montagne e i fiumi dipinti dell'originale: nelle mappe sono ora montagne e
+# fiumi del generatore (tools/27_legacy.mjs), il gioco toglie gli oggetti
+# (mapfile.js RETIRED_OBJECTS); anche tools/06_masks.py
+RETIRED_SPRITES = {"montagna%d" % n for n in range(1, 11)} | {"fiume1", "fiume2", "fiume3", "fiume4", "fiume_2_1", "fiume2_2", "fiume2_3"}
+
 
 class Page:
     def __init__(self, size, bottom_left=False):
@@ -591,7 +597,7 @@ def main():
     for s in sprites:
         if s["name"] in replaced:
             continue
-        if s["name"] not in used:
+        if s["name"] not in used or s["name"] in RETIRED_SPRITES:
             manifest["excluded"].append(s["name"])
             continue
         g = group_of(s)

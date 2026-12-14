@@ -121,7 +121,7 @@ export const PREVIEW = {
   tree: "#4f6b45", meadow: "#9fb070", mountain: "#a67b5b", gold: "#e0b43c", stone: "#8f8f8f", ruin: "#7b7267", city: "#ddd5c4",
   start: { red: "#c83038", blue: "#3070e8" }, startRing: "#ffffff",
 };
-const kindOf = (o) => (o === START ? "start" : /^albero/.test(o) ? "tree" : /^montagna_/.test(o) ? "mountain"
+const kindOf = (o) => (o === START ? "start" : /^albero/.test(o) ? "tree"
   : o === "miniera_oro" ? "gold" : /^pietr/.test(o) ? "stone" : /ruin$/.test(o) ? "ruin" : /^(ocr_|o_)/.test(o) ? "city" : null);
 export function mapPreview(map, sizeOf = () => [100, 100]) {
   const P = PREVIEW, cv = document.createElement("canvas");

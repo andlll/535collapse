@@ -18328,3 +18328,107 @@ Richiesta dell'autore (14 dicembre 2026, stessa PR di §9.307, 0.2624):
 - *Verifica.* Prima e dopo ingranditi con gli assi della tela, accanto a
   castello e casa; nel gioco la barra di costruzione (livello 5): l'elmo al
   centro del suo cerchio, grande come il ferro di cavallo della stalla.
+
+### 9.309 Foresta Umbra: meno erba alla partenza
+
+Richiesta dell'autore (14 dicembre 2026, stessa PR di §9.307, 0.2624):
+"foresta umbra: ci sono troppe particelle nella posizione di partenza, ho
+fps molto bassi su gpu di fascia alta. Fai test poi eliminiamone un po'".
+
+- *Le misure* (Chromium senza GPU, swiftshader: i tempi sono di una
+  scheda software, contano i rapporti). Alla partenza di `sk_silva` erano
+  in vista 8190 quadratini d'erba (la categoria "grass": `erba_chiara` dei
+  `burst_erba1` e le macchie di fiori), contro 5154 alla partenza di
+  Padania (`sk_padus`). Un fotogramma: 77 ms con l'erba, 46 ms senza, cioe'
+  ~31 ms per l'erba; in Padania ~66 contro ~47 (~19 ms). Il profilo dice
+  che il tempo e' nel disegno (il riempimento dei quadratini: due terzi in
+  "(program)", la GL software), non nel passo delle particelle in
+  JavaScript: conta quanta erba si vede.
+- *La causa.* Due `burst_erba1` (ognuno 2600 particelle in un'ellisse di
+  1000 x 600, effects.js DECOR: 1100 + 1000 + 500) proprio sulle due
+  partenze, a (1938, 1576) e (5062, 5424) (la mappa e' simmetrica), sopra le
+  macchie d'erba che c'erano gia'.
+- *La correzione.* Tolta la coppia (mappe/sk_silva.dvmap, poi
+  `tools/24_dvmap.mjs --all`): alla partenza 5569 quadratini, 69 ms contro
+  50 senza erba (~19 ms, come Padania). Il resto dell'erba della mappa
+  resta com'era.
+
+### 9.310 Montagne e fiumi dipinti -> generatore, in tutte le mappe
+
+Richiesta dell'autore (14 dicembre 2026, stessa PR di §9.307, 0.2624):
+"in tutte le mappe di campagna + tutorial sostituiamo fiumi e montagne
+legacy con quelle nuove procedurali in modo da eliminare gli sprite vecchi
+dal set", e poi "anche la room nel menu principale, fai fuori anche li'
+fiumi e montagne vecchie e rimpiazzali con le nuove".
+
+- *Cosa c'era.* Gli oggetti `montagna_1`..`montagna_10` e `fiume_1`..`fiume_4`,
+  `fiume_21`..`fiume_23` (sprite `montagna1`..`10`, `fiume1`..`4`,
+  `fiume_2_1`, `fiume2_2`, `fiume2_3`): 95 istanze nel tutorial (`match`),
+  nei livelli 1-7 e nel menu. Ostacolo di tutto lo sprite: per pixel
+  (`montagna1`, 4, 5, 9, 10 e i fiumi) o l'ellisse del riquadro (2, 3, 6,
+  7, 8). Gli sprite dei fiumi `fiume1` e `fiume2_3` hanno dentro anche la
+  roccia.
+- *Il menu* era ancora la room di GameMaker (`data/rooms/menu.json`): ora e'
+  una mappa dell'editor (`mappe/menu.dvmap`, stessi oggetti, stesso ordine,
+  stessa vista; i nemici come oggetti alleati della parte blu, come nelle
+  altre mappe), e `tools/07_scene.py` mette `scenari/menu.json` al posto
+  della room. I due cantieri del menu (`castello_fond`, `caserma_fond`) si
+  aprono nell'editor come gli oggetti di prima (OLD_OBJECTS), senza potersi
+  inserire.
+- *La conversione* (`tools/27_legacy.py`: le maschere a celle di 8 px di
+  ogni sprite, roccia e acqua separate dal colore, le linee d'inchiostro
+  tolte con un'apertura; `tools/27_legacy.mjs`: le montagne e i fiumi):
+  - una montagna per ogni pezzo di roccia: la base e' il contorno del pezzo
+    (l'ostacolo resta dov'era il disegno), la cresta le cime della linea
+    del cielo. Fra piu' varianti (tutte le cime, solo le colonne piene, le
+    tre o la sola piu' alta; la cima alta 0,35 / 0,5 / 0,65 del disegno
+    sotto; due rugosita') vince quella che esce meno dal disegno di prima
+    (pesato 3) e ne lascia meno scoperto. Lo specchio e la scala
+    dell'istanza (nel menu `montagna_3` e' a -1,05 x 0,98) si portano
+    dietro; ogni montagna passa `cleanMountain` come quelle dell'editor;
+  - un fiume per ogni nastro d'acqua: l'acqua dipinta, spezzata in pezzi
+    dall'inchiostro e dai riflessi, si chiude (3 celle) prima di cercarne
+    la linea di mezzo (il cammino fra i capi piu' lontani che sta lontano
+    dalle rive). Gli sprite vicini si sovrapponevano (lo stesso tratto
+    dipinto due volte, nel tutorial e nel menu): il tratto di un pezzo che
+    corre sopra uno gia' preso si toglie, e i capi a meno di 130 px (220
+    dove si e' tagliato) diventano un fiume solo, senza i ritorni e i
+    cappi delle giunture. La larghezza: l'acqua dipinta dentro la mappa,
+    ogni cella al fiume piu' vicino, quanta ne copre il fiume nuovo
+    (riverCells, che conta anche lui solo dentro la mappa: prima, contando
+    anche l'acqua dello sprite fuori dalla mappa, il fiume in alto nel
+    livello 2 veniva largo il doppio). Se i pezzi ai due capi erano dipinti
+    di larghezza diversa il fiume va dall'una all'altra (`widthEnd`, fino a
+    2 volte: nel tutorial il fiume in basso si allarga verso destra come
+    `fiume2_3`). I capi a meno di 200 px dal bordo escono dalla mappa
+    (niente punta); un capo vicino a un altro fiume vi sbocca;
+  - gli alberi e i fiori finiti sull'ostacolo nuovo (fuori dal disegno e
+    dall'ostacolo di prima) si tolgono: 9 in tutto (un albero lassu' non si
+    raggiunge per il legno).
+- *Il rapporto* (ostacolo prima, per le maschere del gioco, e dopo, per la
+  geometria del gioco): menu 6 montagne e 1 fiume, 2733 -> 2240 mila px²;
+  tutorial 14 e 2, 7860 -> 7128; livello 1: 2 e 0, 953 -> 1007; livello 2:
+  8 e 2, 4218 -> 4142; livello 3: 12 e 2, 5342 -> 4840; livello 4: 5 e 0,
+  1009 -> 864; livello 5: 14 e 2, 6056 -> 5072; livello 6: 7 e 0, 3591 ->
+  3316; livello 7: 13 e 1, 7245 -> 6431. L'ostacolo cala soprattutto dove
+  prima c'era l'ellisse del riquadro (piu' grande del disegno) e dove gli
+  sprite avevano bordi e ritagli dritti.
+- *Raggiungibilita'* (gli ostacoli allargati di 16 px, le regioni libere,
+  i punti chiave: centri, edifici, unita', miniere, pietra, ponti): nessuno
+  cambia regione, tranne la torre nemica del livello 7 a (4808, 3888), che
+  era chiusa fra due montagne e ora si raggiunge.
+- *Gli sprite tolti.* Fuori dall'atlas (`tools/05_atlas.py`
+  RETIRED_SPRITES) e dalle maschere (`tools/06_masks.py`). Gli oggetti
+  restano definiti (data/objects.json e' generato), ma nelle mappe e nei
+  salvataggi di prima si tolgono: `mapfile.js` RETIRED_OBJECTS, che
+  `validateMap` salta (una mappa dell'editor di prima si apre senza di
+  loro, invece di essere rifiutata), `app.js` DROPPED_ALL e `restoreGame`.
+  Nell'editor non sono piu' fra gli oggetti di prima (OLD_OBJECTS,
+  PAINTED_LINES). Restano il fiume grande del livello 4-5 col ponte da
+  riparare (`fiume_grande`, disegno nuovo dell'autore, §9.40) e le strade
+  e i sentieri dipinti (`strada_*`, `traccia*`), che la richiesta non
+  nomina.
+- *Verifica.* Le foto di ogni mappa intera, prima e dopo, confrontate a
+  coppie; i test unitari (§6.6 con una montagna del generatore; §9.195 e
+  §9.271 con il menu); `tools/24_dvmap.mjs --all --check`; nel browser le
+  prove dei livelli e del menu.

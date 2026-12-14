@@ -659,7 +659,10 @@ test("§9.195 la tavolozza filtrata per parte", () => {
   // [§9.222, decisione dell'autore] niente "Natura" ne' "Montagne" (pennello e
   // strumento montagna); gli oggetti di prima restano ammessi nelle mappe
   assert.ok(!CATALOG.some((k) => k.key === "meadows" || k.key === "mountains"));
-  assert.ok(["burst_erba1", "chiazza01", "montagna_3", "graa11"].every((n) => allowedObjects().has(n)));
+  assert.ok(["burst_erba1", "chiazza01", "graa11"].every((n) => allowedObjects().has(n)));
+  // ([§9.310] le montagne e i fiumi dipinti no: una mappa di prima che li ha
+  // si apre senza)
+  assert.ok(["montagna_3", "fiume_21"].every((n) => !allowedObjects().has(n)));
 });
 
 // [§9.196] su uno schermo basso la colonna non si rimpicciolisce oltre 0,85:

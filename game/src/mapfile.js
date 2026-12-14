@@ -70,6 +70,14 @@ export const BLUE_OF = {
   ally_cavaliere: "enemy_cavaliere", ally_ariete: "enemy_ariete", ally_catapulta: "enemy_catapulta",
   mura_ori: "enemy_mura_ori", mura_vert: "enemy_mura_vert", porta_ori: "enemy_porta_ori", porta_vert: "enemy_porta_vert", // §9.194
 };
+// [§9.310, richiesta dell'autore: "sostituiamo fiumi e montagne legacy con
+// quelle nuove procedurali in modo da eliminare gli sprite vecchi dal set"]
+// le montagne e i fiumi dipinti dell'originale: nelle mappe del gioco sono
+// diventati montagne e fiumi del generatore (tools/27_legacy.mjs) e i loro
+// sprite non ci sono piu'. Nelle mappe e nei salvataggi di prima si tolgono
+// (validateMap, app.js, snapshot.js) invece di rifiutarli.
+export const RETIRED_OBJECTS = new Set([...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => "montagna_" + n),
+                                        "fiume_1", "fiume_2", "fiume_3", "fiume_4", "fiume_21", "fiume_22", "fiume_23"]);
 export const otherSide = (s) => (s === "red" ? "blue" : "red");
 // [§9.203, richiesta dell'autore] "l'edificio centro deve essere
 // posizionabile come gli altri edifici, al di la' del punto di partenza": un
@@ -200,6 +208,7 @@ export function validateMap(data, allowed, objects) {
   const M = LIMITS.margin, inside = (x, y) => num(x) && num(y) && x >= -M && y >= -M && x <= W + M && y <= H + M;
   const instances = [];
   for (const e of data.instances) {
+    if (e && RETIRED_OBJECTS.has(e.object)) continue; // §9.310
     if (!e || !allowed.has(e.object) || !objects[e.object]) { bad("oggetto " + (e && e.object)); continue; }
     const i = { object: e.object, x: e.x, y: e.y, scale_x: e.scale_x ?? 1, scale_y: e.scale_y ?? 1, rotation: e.rotation ?? 0 };
     if (!inside(i.x, i.y) || ![i.scale_x, i.scale_y, i.rotation].every(num) || Math.abs(i.scale_x) > 8 || Math.abs(i.scale_y) > 8

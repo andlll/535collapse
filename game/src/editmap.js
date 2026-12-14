@@ -52,8 +52,9 @@ export const SPECIAL_OBJECTS = ["monastero_corpo", "monastero_muro", "monastero_
 // [§9.271] le strade, i sentieri e i fiumi dipinti dei livelli 2-7 (gli
 // sprite dell'originale): come le montagne dipinte (§9.222) restano nelle
 // mappe che li hanno, ma le strade e i fiumi nuovi li fa la polilinea
-export const PAINTED_LINES = ["strada_2", "strada_5", "strada_6", "strada_7", "strada_8", "traccia01", "traccia02", "traccia03", "traccia04",
-                              "fiume_1", "fiume_2", "fiume_21", "fiume_3", "fiume_4", "fiume_22", "fiume_23"]; // §9.272: anche quelli del tutorial
+// ([§9.310] i fiumi dipinti non piu': ora sono fiumi a linee, mapfile.js
+// RETIRED_OBJECTS)
+export const PAINTED_LINES = ["strada_2", "strada_5", "strada_6", "strada_7", "strada_8", "traccia01", "traccia02", "traccia03", "traccia04"];
 // [§9.272] del tutorial e del livello 1, restano nelle mappe ma non si
 // inseriscono: l'animazione del fiume dell'originale, che il gioco non usa
 // piu' (§9.36), l'albero invisibile delle prove dell'autore, la striscia
@@ -112,7 +113,7 @@ export const CATALOG = [
 ];
 export const OLD_OBJECTS = [...PAINTED_LINES, ...HIDDEN_OBJECTS, "burst_erba1", "burst_grano1", "chiazzaparticellare", "fiori_prato", "fiori_papaveri", "fiori_papaveri_erba",
                             "fiori_gialli_erba", "graa11", "graa12", "graa13", "graa14", "graa15", "erba_1", "fiorame1", "chiazza01",
-                            ...range("montagna_", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])];
+                            "castello_fond", "caserma_fond"]; // (§9.310: le montagne dipinte non piu'; i due cantieri del menu, mappe/menu.dvmap)
 // tutti i nomi degli oggetti del catalogo
 export const catalogObjects = () => CATALOG.flatMap((k) => k.objects.flatMap((q) => (typeof q === "string" ? [q] : q.objects)));
 
