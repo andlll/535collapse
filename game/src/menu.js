@@ -832,9 +832,9 @@ export function drawOptCard(d, card, { title, key = null, value = null, label = 
   scaledText(d, cx, y1 + 26, title, x2 - x1 - 2 * SK_TEXT_PAD);
   if (key) {
     iconFade = faded ? 0.3 : 1;
-    if (value === "choice") { // a scelta del giocatore: un "?" grande
-      d.setFont("overdue"); d.setColour(DARK); d.setAlpha(0.7 * iconFade);
-      d.textTransformed(cx, iy, "?", Math.max(1, Math.min(4.4, (y2 - y1 - 74) / 22)));
+    if (value === "choice") { // a scelta del giocatore: l'omino con l'ingranaggio dell'autore (bianco, tinto di scuro)
+      const k = 0.95 * Math.max(0.4, Math.min(1, (y2 - y1 - 74) / 64));
+      d.spriteExt("ico_choice", 0, cx, iy, k, k, 0, DARK, 0.75 * iconFade);
     } else if (key === "rain") { // (nella schermaglia le particelle: qui le gocce)
       const k = Math.max(0.4, Math.min(1, (y2 - y1 - 74) / 64)), [nx, ny] = { normal: [3, 2], frequent: [5, 3] }[value] || [0, 0];
       d.setAlpha(0.7 * iconFade);

@@ -18462,8 +18462,11 @@ della schermaglia.
   (`ed.dom`), ma una schermata disegnata nel canvas come la schermaglia:
   il titolo in alto; a destra la griglia 3 x 3 delle opzioni, nello stesso
   ordine e coi riquadri della schermaglia (`menu.js` drawOptCard: titolo,
-  frecce, icona, valore; "a scelta del giocatore" e' un "?" grande, la
-  pioggia ha le gocce al posto delle particelle); a sinistra tutta la
+  frecce, icona, valore; "a scelta del giocatore" e' l'omino con
+  l'ingranaggio dell'autore, nuovi/sprites/ed_scelta_giocatore, 256 px
+  ripulito e ritagliato, nuovi.json ico_choice, tinto di scuro: prima un
+  "?" del font ingrandito, sgranato e che diceva piu' "a caso" che "a
+  scelta"; la pioggia ha le gocce al posto delle particelle); a sinistra tutta la
   mappa in colonna: la copertina coi suoi pulsanti sopra, il nome, la
   descrizione, le misure (due caselle) e la password (una casella; il
   cestino accanto se la mappa ha gia' il lucchetto). I pulsanti sono

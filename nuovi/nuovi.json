@@ -4322,6 +4322,13 @@
       "gruppo": "gui",
       "colore": [255, 255, 255],
       "nota": "[§9.311] togli la copertina o la password (impostazioni della mappa): disegno caricato dall'autore (128 px, ripulito e ritagliato), bianco (l'editor lo tinge, di rosso col puntatore sopra)"
+    },
+    "ico_choice": {
+      "da": "ed_scelta_giocatore",
+      "alto": 64,
+      "gruppo": "gui",
+      "colore": [255, 255, 255],
+      "nota": "[§9.311] \"a scelta del giocatore\" nei riquadri delle opzioni (impostazioni della mappa nell'editor): disegno caricato dall'autore (256 px, ripulito e ritagliato), bianco (tinto di scuro come le altre icone dei riquadri)"
     }
   }
 }
