@@ -18466,7 +18466,9 @@ della schermaglia.
   l'ingranaggio dell'autore, nuovi/sprites/ed_scelta_giocatore, 256 px
   ripulito e ritagliato, nuovi.json ico_choice, tinto di scuro: prima un
   "?" del font ingrandito, sgranato e che diceva piu' "a caso" che "a
-  scelta"; la pioggia ha le gocce al posto delle particelle); a sinistra tutta la
+  scelta"; la pioggia cade nel suo riquadro con le particelle della
+  schermaglia, `menu.js` rainCardStep e rainCardDraw, le stesse di
+  skRainStep: prima qui gocce ferme disegnate); a sinistra tutta la
   mappa in colonna: la copertina coi suoi pulsanti sopra, il nome, la
   descrizione, le misure (due caselle) e la password (una casella; il
   cestino accanto se la mappa ha gia' il lucchetto). I pulsanti sono

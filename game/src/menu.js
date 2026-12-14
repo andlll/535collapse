@@ -748,7 +748,7 @@ function drawGrid(i, d, W, H, L, m) {
   d.setValign("middle");
   // i parametri: un riquadro per due righe (le due meta')
   const seen = new Set();
-  const rainOnTop = () => { if (i.skRainPs) i.skRain.draw(i.skRainPs, d.r, d.a, { x: 0, y: 0, w: W, h: H }); };
+  const rainOnTop = () => rainCardDraw(i, d, W, H);
   L.rows.forEach((r, k) => {
     if (r.kind === "map") { arrow(d, ...r.circle, r.dir, i.skrow === k); return; }
     if (r.kind === "back") {
@@ -835,14 +835,6 @@ export function drawOptCard(d, card, { title, key = null, value = null, label = 
     if (value === "choice") { // a scelta del giocatore: l'omino con l'ingranaggio dell'autore (bianco, tinto di scuro)
       const k = 0.95 * Math.max(0.4, Math.min(1, (y2 - y1 - 74) / 64));
       d.spriteExt("ico_choice", 0, cx, iy, k, k, 0, DARK, 0.75 * iconFade);
-    } else if (key === "rain") { // (nella schermaglia le particelle: qui le gocce)
-      const k = Math.max(0.4, Math.min(1, (y2 - y1 - 74) / 64)), [nx, ny] = { normal: [3, 2], frequent: [5, 3] }[value] || [0, 0];
-      d.setAlpha(0.7 * iconFade);
-      for (let a = 0; a < nx; a++) for (let b = 0; b < ny; b++) { // a file sfalsate, inclinate
-        const gx = cx + (a - (nx - 1) / 2) * 22 * k + (b % 2) * 11 * k, gy = iy + (b - (ny - 1) / 2) * 22 * k;
-        d.lineWidthColour(gx + 4 * k, gy - 8 * k, gx - 4 * k, gy + 8 * k, 3.5 * k, DARK, DARK);
-      }
-      d.setAlpha(1);
     } else {
       iconScale = skIconScale(x2 - x1, y2 - y1, key, value);
       drawOptIcon(d, key, value, cx, iy, null);
@@ -967,11 +959,16 @@ function moon(d, x, y, s) { icon(d, "ico_sk_luna", x, y, s); } // §9.131: il di
 // col sistema di particelle della partita (le gocce, effects.js GOCCIA, piu'
 // lente e scure, tagliate all'altezza del riquadro): niente con "NO", di
 // piu' con "Frequente". Le particelle sono del menu (skRain), non del mondo.
+// ([§9.311] rainCardStep e rainCardDraw: anche nelle impostazioni della
+// mappa dell'editor; `st` tiene le particelle, `card` il riquadro)
 let SK_DROP = null;
 function skRainStep(i, L) {
   const r = L.rows.find((q) => q.kind === "opt" && q.key === "rain");
-  if (!r) return;
-  const [x1, y1, x2, y2] = r.card;
+  if (r) rainCardStep(i, r.card, optValue(i, "rain")); // (§9.311: o quella della mappa)
+}
+export function rainCardDraw(st, d, W, H) { if (st.skRainPs) st.skRain.draw(st.skRainPs, d.r, d.a, { x: 0, y: 0, w: W, h: H }); }
+export function rainCardStep(st, card, value) {
+  const [x1, y1, x2, y2] = card, i = st;
   if (!i.skRain) { i.skRain = new Particles(); i.skRainPs = i.skRain.systemCreate(0, "rain"); }
   const fall = y2 - y1 - 85, speed = 7;
   if (!SK_DROP || SK_DROP.fall !== fall) {
@@ -980,7 +977,7 @@ function skRainStep(i, L) {
       life: [Math.floor(fall / (speed + 1.5)), Math.floor(fall / speed)] });
     SK_DROP.fall = fall;
   }
-  const n = { normal: 1, frequent: 3, off: 0 }[optValue(i, "rain")] || 0; // (§9.311: o quella della mappa)
+  const n = { normal: 1, frequent: 3, off: 0 }[value] || 0; // (a scelta del giocatore: nessuna)
   for (let k = 0; k < n; k++) i.skRain.create(i.skRainPs, x1 + 55 + vrand() * (x2 - x1 - 90), y1 + 44, SK_DROP, 1); // fra le frecce
   i.skRain.step();
 }

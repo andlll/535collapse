@@ -70,7 +70,7 @@ import { SK_MAPS, SK_OPTIONS, loadSkirmish, optionLabel } from "./skirmish.js";
 import { skForMap, registerImage } from "./skuser.js";
 import { NetPanel } from "./netui.js";
 import { setDomText } from "./domtext.js";
-import { glowText, drawOptCard } from "./menu.js"; // §9.311: i riquadri dei parametri
+import { glowText, drawOptCard, rainCardStep, rainCardDraw } from "./menu.js"; // §9.311: i riquadri dei parametri
 import { glassBackdrop } from "./glass.js"; // §9.203
 import { dcos, dsin, dhypot } from "./dmath.js";
 import { newMap, roomToScenario, validateMap, MAP_SIZE, mapSizeOk, MAP_BACKGROUNDS, MAP_OPTIONS, allChoice, SYMMETRY, NAME_MAX, DESC_MAX,
@@ -1878,6 +1878,8 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     placeSettings();
     showCover(S);
     S.hover = !input.inside ? null : settingsHit(SL, mx, my);
+    // ([§9.311] la pioggia nel suo riquadro, come nella schermaglia)
+    rainCardStep(S, SL.cards.find((q) => q.key === "rain").card, v.rain);
     // ([§9.311] il cestino diventa rosso col puntatore sopra, in ~150 ms)
     for (const k of ["uncover", "unlock"]) S.fade[k] = Math.max(0, Math.min(1, (S.fade[k] || 0) + (S.hover && S.hover.kind === k ? 1 : -1) / 9));
     if (K(27)) { closeSettings(); return; }
@@ -1925,6 +1927,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     for (const q of SL.cards) {
       const hov = h && h.card === q ? h.dir ?? 0 : null;
       drawOptCard(draw, q.card, { title: tr(SK_OPTIONS[q.key].label), key: q.key, value: v[q.key], label: optName(q.key, v[q.key]), hover: hov });
+      if (q.key === "rain") rainCardDraw(S, draw, W, H);
     }
     button(SL.apply, tr("Apply"), h && h.kind === "apply");
     const [bx, by, br] = SL.back;
