@@ -1490,6 +1490,10 @@ export const TEXTS = {
   // [§9.311] le misure della mappa, nel loro riquadro
   "Size": { it: "Dimensioni", es: "Tamaño", pt: "Tamanho", de: "Größe", fr: "Taille" },
   "Background": { it: "Sfondo", es: "Fondo", pt: "Fundo", de: "Hintergrund", fr: "Fond" },
+  "Change…": { it: "Cambia…", es: "Cambiar…", pt: "Alterar…", de: "Ändern…", fr: "Changer…" },
+  "New password": { it: "Nuova password", es: "Nueva contraseña", pt: "Nova senha", de: "Neues Passwort", fr: "Nouveau mot de passe" },
+  "Fill the whole map": { it: "Riempi tutta la mappa", es: "Rellenar todo el mapa", pt: "Preencher todo o mapa", de: "Ganze Karte füllen", fr: "Remplir toute la carte" },
+  "It's the map background": { it: "È lo sfondo della mappa", es: "Es el fondo del mapa", pt: "É o fundo do mapa", de: "Ist der Kartenhintergrund", fr: "C'est le fond de la carte" },
   // ([§9.189] la statica reagisce, le manca l'economia)
   "Static": { it: "Statica (senza economia)", es: "Estática (sin economía)", pt: "Estática (sem economia)", de: "Statisch (ohne Wirtschaft)", fr: "Statique (sans économie)" },
   "Symmetry": { it: "Simmetria", es: "Simetría", pt: "Simetria", de: "Symmetrie", fr: "Symétrie" },

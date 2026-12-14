@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { settingsLayout, settingsHit, SETTING_CARDS, editorLayout, hitTest, EditorView, TOOLS, ACTIONS, EDITS, LABEL, DESC, EDITOR_TEXTS, VIEW_MIN, VIEW_MAX, VIEW_MARGIN,
+import { settingsLayout, settingsHit, editorLayout, hitTest, EditorView, TOOLS, ACTIONS, EDITS, LABEL, DESC, EDITOR_TEXTS, VIEW_MIN, VIEW_MAX, VIEW_MARGIN,
          openLayout, TEMPLATES, mapLabel, paletteLayout, confirmLayout, brushLayout, BRUSH_W, BRUSH_SPACING, brushSpacing, symLayout,
          lineLayout, segDist, LINE_MIN, LINE_MAX, LINE_DEFAULT, LINE_KEY, lineKind, fogLayout, fogValue, sliderValue, sliderPos, roundTo, slAt, PEAK_RANGE } from "../src/editor.js";
 import { EditScene, CATALOG, variantOf, SYSTEM, START, HOUSES, paletteItems, stylesOf, catalogObjects, allowedObjects,
@@ -941,21 +941,36 @@ test("§9.311 le impostazioni della mappa: tutte le opzioni della schermaglia", 
   const raw = { ...newMap({ name: "x" }), cpu: { daynight: "night", rain: "storm", truce: 0, pop: "99" } };
   const v = validateMap(raw, allowedObjects(), {});
   assert.deepEqual(v.map.cpu, { ...allChoice(), daynight: "night", truce: 0 });
-  for (const [W, H] of [[1280, 720], [1920, 1080], [2560, 1440]]) {
-    const SL = settingsLayout(W, H);
-    assert.deepEqual(SL.cards.map((q) => q.key), SETTING_CARDS);
-    assert.deepEqual(SL.cards.slice(0, 9).map((q) => q.key), Object.keys(SK_OPTIONS));
-    const boxes = [SL.card, ...SL.cards.map((q) => q.card), SL.apply, SL.cover];
-    for (const R of boxes) assert.ok(R[0] >= 0 && R[1] >= 0 && R[2] <= W && R[3] <= H, W + "x" + H + " " + R);
+  for (const [W, H] of [[1280, 720], [1920, 1080], [2560, 1440]]) for (const [cov, lock] of [[false, false], [true, true]]) {
+    const SL = settingsLayout(W, H, cov, lock), tag = W + "x" + H + (cov ? " (copertina, lucchetto)" : "");
+    // la griglia della schermaglia, 3 x 3, nello stesso ordine
+    assert.deepEqual(SL.cards.map((q) => q.key), Object.keys(SK_OPTIONS));
+    const boxes = [SL.card, ...SL.cards.map((q) => q.card), SL.apply];
+    for (const R of [...boxes, SL.cover]) assert.ok(R[0] >= 0 && R[1] >= 0 && R[2] <= W && R[3] <= H, tag + " " + R);
     for (let a = 0; a < boxes.length; a++) for (let b = a + 1; b < boxes.length; b++) {
       const A = boxes[a], B = boxes[b];
-      assert.ok(A[2] <= B[0] || B[2] <= A[0] || A[3] <= B[1] || B[3] <= A[1], W + "x" + H + ": " + a + " " + b);
+      assert.ok(A[2] <= B[0] || B[2] <= A[0] || A[3] <= B[1] || B[3] <= A[1], tag + ": " + a + " " + b);
     }
-    // nome e descrizione dentro il riquadro della mappa, sotto la foto
-    assert.ok(SL.name[1] >= SL.photo[3] && SL.desc[1] >= SL.name[3] && SL.desc[3] <= SL.card[3] && SL.desc[3] - SL.desc[1] >= 80);
+    // nel riquadro della mappa, in colonna: la copertina (coi pulsanti
+    // sopra), il nome, la descrizione, le misure, la password
+    const col = [SL.photo, SL.name, SL.desc, SL.sizeRow, SL.pwRow];
+    for (let k = 0; k < col.length; k++) {
+      const R = col[k];
+      assert.ok(R[0] >= SL.card[0] && R[2] <= SL.card[2] && R[3] <= SL.card[3], tag + " colonna " + k);
+      if (k) assert.ok(R[1] >= col[k - 1][3], tag + " in ordine " + k);
+    }
+    assert.ok(SL.desc[3] - SL.desc[1] >= 70, tag + " descrizione");
+    for (const R of [SL.cover, SL.uncover].filter(Boolean)) assert.ok(R[0] >= SL.photo[0] && R[2] <= SL.photo[2] && R[1] >= SL.photo[1] && R[3] <= SL.photo[3], tag + " pulsanti sulla foto");
+    assert.equal(!!SL.uncover, cov); assert.equal(!!SL.unlock, lock);
+    for (const R of [SL.sizeW, SL.sizeH, SL.pw, SL.unlock].filter(Boolean)) assert.ok(R[2] <= SL.card[2] - 10, tag + " caselle");
     const q = SL.cards[0], [x1, y1, x2, y2] = q.card;
-    assert.deepEqual(settingsHit(SL, x1 + 5, (y1 + y2) / 2, false, false), { kind: "opt", key: q.key, dir: -1, card: q });
-    assert.equal(settingsHit(SL, x2 - 5, (y1 + y2) / 2, false, false).dir, 1);
-    assert.equal(settingsHit(SL, (SL.apply[0] + SL.apply[2]) / 2, (SL.apply[1] + SL.apply[3]) / 2, false, false).kind, "apply");
+    assert.deepEqual(settingsHit(SL, x1 + 5, (y1 + y2) / 2), { kind: "opt", key: q.key, dir: -1, card: q });
+    assert.equal(settingsHit(SL, x2 - 5, (y1 + y2) / 2).dir, 1);
+    const mid = (R) => [(R[0] + R[2]) / 2, (R[1] + R[3]) / 2];
+    assert.equal(settingsHit(SL, ...mid(SL.apply)).kind, "apply");
+    assert.equal(settingsHit(SL, ...mid(SL.cover)).kind, "cover");
+    if (cov) assert.equal(settingsHit(SL, ...mid(SL.uncover)).kind, "uncover");
+    else assert.equal(settingsHit(SL, (SL.photo[0] + SL.photo[2]) / 2, SL.photo[1] + 10).kind, "photo");
+    if (lock) assert.equal(settingsHit(SL, ...mid(SL.unlock)).kind, "unlock");
   }
 });

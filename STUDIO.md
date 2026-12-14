@@ -18460,26 +18460,35 @@ della schermaglia.
   perdeva.
 - *La schermata.* Non piu' il pannello HTML con le righe di pulsanti
   (`ed.dom`), ma una schermata disegnata nel canvas come la schermaglia:
-  il titolo in alto; a sinistra il riquadro della mappa (la copertina o
-  "Nessuna copertina", sotto nome e descrizione) e sotto "Carica
-  un'immagine..." (un clic sulla foto fa lo stesso; la x la toglie); a
-  destra la griglia 3 x 3 delle opzioni nello stesso ordine della
-  schermaglia, coi riquadri della schermaglia (`menu.js` drawOptCard:
-  titolo, frecce, icona, valore; "a scelta del giocatore" e' un "?"
-  grande, la pioggia ha le gocce al posto delle particelle), e una quarta
-  fila per la mappa: sfondo (il colore), misure (due caselle), password
-  (una casella; "Togli" se la mappa ha gia' il lucchetto). "Applica"
-  sotto la colonna di mezzo, "Indietro" (annulla) in basso a destra come
-  nella schermaglia; Esc annulla, Invio in una casella applica. Le
-  caselle di testo sono HTML vere sopra il canvas (`.ed-settings`),
-  rimesse al loro posto se cambia la finestra. Con la schermata aperta
-  l'editor disegna solo la mappa velata sotto (non la colonna e il
-  riquadro). `editor.js` settingsLayout, settingsHit (provati per
-  1280 x 720, 1920 x 1080, 2560 x 1440: niente fuori dalla finestra,
-  niente sovrapposizioni).
+  il titolo in alto; a destra la griglia 3 x 3 delle opzioni, nello stesso
+  ordine e coi riquadri della schermaglia (`menu.js` drawOptCard: titolo,
+  frecce, icona, valore; "a scelta del giocatore" e' un "?" grande, la
+  pioggia ha le gocce al posto delle particelle); a sinistra tutta la
+  mappa in colonna: la copertina coi suoi pulsanti sopra ("Carica
+  un'immagine..."; con la copertina "Cambia..." e "Togli"; un clic sul
+  posto vuoto carica), il nome, la descrizione, le misure (due caselle) e
+  la password (una casella; "Togli" se la mappa ha gia' il lucchetto).
+  "Applica" sotto la colonna di mezzo, "Indietro" (annulla) in basso a
+  destra come nella schermaglia; Esc annulla, Invio in una casella
+  applica. Le caselle di testo sono HTML vere sopra il canvas
+  (`.ed-settings`), rimesse al loro posto se cambia la finestra. Con la
+  schermata aperta l'editor disegna solo la mappa velata sotto (non la
+  colonna e il riquadro). `editor.js` settingsLayout, settingsHit (provati
+  per 1280 x 720, 1920 x 1080, 2560 x 1440, con e senza copertina e
+  lucchetto: niente fuori dalla finestra, niente sovrapposizioni, la
+  colonna in ordine).
+- *Lo sfondo nel pennello* (decisione dell'autore, dopo la prima foto: la
+  griglia sarebbe stata 9 + 1). Lo sfondo della mappa (prato, lastricato,
+  pietra) sono le stesse texture delle schede del pennello: sulla scheda
+  scelta, a destra della larghezza, "Riempi tutta la mappa" ne fa lo
+  sfondo (la scena rifatta, come prima dalle impostazioni: fuori da
+  annulla, si torna indietro riempiendo con l'altra); sulla scheda dello
+  sfondo di adesso la scritta "E' lo sfondo della mappa". La sabbia, il
+  bosco e il mazzo non sono sfondi.
 - *Verifica.* Test unitari (le opzioni uguali a quelle della schermaglia,
   la convalida, skForMap con giorno e notte, pioggia, tregua 0 e
   popolazione fissati, la disposizione); nel browser `editor.mjs` (stile
   statico e notte coi clic sulle meta' dei riquadri, Applica, la
-  copertina dal riquadro "Carica un'immagine...") e `skcustom.mjs`; le
-  foto della schermata a 1280 x 720 e 1920 x 1080.
+  copertina dal pulsante sulla foto, "Riempi tutta la mappa" col
+  lastricato e di nuovo col prato) e `skcustom.mjs`; le foto della
+  schermata a 1280 x 720 e 1920 x 1080, con e senza copertina.

@@ -536,47 +536,59 @@ export function openLayout(W, H, nMine = 0, scroll = 0) {
 // griglia dei parametri a destra, 3 colonne; le prime tre file nell'ordine
 // della schermaglia (SK_OPTIONS), la quarta della mappa (sfondo, misure,
 // password). La foto 3:2, rimpicciolita se nome e descrizione non ci stanno.
-export const SETTING_CARDS = [...Object.keys(MAP_OPTIONS), "background", "size", "password"];
-export function settingsLayout(W, H) {
-  const top = 110, gap = 18, nRows = Math.ceil(SETTING_CARDS.length / 3);
+export const SETTING_CARDS = Object.keys(MAP_OPTIONS);
+// ([§9.311, richiesta dell'autore] la griglia e' quella della schermaglia,
+// 3 x 3; la mappa tutta a sinistra: la copertina coi suoi pulsanti sopra,
+// il nome, la descrizione, le misure e la password in colonna. Lo sfondo
+// della mappa e' nel pennello, "Riempi tutta la mappa")
+export function settingsLayout(W, H, hasCover = false, hasLock = false) {
+  const top = 110, gap = 18;
   const lx1 = Math.max(30, W * 0.05), LW = Math.min(440, W * 0.33);
-  const ch = Math.min(185, (H - top - 120 - (nRows - 1) * gap) / nRows);
+  const ch = Math.min(200, (H - top - 120 - 2 * gap) / 3);
   const gx1 = lx1 + LW + 40, gx2 = W - 40, cw = (gx2 - gx1 - 2 * gap) / 3;
   const cards = SETTING_CARDS.map((key, k) => {
     const x = gx1 + (k % 3) * (cw + gap), y = top + Math.floor(k / 3) * (ch + gap);
     return { key, card: [x, y, x + cw, y + ch] };
   });
-  const card = [lx1, top, lx1 + LW, top + nRows * ch + (nRows - 1) * gap];
+  const card = [lx1, top, lx1 + LW, top + 3 * ch + 2 * gap];
+  const ix1 = lx1 + 20, ix2 = card[2] - 20, RH = 36;
+  // dal basso: la password e le misure, una riga ciascuna (l'etichetta a
+  // sinistra, le caselle a destra)
+  const pwRow = [ix1, card[3] - 20 - RH, ix2, card[3] - 20];
+  const sizeRow = [ix1, pwRow[1] - 12 - RH, ix2, pwRow[1] - 12];
   let pw = LW - 40, ph = Math.round(pw * 2 / 3);
-  const room = card[3] - card[1] - 20 - 16 - 44 - 12 - 90 - 20; // (sotto: il nome, almeno 90 px di descrizione)
+  const room = sizeRow[1] - 14 - 70 - 12 - 44 - 16 - (top + 20); // (almeno 70 px di descrizione)
   if (ph > room) { ph = Math.max(80, Math.round(room)); pw = Math.round(ph * 1.5); }
   const px = lx1 + (LW - pw) / 2, photo = [px, top + 20, px + pw, top + 20 + ph];
-  const name = [lx1 + 20, photo[3] + 16, card[2] - 20, photo[3] + 60];
-  const desc = [lx1 + 20, name[3] + 12, card[2] - 20, card[3] - 20];
-  const fy = Math.min(H - 59, Math.max(H - 100, card[3] + 14));
+  const name = [ix1, photo[3] + 16, ix2, photo[3] + 60];
+  const desc = [ix1, name[3] + 12, ix2, sizeRow[1] - 14];
+  // i pulsanti sulla copertina, in basso: "Carica un'immagine..." e, se
+  // c'e', "Togli"
+  const bh = Math.min(40, Math.max(30, ph / 4)), by2 = photo[3] - 12, by1 = by2 - bh, pcx = (photo[0] + photo[2]) / 2;
+  const bw = Math.min(260, pw - 28);
+  const cover = hasCover ? [photo[0] + 14, by1, pcx - 5, by2] : [pcx - bw / 2, by1, pcx + bw / 2, by2];
+  const uncover = hasCover ? [pcx + 5, by1, photo[2] - 14, by2] : null;
+  const lab = Math.round(Math.min(130, (ix2 - ix1) * 0.32)), fx = ix1 + lab;
+  const zw = Math.min(100, (ix2 - fx - 24 - 34) / 2);
+  const sizeW = [fx, sizeRow[1], fx + zw, sizeRow[3]], sizeH = [fx + zw + 24, sizeRow[1], fx + 2 * zw + 24, sizeRow[3]];
+  const ub = 100, unlock = hasLock ? [ix2 - ub, pwRow[1], ix2, pwRow[3]] : null;
   const sx = gx1 + cw + gap;
-  // le caselle delle misure e della password, a meta' del loro riquadro
-  const C = (k) => cards.find((q) => q.key === k).card;
-  const [zx1, zy1, zx2, zy2] = C("size"), zy = (zy1 + zy2) / 2 + 2, zw = Math.min(96, (zx2 - zx1 - 60) / 2);
-  const [qx1, qy1, qx2, qy2] = C("password"), qy = (qy1 + qy2) / 2 + 2;
-  return { cards, card, photo, name, desc, uncover: [photo[2] - 20, photo[1] + 20, 14], cover: [card[0], fy, card[2], fy + 55],
-           apply: [sx, H - 100, sx + cw, H - 45], back: [gx2 - 30, H - 72.5, 30],
-           sizeW: [(zx1 + zx2) / 2 - 14 - zw, zy - 17, (zx1 + zx2) / 2 - 14, zy + 17], sizeH: [(zx1 + zx2) / 2 + 14, zy - 17, (zx1 + zx2) / 2 + 14 + zw, zy + 17],
-           pw: [qx1 + 24, qy - 17, qx2 - 24, qy + 17], unlock: [qx1 + 40, qy2 - 40, qx2 - 40, qy2 - 8] };
+  return { cards, card, photo, name, desc, cover, uncover, sizeRow, pwRow, sizeW, sizeH, unlock,
+           pw: [fx, pwRow[1], hasLock ? ix2 - ub - 10 : ix2, pwRow[3]],
+           apply: [sx, H - 100, sx + cw, H - 45], back: [gx2 - 30, H - 72.5, 30], hasCover, hasLock };
 }
 // cosa c'e' sotto il puntatore nelle impostazioni: { kind, key?, dir?, card? }
-export function settingsHit(SL, mx, my, hasCover, hasLock) {
-  if (hasCover && dhypot(mx - SL.uncover[0], my - SL.uncover[1]) <= SL.uncover[2]) return { kind: "uncover" };
-  if (!hasCover && inRect(mx, my, SL.photo)) return { kind: "photo" };
+export function settingsHit(SL, mx, my) {
+  if (SL.uncover && inRect(mx, my, SL.uncover)) return { kind: "uncover" };
   if (inRect(mx, my, SL.cover)) return { kind: "cover" };
+  if (!SL.hasCover && inRect(mx, my, SL.photo)) return { kind: "photo" };
+  if (SL.unlock && inRect(mx, my, SL.unlock)) return { kind: "unlock" };
+  if (inRect(mx, my, [SL.pwRow[0], SL.pwRow[1], SL.pw[0], SL.pwRow[3]])) return { kind: "pwtip" };
   if (inRect(mx, my, SL.apply)) return { kind: "apply" };
   if (dhypot(mx - SL.back[0], my - SL.back[1]) <= SL.back[2]) return { kind: "back" };
   for (const q of SL.cards) {
-    const [x1, y1, x2, y2] = q.card;
-    if (!inRect(mx, my, q.card)) continue;
-    if (q.key === "size") return null;
-    if (q.key === "password") return hasLock && inRect(mx, my, SL.unlock) ? { kind: "unlock", card: q } : { kind: "pwtip", card: q };
-    return { kind: "opt", key: q.key, dir: mx < (x1 + x2) / 2 ? -1 : 1, card: q };
+    const [x1, , x2] = q.card;
+    if (inRect(mx, my, q.card)) return { kind: "opt", key: q.key, dir: mx < (x1 + x2) / 2 ? -1 : 1, card: q };
   }
   return null;
 }
@@ -664,7 +676,10 @@ export function brushLayout(panel) {
   const tabs = BRUSH_KINDS.map((kind, k) => ({ kind, x1: x1 + 20 + k * tw + 3, y1: y1 + 62, x2: x1 + 20 + (k + 1) * tw - 3, y2: y1 + 90 }));
   // ([§9.231] i gruppi compatti: l'etichetta e' un'icona)
   const cy = y1 + 128;
-  return { tabs, width: slAt(x1 + 30, cy), density: slAt(x1 + 30 + GROUP_STEP, cy) }; // (§9.237: slider)
+  // ([§9.311] sulle texture che possono fare da sfondo: "Riempi tutta la
+  // mappa", a destra sulla riga degli slider)
+  return { tabs, width: slAt(x1 + 30, cy), density: slAt(x1 + 30 + GROUP_STEP, cy), // (§9.237: slider)
+           fill: [Math.max(x1 + 30 + GROUP_STEP, x2 - 20 - 280), cy - 20, x2 - 20, cy + 20] };
 }
 
 // [§9.206, richiesta dell'autore] Le impostazioni della nebbia (mapfile.js
@@ -1809,14 +1824,14 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     const S = ed.settings, W = view.cssW, H = view.cssH, at = W + "x" + H + ":" + !!S.v.lock;
     if (S.at === at) return;
     S.at = at;
-    const SL = settingsLayout(W, H), F = S.fields, rc = canvas.getBoundingClientRect();
+    const SL = settingsLayout(W, H, !!S.v.cover, !!S.v.lock), F = S.fields, rc = canvas.getBoundingClientRect();
     const put = (el, R) => Object.assign(el.style, { left: rc.left + R[0] + "px", top: rc.top + R[1] + "px", width: R[2] - R[0] + "px", height: R[3] - R[1] + "px" });
     put(F.name, SL.name);
     put(F.desc, SL.desc);
     put(F.width, SL.sizeW);
     put(F.height, SL.sizeH);
     put(F.password, SL.pw);
-    F.password.placeholder = tr(S.v.lock ? "Set (leave empty to keep it)" : "No password");
+    F.password.placeholder = tr(S.v.lock ? "New password" : "No password");
   };
   const applySettings = () => {
     const S = ed.settings;
@@ -1857,14 +1872,15 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   };
   // il passo con le impostazioni aperte: il puntatore, i clic
   const settingsStep = (W, H, mx, my, K) => {
-    const S = ed.settings, SL = settingsLayout(W, H), v = S.v;
+    const S = ed.settings, v = S.v, SL = settingsLayout(W, H, !!v.cover, !!v.lock);
     placeSettings();
-    S.hover = !input.inside ? null : settingsHit(SL, mx, my, !!v.cover, !!v.lock);
+    showCover(S);
+    S.hover = !input.inside ? null : settingsHit(SL, mx, my);
     if (K(27)) { closeSettings(); return; }
     if (!input.mouseReleased[0] || !S.hover) return;
     const h = S.hover;
     if (h.kind === "opt") {
-      const vs = h.key === "background" ? MAP_BACKGROUNDS : MAP_OPTIONS[h.key], k = vs.indexOf(v[h.key]);
+      const vs = MAP_OPTIONS[h.key], k = vs.indexOf(v[h.key]);
       v[h.key] = vs[((k < 0 ? 0 : k) + h.dir + vs.length) % vs.length];
     } else if (h.kind === "back") closeSettings();
     else if (h.kind === "apply") applySettings();
@@ -1874,9 +1890,8 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   };
   // i nomi dei valori (come nella schermaglia; "a scelta del giocatore")
   const optName = (key, val) => (val === "choice" ? tr("Player's choice") : key === "style" && val === "static" ? tr("Static") : optionLabel(key, val));
-  const BG_SWATCH = { green1: 0x5a8c78, city2: 0x96a5aa, city1: 0x7d878c }; // (BGR: il prato, il lastricato, la pietra)
   const drawSettings = (W, H) => {
-    const S = ed.settings, SL = settingsLayout(W, H), v = S.v, h = S.hover;
+    const S = ed.settings, v = S.v, SL = settingsLayout(W, H, !!v.cover, !!v.lock), h = S.hover;
     draw.setColour(c.black); draw.setAlpha(0.5); draw.rectangle(0, 0, W, H);
     draw.setHalign("center"); draw.setValign("middle");
     draw.setFont("gui_sblocco");
@@ -1889,38 +1904,28 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     if (spr) {
       const k = Math.min((P[2] - P[0]) / spr.width, (P[3] - P[1]) / spr.height);
       draw.spriteExt(S.coverSprite, 0, (P[0] + P[2]) / 2, (P[1] + P[3]) / 2, k, k, 0, c.white, 1);
-      const [ux, uy, ur] = SL.uncover, on = h && h.kind === "uncover";
-      draw.setAlpha(on ? 0.9 : 0.6);
-      draw.circleColour(ux, uy, ur, on ? 0x3030c0 : DARK, on ? 0x3030c0 : DARK, false);
-      draw.setAlpha(1);
-      draw.lineWidthColour(ux - 5, uy - 5, ux + 5, uy + 5, 2, c.white, c.white);
-      draw.lineWidthColour(ux + 5, uy - 5, ux - 5, uy + 5, 2, c.white, c.white);
     } else {
-      draw.setAlpha(h && h.kind === "photo" ? 0.5 : 0.35);
+      draw.setAlpha(h && (h.kind === "photo" || h.kind === "cover") ? 0.5 : 0.35);
       draw.roundrectColourExt(P[0], P[1], P[2], P[3], 30, 30, c.gray, c.gray, false);
       draw.setFont("overdue"); draw.setColour(c.black); draw.setAlpha(0.6);
-      draw.text((P[0] + P[2]) / 2, (P[1] + P[3]) / 2, tr("No cover"));
+      draw.text((P[0] + P[2]) / 2, (P[1] + SL.cover[1]) / 2, tr("No cover"));
     }
+    // i pulsanti sulla copertina
     draw.setFont("GUI_1");
-    button(SL.cover, tr("Load an image…"), h && h.kind === "cover");
+    button(SL.cover, tr(SL.uncover ? "Change…" : "Load an image…"), h && (h.kind === "cover" || h.kind === "photo"));
+    if (SL.uncover) button(SL.uncover, tr("Remove"), h && h.kind === "uncover");
+    // le misure e la password: l'etichetta a sinistra delle caselle
+    draw.setFont("overdue"); draw.setColour(c.black); draw.setAlpha(0.8); draw.setHalign("left");
+    draw.text(SL.sizeRow[0], (SL.sizeRow[1] + SL.sizeRow[3]) / 2, tr("Size"));
+    draw.text(SL.pwRow[0], (SL.pwRow[1] + SL.pwRow[3]) / 2, tr("Password"));
+    draw.text(SL.sizeH[2] + 10, (SL.sizeRow[1] + SL.sizeRow[3]) / 2, "px");
+    draw.setHalign("center");
+    draw.text((SL.sizeW[2] + SL.sizeH[0]) / 2, (SL.sizeRow[1] + SL.sizeRow[3]) / 2, "x");
+    if (SL.unlock) { draw.setFont("GUI_1"); button(SL.unlock, tr("Remove"), h && h.kind === "unlock"); }
     // i parametri
     for (const q of SL.cards) {
       const hov = h && h.card === q ? h.dir ?? 0 : null;
-      if (q.key === "background") {
-        drawOptCard(draw, q.card, { title: tr("Background"), label: tr(BG_NAMES[v.background]), hover: hov });
-        const [x1, y1, x2, y2] = q.card, mx2 = (x1 + x2) / 2, my2 = (y1 + y2) / 2 + 2, sw = Math.min(64, x2 - x1 - 90), sh = Math.min(40, (y2 - y1) - 80);
-        draw.setAlpha(0.95);
-        draw.roundrectColourExt(mx2 - sw / 2, my2 - sh / 2, mx2 + sw / 2, my2 + sh / 2, 14, 14, BG_SWATCH[v.background], BG_SWATCH[v.background], false);
-      } else if (q.key === "size") {
-        drawOptCard(draw, q.card, { title: tr("Size"), label: "px", arrows: false });
-        draw.setFont("overdue"); draw.setColour(c.black); draw.setAlpha(0.7);
-        draw.text((SL.sizeW[2] + SL.sizeH[0]) / 2, (SL.sizeW[1] + SL.sizeW[3]) / 2, "x");
-      } else if (q.key === "password") {
-        drawOptCard(draw, q.card, { title: tr("Password"), label: v.lock ? tr("Remove") : "", arrows: false, hover: h && h.kind === "unlock" ? 0 : null });
-      } else {
-        const title = tr(SK_OPTIONS[q.key].label);
-        drawOptCard(draw, q.card, { title, key: q.key, value: v[q.key], label: optName(q.key, v[q.key]), hover: hov });
-      }
+      drawOptCard(draw, q.card, { title: tr(SK_OPTIONS[q.key].label), key: q.key, value: v[q.key], label: optName(q.key, v[q.key]), hover: hov });
     }
     button(SL.apply, tr("Apply"), h && h.kind === "apply");
     const [bx, by, br] = SL.back;
@@ -2366,6 +2371,15 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     if (ed.tool === "brush" && hit && hit.kind === "ui") {
       const B = brushLayout(L.panel);
       ed.palHover = B.tabs.find((q) => inRect(mx, my, [q.x1, q.y1, q.x2, q.y2])) || null;
+      // [§9.311] lo sfondo della mappa: la texture scelta, su tutta la mappa
+      // (come prima nelle impostazioni: la scena rifatta, fuori da annulla;
+      // si torna indietro riempiendo con l'altra)
+      const k = ed.brush.kind;
+      if (MAP_BACKGROUNDS.includes(k) && k !== scene.map.background && inRect(mx, my, B.fill)) {
+        ed.palHover = "fill";
+        if (input.mouseReleased[0]) { scene.map.background = k; ed.meta = true; rebuildScene(); }
+        return;
+      }
       if (input.mouseReleased[0] && ed.palHover) ed.brush.kind = ed.palHover.kind;
       return;
     }
@@ -3468,6 +3482,13 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     }
     slGroup(B.width, WIDTH_ICON, b.w + " px", "brush:w", panel);
     if (b.kind === "forest") slGroup(B.density, DENSITY_ICON, (b.d + 1).toFixed(1) + " / " + BRUSH_SPACING.length, "brush:d", panel);
+    if (MAP_BACKGROUNDS.includes(b.kind)) { // §9.311
+      draw.setFont("GUI_1"); draw.setHalign("center"); draw.setValign("middle");
+      if (b.kind === scene.map.background) {
+        draw.setFont("overdue"); draw.setColour(c.black); draw.setAlpha(0.5);
+        draw.text((B.fill[0] + B.fill[2]) / 2, (B.fill[1] + B.fill[3]) / 2, tr("It's the map background"));
+      } else button(B.fill, tr("Fill the whole map"), ed.palHover === "fill");
+    }
     draw.setAlpha(1);
   };
 
@@ -3604,7 +3625,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
                       layout: () => editorLayout(view.cssW, view.cssH, ed.colScroll),
                       openLayout: () => openLayout(view.cssW, view.cssH, ed.open && ed.open.mine ? ed.open.mine.length : 0, ed.open ? ed.open.scroll : 0),
                       confirmLayout: () => confirmLayout(view.cssW, view.cssH, ed.confirm ? ed.confirm.buttons.length : 2),
-                      settingsLayout: () => settingsLayout(view.cssW, view.cssH), openSettings, // §9.311
+                      settingsLayout: () => settingsLayout(view.cssW, view.cssH, !!(ed.settings && ed.settings.v.cover), !!(ed.settings && ed.settings.v.lock)), openSettings, // §9.311
                       palette: () => paletteNow(editorLayout(view.cssW, view.cssH, ed.colScroll).panel),
                       get scene() { return scene; }, openTemplate, catalog: () => catalog, dirty, quickSave, openPanel, testMap, openSaved, // (§9.198: openSaved)
                       brushLayout: () => brushLayout(editorLayout(view.cssW, view.cssH, ed.colScroll).panel),

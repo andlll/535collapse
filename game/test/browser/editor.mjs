@@ -434,6 +434,17 @@ const patch = await page.evaluate(() => { const m = window.__editor.scene.map; r
 check("una pennellata di selciato: una macchia", patch.n === 1 && patch.bg === "city2" && patch.pts >= 6 && patch.geo === 1);
 await page.mouse.move(700, 380); await page.mouse.down({ button: "right" }); await page.waitForTimeout(80); await page.mouse.up({ button: "right" }); await page.waitForTimeout(200);
 check("la gomma toglie la macchia", (await page.evaluate(() => window.__editor.scene.map.patches.length)) === 0);
+// [§9.311] lo sfondo della mappa dal pennello: "Riempi tutta la mappa" sul
+// lastricato (la scheda scelta), poi di nuovo il prato
+await click(...at(BL.fill));
+await page.waitForFunction(() => window.__editor.scene.map.background === "city2" && window.__editor.scene.world && !window.__editor.ed.loading, null, { timeout: 60000 }).catch(() => {});
+await page.waitForTimeout(500);
+const bg1 = await page.evaluate(() => ({ bg: window.__editor.scene.map.background, meta: window.__editor.ed.meta }));
+await click((BL.tabs[3].x1 + BL.tabs[3].x2) / 2, (BL.tabs[3].y1 + BL.tabs[3].y2) / 2); // il prato
+await click(...at(BL.fill));
+await page.waitForFunction(() => window.__editor.scene.map.background === "green1" && !window.__editor.ed.loading, null, { timeout: 60000 }).catch(() => {});
+await page.waitForTimeout(500);
+check("il pennello: riempi tutta la mappa (lastricato, poi prato)", bg1.bg === "city2" && bg1.meta && (await page.evaluate(() => window.__editor.scene.map.background)) === "green1");
 
 // [§9.185] la copertina: un'immagine 1200 x 600 caricata nelle impostazioni,
 // ritagliata a 720 x 480; salvata e riaperta resta
