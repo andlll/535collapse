@@ -18182,3 +18182,57 @@ compresso", poi, fra le proposte, "ok facciamo i font a più risoluzioni".
   risorse, l'avviso HTML del rendering software), editor a densita' 2;
   nessun errore. `ui.mjs` in inglese: gli stessi avvisi di prima (220
   diversi, 1953 in tutto: l'impaginazione non cambia).
+
+### 9.305 La schermata di caricamento: il logo di Mount Fuji Software
+
+Richiesta dell'autore (14 dicembre 2026, stessa PR di §9.292, 0.2623): "le
+schermate di caricamento ora come ora sono un po' 'dull' e il logo mount
+fuji non compare mai, per cui vorrei [...] fare delle animazioni con il
+logo da mettere sopra alla schermata di caricamento"; "gli effetti possono
+essere molteplici in modo da variare (loop casuale scelto ad esempio tra 5
+diversi a ogni caricamento), vorrei giocare coi singoli elementi (del cubo
++ le lettere)"; il logo nuovo come PNG ("l'ho fatto io ma non è
+vettoriale"). Dalle prove (video, fuori dal gioco): "sono bellissimi";
+"togliamo [...] la scritta 'loading' [...] La barra di caricamento
+riusciamo a farla più carina?"; fra cinque barre "teniamo i rombi, fanno
+molto longobardi o medioevo", e "quando si passa dalla barra a 'click
+to...' si spostano i vari pezzi [...] facciamo in modo che rimangano
+fermi"; "mettilo nella 33".
+
+- *Il vettoriale.* `tools/26_logo.py` ricalca `nuovi/logo/mtfuji.png`
+  (sagoma nera su trasparente) con potrace (potracer, a 2x): un tracciato
+  per ogni pezzo staccato, riconosciuto da solo per righe (le tre facce del
+  cubo: alto, sx, dx; "mtFUJI"; "SOFTWARE"). Scrive `game/src/logodata.js`
+  (versionato, 22 KB: il gioco non ricalca niente). Contro il PNG,
+  rasterizzato alla stessa misura: differenza media 0,75 su 255.
+- *Le animazioni.* `game/src/loadlogo.js`, un punto d'ingresso a parte del
+  bundle (`dist/loadlogo.js`, 28 KB; app.js ~500 KB): parte appena la
+  pagina c'e'. Ogni pezzo e' un `<svg>` a se', animato con transform e
+  opacita' (Web Animations: fuori dal thread principale, fluido mentre il
+  gioco carica). Un ciclo di 4,4 s (entrata, posa, uscita, vuoto) che si
+  ripete; l'effetto a caso a ogni caricamento (`vrand`): assemblaggio (le
+  facce dalla loro direzione, mtFUJI che sale, SOFTWARE che si apre dal
+  centro), carte (girano una dopo l'altra), caduta (dal basso in su, col
+  rimbalzo), polvere (i pezzi sparsi, ruotati e sfocati che si
+  ricompongono), centro (le facce dalla "Y" fra di loro, le lettere a
+  macchina, una luce che passa). Con "riduci movimento" il logo e' fermo.
+- *La barra.* Nove rombi (la faccia in alto del cubo) che si accendono;
+  quello in corso pulsa. Niente piu' "Loading". A fine caricamento i rombi
+  sfumano e "Clicca o premi un tasto per iniziare" (§9.291) compare nello
+  stesso posto (`#status`, altezza fissa): niente si sposta. Il logo
+  intanto arriva alla posa (`settlePlan`: finisce l'entrata, o torna
+  indietro dall'uscita) e si ferma li'.
+- *app.js.* `progress` guida rombi e logo (`window.dvLoad`); col
+  caricamento di un livello (`holdLoading`) la schermata resta anche a
+  barra piena fino al cartello (prima spariva e tornava: un attimo di
+  schermo vuoto); con l'editor, `?nostart`, la partita in rete e le texture
+  ricaricate dopo la perdita del contesto sparisce a barra piena come
+  prima (`hideLoading`).
+- *Verifica.* Test di unita' (`loadlogo.test.mjs`: i 17 pezzi, i cinque
+  effetti con una traccia per pezzo e la posa prima dell'uscita, la
+  fermata); tutti i test passano. Nel browser, livello 2 e menu con
+  `?attesa=1`: il logo c'e' prima del gioco, a fine caricamento fermo
+  nella posa coi rombi tutti accesi, i pezzi e la scritta non si spostano
+  passando al cartello (posizioni identiche), il clic avvia; l'editor
+  senza schermata a caricamento finito; "riduci movimento" fermo; nessun
+  errore. `startgate.mjs` (in CI) con il controllo nuovo "logo".

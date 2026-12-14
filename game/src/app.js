@@ -128,6 +128,7 @@ function waitToStart() {
   return new Promise((resolve) => {
     const el = $("loading");
     el.classList.add("gate");
+    if (window.dvLoad) window.dvLoad.gate(); // §9.305: il logo si ferma nella posa
     setDomText($("loading-text"), t("clickToStart"), { font: "GUI_1", colour: "#e8e2d0" });
     el.hidden = false;
     const evs = ["pointerdown", "pointerup", "mousedown", "mouseup", "click", "contextmenu", "keydown", "keyup", "wheel"];
@@ -140,22 +141,35 @@ function waitToStart() {
       for (const ev of evs) window.removeEventListener(ev, stop, true);
       el.hidden = true;
       el.classList.remove("gate");
-      setDomText($("loading-text"), t("loading"), { font: "GUI_1", colour: "#e8e2d0" });
+      if (window.dvLoad) window.dvLoad.hide();
+      $("loading-text").replaceChildren();
+      $("loading-text").removeAttribute("aria-label");
       resolve();
     };
     for (const ev of evs) window.addEventListener(ev, stop, true);
   });
 }
 
+// [§9.305] la barra a rombi e il logo (loadlogo.js, window.dvLoad). Col
+// caricamento di un livello (holdLoading) la schermata resta anche a barra
+// piena: poi viene "Clicca per iniziare" (waitToStart), senza un attimo di
+// schermo vuoto in mezzo; negli altri casi (editor, texture ricaricate
+// dopo la perdita del contesto WebGL) sparisce a barra piena.
+let holdLoading = false;
 function progress(done, total) {
-  const el = $("loading");
-  el.hidden = done >= total;
-  $("loading-bar").style.width = `${total ? (100 * done) / total : 0}%`;
+  const el = $("loading"), L = window.dvLoad;
+  const hide = done >= total && !holdLoading;
+  if (L && el.hidden && !hide) L.show();
+  el.hidden = hide;
+  if (L) { if (hide) L.hide(); L.progress(total ? done / total : 0); }
+}
+function hideLoading() {
+  $("loading").hidden = true;
+  if (window.dvLoad) window.dvLoad.hide();
 }
 
 async function main() {
   loadDomFont(); // §6.1 n.86: i messaggi HTML col font del gioco
-  setDomText($("loading-text"), t("loading"), { font: "GUI_1", colour: "#e8e2d0" });
   const canvas = $("game");
   const r = new Renderer(canvas);
   try {
@@ -258,7 +272,7 @@ async function main() {
   // dell'editor va nei salvataggi com'era)
   const room = custom ? JSON.parse(JSON.stringify(custom.room)) : await (await fetch(`assets/rooms/${roomName}.json`)).json();
   expandModItems(room); // §9.253: le caselle dei ponti modulari dei livelli (Tiled) diventano i pezzi
-  setDomText($("loading-text"), t("loading"), { font: "GUI_1", colour: "#e8e2d0" });
+  holdLoading = true; // §9.305: a barra piena la schermata resta, fino a waitToStart
   // [§9.290, proposta dell'autore] nella barra anche la musica della room
   // (le parti dei suoi brani, scaricate e decodificate: la musica parte col
   // livello); la barra somma le due cose
@@ -1183,6 +1197,8 @@ async function main() {
   // senza il gesto la sua musica non partiva. Le prove automatiche
   // (navigator.webdriver) partono subito, se non chiedono l'attesa (?attesa=1)
   const waitGate = !net && (!navigator.webdriver || params.has("attesa"));
+  holdLoading = false;
+  if (!waitGate || params.has("nostart")) hideLoading(); // §9.305
   if (!params.has("nostart")) { if (waitGate) waitToStart().then(() => loop.start()); else loop.start(); }
   // Per i test automatici (Playwright): stato leggibile dalla pagina.
   window.__pause = pause;

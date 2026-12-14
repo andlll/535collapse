@@ -51,7 +51,11 @@ I font dell'interfaccia sono Cinzel e Cinzel Decorative (OFL, `nuovi/font/`,
 §9.47), rasterizzati da `05_atlas.py` alla misura del gioco e a 1,5x e 2x
 per gli schermi ad alta densita' (§9.304: `draw.js` `fontSheet`). Il logo del menu "Dust Veil: Collapse"
 (`nuovi/sprites/logo_dustveil.png`, §9.72) si rifa' con `python3 tools/13_logo.py`
-solo se cambiano testo, font o misura. Le origini degli sprite del
+solo se cambiano testo, font o misura. Il logo di Mount Fuji Software della schermata di
+caricamento (§9.305: `nuovi/logo/mtfuji.png`, un tracciato per faccia e per lettera in
+`game/src/logodata.js`, animato da `game/src/loadlogo.js`, un punto d'ingresso a parte del
+bundle) si rifa' con `python3 tools/26_logo.py` (richiede numpy, scipy e potracer) solo se
+cambia l'immagine. Le origini degli sprite del
 lavoratore nemico (`nuovi/sprites/omino_blu/`, §9.49) e scala e posizione
 degli sprite danneggiati dell'autore (§9.85) si ricalcolano con
 `python3 tools/14_allinea.py` (richiede numpy) se cambiano le immagini. Le texture dei

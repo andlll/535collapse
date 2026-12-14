@@ -8,6 +8,8 @@
 //               a livello partito la sceglie)
 //   audio     = dopo il gesto l'audio e' sbloccato e la musica del livello
 //               suona (le sue parti caricate con la barra, §9.290)
+//   logo      = [§9.305] il logo dei 17 pezzi fermo nella posa al cartello,
+//               i rombi della barra tutti accesi
 //   menu      = [§9.292] anche il menu aspetta; poi la sua musica suona con
 //               tutte le parti tranne le percussioni; le prove automatiche
 //               senza ?attesa=1 partono subito
@@ -42,6 +44,14 @@ await open("room=lvl02&attesa=1");
 await page.waitForTimeout(1500);
 const s0 = await state();
 check("fermo: il cartello, il mondo al passo 0", s0.gate && s0.step === 0 && s0.text === "Click or press a key to start");
+// [§9.305] il logo: 17 pezzi, fermo nella posa al cartello (niente si
+// sposta passando dai rombi alla scritta), i rombi tutti accesi
+const where = () => page.evaluate(() => JSON.stringify([...document.querySelectorAll("#logo svg, #status")].map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y]; })));
+const settled = await page.waitForFunction(() => window.dvLoad && window.dvLoad.settled, null, { timeout: 10000 }).then(() => true).catch(() => false);
+const w0 = await where();
+await page.waitForTimeout(1000);
+const lg = await page.evaluate(() => ({ n: document.querySelectorAll("#logo svg").length, on: document.querySelectorAll("#bar i.on").length, fx: window.dvLoad.effect }));
+check("logo: 17 pezzi fermi nella posa, rombi accesi", settled && lg.n === 17 && lg.on === 9 && w0 === await where());
 await page.keyboard.press("Escape");
 await page.waitForFunction(() => window.__game.world._stepNo > 30, null, { timeout: 60000 }).catch(() => {});
 const s1 = await state();
