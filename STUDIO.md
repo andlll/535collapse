@@ -18471,10 +18471,13 @@ della schermaglia.
   ed_cestino, 128 px ripuliti e ritagliati; nuovi.json ico_ed_image_add e
   ico_ed_trash, 64 px, bianche e tinte): senza copertina "carica" in mezzo
   alla foto (un clic sul posto vuoto fa lo stesso), con la copertina
-  "carica" e il cestino in basso a destra; il cestino passa dal grigio
+  "carica" e il cestino in basso, al centro; il cestino passa dal grigio
   scuro al rosso col puntatore sopra in ~150 ms (S.fade, mergeColour), e
   torna. Col puntatore sopra il suggerimento ("Carica un'immagine...",
-  "Togli").
+  "Togli"). Senza scritte (decisione dell'autore, alla terza foto: si
+  capisce da se'): niente "Nessuna copertina", niente etichette davanti a
+  misure e password, le cui caselle sono larghe quanto il riquadro; la
+  spiegazione della password e' il suggerimento della sua casella.
   "Applica" sotto la colonna di mezzo, "Indietro" (annulla) in basso a
   destra come nella schermaglia; Esc annulla, Invio in una casella
   applica. Le caselle di testo sono HTML vere sopra il canvas

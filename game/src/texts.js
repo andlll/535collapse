@@ -1488,7 +1488,6 @@ export const TEXTS = {
   "Width": { it: "Larghezza", es: "Anchura", pt: "Largura", de: "Breite", fr: "Largeur" },
   "Height": { it: "Altezza", es: "Altura", pt: "Altura", de: "Höhe", fr: "Hauteur" },
   // [§9.311] le misure della mappa, nel loro riquadro
-  "Size": { it: "Dimensioni", es: "Tamaño", pt: "Tamanho", de: "Größe", fr: "Taille" },
   "Background": { it: "Sfondo", es: "Fondo", pt: "Fundo", de: "Hintergrund", fr: "Fond" },
   "New password": { it: "Nuova password", es: "Nueva contraseña", pt: "Nova senha", de: "Neues Passwort", fr: "Nouveau mot de passe" },
   "Fill the whole map": { it: "Riempi tutta la mappa", es: "Rellenar todo el mapa", pt: "Preencher todo o mapa", de: "Ganze Karte füllen", fr: "Remplir toute la carte" },
@@ -1518,7 +1517,6 @@ export const TEXTS = {
   "Density": { it: "Densità", es: "Densidad", pt: "Densidade", de: "Dichte", fr: "Densité" },
   "Left: paint. Right: erase.": { it: "Sinistro: dipingi. Destro: cancella.", es: "Izquierdo: pintar. Derecho: borrar.", pt: "Esquerdo: pintar. Direito: apagar.", de: "Links: malen. Rechts: radieren.", fr: "Gauche : peindre. Droit : effacer." },
   "Cover": { it: "Copertina", es: "Portada", pt: "Capa", de: "Titelbild", fr: "Couverture" },
-  "No cover": { it: "Nessuna copertina", es: "Sin portada", pt: "Sem capa", de: "Kein Titelbild", fr: "Pas de couverture" },
   "Load an image…": { it: "Carica un'immagine…", es: "Cargar una imagen…", pt: "Carregar uma imagem…", de: "Bild laden…", fr: "Charger une image…" },
   "Remove": { it: "Togli", es: "Quitar", pt: "Remover", de: "Entfernen", fr: "Retirer" },
   "This image could not be read.": { it: "Non è stato possibile leggere questa immagine.", es: "No se ha podido leer esta imagen.", pt: "Não foi possível ler esta imagem.", de: "Dieses Bild konnte nicht gelesen werden.", fr: "Impossible de lire cette image." },

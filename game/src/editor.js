@@ -291,12 +291,12 @@ export const EDITOR_TEXTS = ["Map editor", "Coming soon", "Open map", "This map 
                              "Move the pointer: straight or around the corner. Click: place. Right click: cancel.", "Wall",
                              "The changes to this map will be lost.", "Continue", "Cancel",
                              // [§9.184] salva, apri, impostazioni, simmetria
-                             "Map settings", "Name", "Description", "Width", "Height", "Size", "Background", "Difficulty", "CPU style", // (§9.311: Size)
+                             "Map settings", "Name", "Description", "Width", "Height", "Background", "Difficulty", "CPU style",
                              "Static", "Symmetry", "Apply", "Save in the browser", "Save to file", "Give the map a name.", "Map saved",
                              "Saving failed", "Your maps", "Templates", "Open a file…", "No saved maps yet", "This map will be deleted.",
                              "Delete", "Player's choice", ...Object.values(BG_NAMES), ...Object.values(SYM_NAMES),
                              // [§9.185] il pennello, la copertina
-                             "Forest", "Density", "Left: paint. Right: erase.", "Cover", "No cover", "Load an image…", "Remove",
+                             "Forest", "Density", "Left: paint. Right: erase.", "Cover", "Load an image…", "Remove",
                              "This image could not be read.",
                              // [§9.187] la polilinea, l'avviso prima di uscire
                              "River", "Road", "Track", "End width", "Same", "Save the changes to this map?", "Save", "Don't save",
@@ -553,8 +553,8 @@ export function settingsLayout(W, H, hasCover = false, hasLock = false) {
   });
   const card = [lx1, top, lx1 + LW, top + 3 * ch + 2 * gap];
   const ix1 = lx1 + 20, ix2 = card[2] - 20, RH = 36;
-  // dal basso: la password e le misure, una riga ciascuna (l'etichetta a
-  // sinistra, le caselle a destra)
+  // dal basso: la password e le misure, una riga ciascuna (le caselle
+  // larghe quanto il riquadro: senza etichette, si capisce da se')
   const pwRow = [ix1, card[3] - 20 - RH, ix2, card[3] - 20];
   const sizeRow = [ix1, pwRow[1] - 12 - RH, ix2, pwRow[1] - 12];
   let pw = LW - 40, ph = Math.round(pw * 2 / 3);
@@ -565,12 +565,11 @@ export function settingsLayout(W, H, hasCover = false, hasLock = false) {
   const desc = [ix1, name[3] + 12, ix2, sizeRow[1] - 14];
   // [§9.311, richiesta dell'autore] i pulsanti sulla copertina, tondi con
   // le icone dell'autore ([x, y, r]): senza copertina "carica" in mezzo;
-  // con la copertina "carica" e il cestino in basso a destra
+  // con la copertina "carica" e il cestino in basso, al centro
   const br = Math.round(Math.min(30, Math.max(20, ph / 7))), pcx = (photo[0] + photo[2]) / 2, pcy = (photo[1] + photo[3]) / 2;
-  const cover = hasCover ? [photo[2] - 12 - 3 * br - 10, photo[3] - 12 - br, br] : [pcx, pcy + br * 0.6, br];
-  const uncover = hasCover ? [photo[2] - 12 - br, photo[3] - 12 - br, br] : null;
-  const lab = Math.round(Math.min(130, (ix2 - ix1) * 0.32)), fx = ix1 + lab;
-  const zw = Math.min(100, (ix2 - fx - 24 - 34) / 2);
+  const cover = hasCover ? [pcx - br - 6, photo[3] - 12 - br, br] : [pcx, pcy, br];
+  const uncover = hasCover ? [pcx + br + 6, photo[3] - 12 - br, br] : null;
+  const fx = ix1, zw = (ix2 - fx - 24 - 34) / 2;
   const sizeW = [fx, sizeRow[1], fx + zw, sizeRow[3]], sizeH = [fx + zw + 24, sizeRow[1], fx + 2 * zw + 24, sizeRow[3]];
   // (il cestino della password, a destra della casella)
   const ur = RH / 2 + 2, unlock = hasLock ? [ix2 - ur, (pwRow[1] + pwRow[3]) / 2, ur] : null;
@@ -586,7 +585,6 @@ export function settingsHit(SL, mx, my) {
   if (inC(SL.cover)) return { kind: "cover" };
   if (!SL.hasCover && inRect(mx, my, SL.photo)) return { kind: "photo" };
   if (inC(SL.unlock)) return { kind: "unlock" };
-  if (inRect(mx, my, [SL.pwRow[0], SL.pwRow[1], SL.pw[0], SL.pwRow[3]])) return { kind: "pwtip" };
   if (inRect(mx, my, SL.apply)) return { kind: "apply" };
   if (dhypot(mx - SL.back[0], my - SL.back[1]) <= SL.back[2]) return { kind: "back" };
   for (const q of SL.cards) {
@@ -1813,7 +1811,8 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       desc: field("textarea", "description", { maxLength: DESC_MAX, value: m.description || "", placeholder: tr("Description") }, { resize: "none" }),
       width: field("input", "width", { type: "number", min: MAP_SIZE.min, max: MAP_SIZE.max, step: 1, value: String(m.width), inputMode: "numeric" }, { textAlign: "center", padding: "6px 4px" }),
       height: field("input", "height", { type: "number", min: MAP_SIZE.min, max: MAP_SIZE.max, step: 1, value: String(m.height), inputMode: "numeric" }, { textAlign: "center", padding: "6px 4px" }),
-      password: field("input", "password", { type: "password", maxLength: 64, autocomplete: "new-password" }, { textAlign: "center", padding: "6px 8px" }),
+      // (la spiegazione, prima sull'etichetta: il suggerimento della casella)
+      password: field("input", "password", { type: "password", maxLength: 64, autocomplete: "new-password", title: tr("Only who knows it can edit the map in the editor; anyone can play it.") }, { textAlign: "center", padding: "6px 8px" }),
     };
     document.body.append(root);
     ed.settings = { v, fields, hover: null, status: "", coverFor: undefined, coverSprite: null, at: null, fade: {} };
@@ -1912,16 +1911,12 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     } else {
       draw.setAlpha(h && (h.kind === "photo" || h.kind === "cover") ? 0.5 : 0.35);
       draw.roundrectColourExt(P[0], P[1], P[2], P[3], 30, 30, c.gray, c.gray, false);
-      draw.setFont("overdue"); draw.setColour(c.black); draw.setAlpha(0.6);
-      draw.text((P[0] + P[2]) / 2, SL.cover[1] - SL.cover[2] - 22, tr("No cover"));
     }
     // i pulsanti sulla copertina (e il cestino della password)
     iconButton(SL.cover, "ico_ed_image_add", DARK, h && (h.kind === "cover" || h.kind === "photo"));
     if (SL.uncover) iconButton(SL.uncover, "ico_ed_trash", mergeColour(DARK, TRASH_RED, S.fade.uncover || 0), h && h.kind === "uncover");
-    // le misure e la password: l'etichetta a sinistra delle caselle
+    // le misure: "x" fra le caselle, "px" dopo
     draw.setFont("overdue"); draw.setColour(c.black); draw.setAlpha(0.8); draw.setHalign("left");
-    draw.text(SL.sizeRow[0], (SL.sizeRow[1] + SL.sizeRow[3]) / 2, tr("Size"));
-    draw.text(SL.pwRow[0], (SL.pwRow[1] + SL.pwRow[3]) / 2, tr("Password"));
     draw.text(SL.sizeH[2] + 10, (SL.sizeRow[1] + SL.sizeRow[3]) / 2, "px");
     draw.setHalign("center");
     draw.text((SL.sizeW[2] + SL.sizeH[0]) / 2, (SL.sizeRow[1] + SL.sizeRow[3]) / 2, "x");
@@ -1938,7 +1933,6 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     draw.setAlpha(1);
     draw.spriteExt("ico_indietro", 0, bx, by, 0.6, 0.6, 0, c.white, 1);
     if (S.status) { draw.setFont("overdue"); glowText(draw, (SL.apply[0] + SL.apply[2]) / 2, SL.apply[1] - 22, S.status); }
-    if (h && h.kind === "pwtip") tooltip(mx0() + 14, my0(), tr("Only who knows it can edit the map in the editor; anyone can play it."));
     const tip = h && { cover: "Load an image…", photo: "Load an image…", uncover: "Remove", unlock: "Remove" }[h.kind];
     if (tip) tooltip(mx0() + 14, my0(), tr(tip));
     draw.setColour(c.white);
