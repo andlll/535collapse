@@ -59,7 +59,7 @@
 // Un ciclo suo, senza partita (app.js passa qui prima di crearla):
 // renderer, atlas, input e ciclo sono quelli del gioco.
 
-import { c } from "./colours.js";
+import { c, mergeColour } from "./colours.js";
 import { tr, t } from "./i18n.js";
 import { Input } from "./input.js";
 import { Loop } from "./loop.js";
@@ -384,6 +384,7 @@ export function hitTest(L, mx, my) {
 // schermo intero (menu.js drawFullButton), in un riquadro di +-16 px a scala
 // 1. ink: il colore del segno.
 const DARK = 0x3c3c3c;
+const TRASH_RED = 0x2828c8; // (BGR) il cestino col puntatore sopra, §9.311
 // [§9.191] i colori dei due schieramenti (BGR, come Draw)
 export const SIDE_COLOUR = { red: 0x3830c8, blue: 0xe87030 };
 export const SIZE_RANGE = "Width and height: whole numbers from {min} to {max}."; // §9.233
@@ -562,27 +563,29 @@ export function settingsLayout(W, H, hasCover = false, hasLock = false) {
   const px = lx1 + (LW - pw) / 2, photo = [px, top + 20, px + pw, top + 20 + ph];
   const name = [ix1, photo[3] + 16, ix2, photo[3] + 60];
   const desc = [ix1, name[3] + 12, ix2, sizeRow[1] - 14];
-  // i pulsanti sulla copertina, in basso: "Carica un'immagine..." e, se
-  // c'e', "Togli"
-  const bh = Math.min(40, Math.max(30, ph / 4)), by2 = photo[3] - 12, by1 = by2 - bh, pcx = (photo[0] + photo[2]) / 2;
-  const bw = Math.min(260, pw - 28);
-  const cover = hasCover ? [photo[0] + 14, by1, pcx - 5, by2] : [pcx - bw / 2, by1, pcx + bw / 2, by2];
-  const uncover = hasCover ? [pcx + 5, by1, photo[2] - 14, by2] : null;
+  // [§9.311, richiesta dell'autore] i pulsanti sulla copertina, tondi con
+  // le icone dell'autore ([x, y, r]): senza copertina "carica" in mezzo;
+  // con la copertina "carica" e il cestino in basso a destra
+  const br = Math.round(Math.min(30, Math.max(20, ph / 7))), pcx = (photo[0] + photo[2]) / 2, pcy = (photo[1] + photo[3]) / 2;
+  const cover = hasCover ? [photo[2] - 12 - 3 * br - 10, photo[3] - 12 - br, br] : [pcx, pcy + br * 0.6, br];
+  const uncover = hasCover ? [photo[2] - 12 - br, photo[3] - 12 - br, br] : null;
   const lab = Math.round(Math.min(130, (ix2 - ix1) * 0.32)), fx = ix1 + lab;
   const zw = Math.min(100, (ix2 - fx - 24 - 34) / 2);
   const sizeW = [fx, sizeRow[1], fx + zw, sizeRow[3]], sizeH = [fx + zw + 24, sizeRow[1], fx + 2 * zw + 24, sizeRow[3]];
-  const ub = 100, unlock = hasLock ? [ix2 - ub, pwRow[1], ix2, pwRow[3]] : null;
+  // (il cestino della password, a destra della casella)
+  const ur = RH / 2 + 2, unlock = hasLock ? [ix2 - ur, (pwRow[1] + pwRow[3]) / 2, ur] : null;
   const sx = gx1 + cw + gap;
   return { cards, card, photo, name, desc, cover, uncover, sizeRow, pwRow, sizeW, sizeH, unlock,
-           pw: [fx, pwRow[1], hasLock ? ix2 - ub - 10 : ix2, pwRow[3]],
+           pw: [fx, pwRow[1], hasLock ? ix2 - 2 * ur - 10 : ix2, pwRow[3]],
            apply: [sx, H - 100, sx + cw, H - 45], back: [gx2 - 30, H - 72.5, 30], hasCover, hasLock };
 }
 // cosa c'e' sotto il puntatore nelle impostazioni: { kind, key?, dir?, card? }
 export function settingsHit(SL, mx, my) {
-  if (SL.uncover && inRect(mx, my, SL.uncover)) return { kind: "uncover" };
-  if (inRect(mx, my, SL.cover)) return { kind: "cover" };
+  const inC = (C) => C && dhypot(mx - C[0], my - C[1]) <= C[2];
+  if (inC(SL.uncover)) return { kind: "uncover" };
+  if (inC(SL.cover)) return { kind: "cover" };
   if (!SL.hasCover && inRect(mx, my, SL.photo)) return { kind: "photo" };
-  if (SL.unlock && inRect(mx, my, SL.unlock)) return { kind: "unlock" };
+  if (inC(SL.unlock)) return { kind: "unlock" };
   if (inRect(mx, my, [SL.pwRow[0], SL.pwRow[1], SL.pw[0], SL.pwRow[3]])) return { kind: "pwtip" };
   if (inRect(mx, my, SL.apply)) return { kind: "apply" };
   if (dhypot(mx - SL.back[0], my - SL.back[1]) <= SL.back[2]) return { kind: "back" };
@@ -1813,7 +1816,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       password: field("input", "password", { type: "password", maxLength: 64, autocomplete: "new-password" }, { textAlign: "center", padding: "6px 8px" }),
     };
     document.body.append(root);
-    ed.settings = { v, fields, hover: null, status: "", coverFor: undefined, coverSprite: null, at: null };
+    ed.settings = { v, fields, hover: null, status: "", coverFor: undefined, coverSprite: null, at: null, fade: {} };
     ed.hover = null;
     placeSettings();
     showCover(ed.settings);
@@ -1876,6 +1879,8 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     placeSettings();
     showCover(S);
     S.hover = !input.inside ? null : settingsHit(SL, mx, my);
+    // ([§9.311] il cestino diventa rosso col puntatore sopra, in ~150 ms)
+    for (const k of ["uncover", "unlock"]) S.fade[k] = Math.max(0, Math.min(1, (S.fade[k] || 0) + (S.hover && S.hover.kind === k ? 1 : -1) / 9));
     if (K(27)) { closeSettings(); return; }
     if (!input.mouseReleased[0] || !S.hover) return;
     const h = S.hover;
@@ -1908,12 +1913,11 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       draw.setAlpha(h && (h.kind === "photo" || h.kind === "cover") ? 0.5 : 0.35);
       draw.roundrectColourExt(P[0], P[1], P[2], P[3], 30, 30, c.gray, c.gray, false);
       draw.setFont("overdue"); draw.setColour(c.black); draw.setAlpha(0.6);
-      draw.text((P[0] + P[2]) / 2, (P[1] + SL.cover[1]) / 2, tr("No cover"));
+      draw.text((P[0] + P[2]) / 2, SL.cover[1] - SL.cover[2] - 22, tr("No cover"));
     }
-    // i pulsanti sulla copertina
-    draw.setFont("GUI_1");
-    button(SL.cover, tr(SL.uncover ? "Change…" : "Load an image…"), h && (h.kind === "cover" || h.kind === "photo"));
-    if (SL.uncover) button(SL.uncover, tr("Remove"), h && h.kind === "uncover");
+    // i pulsanti sulla copertina (e il cestino della password)
+    iconButton(SL.cover, "ico_ed_image_add", DARK, h && (h.kind === "cover" || h.kind === "photo"));
+    if (SL.uncover) iconButton(SL.uncover, "ico_ed_trash", mergeColour(DARK, TRASH_RED, S.fade.uncover || 0), h && h.kind === "uncover");
     // le misure e la password: l'etichetta a sinistra delle caselle
     draw.setFont("overdue"); draw.setColour(c.black); draw.setAlpha(0.8); draw.setHalign("left");
     draw.text(SL.sizeRow[0], (SL.sizeRow[1] + SL.sizeRow[3]) / 2, tr("Size"));
@@ -1921,7 +1925,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     draw.text(SL.sizeH[2] + 10, (SL.sizeRow[1] + SL.sizeRow[3]) / 2, "px");
     draw.setHalign("center");
     draw.text((SL.sizeW[2] + SL.sizeH[0]) / 2, (SL.sizeRow[1] + SL.sizeRow[3]) / 2, "x");
-    if (SL.unlock) { draw.setFont("GUI_1"); button(SL.unlock, tr("Remove"), h && h.kind === "unlock"); }
+    if (SL.unlock) iconButton(SL.unlock, "ico_ed_trash", mergeColour(DARK, TRASH_RED, S.fade.unlock || 0), h && h.kind === "unlock");
     // i parametri
     for (const q of SL.cards) {
       const hov = h && h.card === q ? h.dir ?? 0 : null;
@@ -1935,10 +1939,20 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     draw.spriteExt("ico_indietro", 0, bx, by, 0.6, 0.6, 0, c.white, 1);
     if (S.status) { draw.setFont("overdue"); glowText(draw, (SL.apply[0] + SL.apply[2]) / 2, SL.apply[1] - 22, S.status); }
     if (h && h.kind === "pwtip") tooltip(mx0() + 14, my0(), tr("Only who knows it can edit the map in the editor; anyone can play it."));
+    const tip = h && { cover: "Load an image…", photo: "Load an image…", uncover: "Remove", unlock: "Remove" }[h.kind];
+    if (tip) tooltip(mx0() + 14, my0(), tr(tip));
     draw.setColour(c.white);
     draw.setAlpha(1);
   };
   const mx0 = () => input.x, my0 = () => input.y;
+  // un pulsante tondo ([x, y, r]) con un'icona dell'autore (64 px), tinta
+  const iconButton = ([x, y, r], spr, col, hov) => {
+    draw.setAlpha(hov ? 0.99 : 0.8);
+    draw.circleColour(x, y, r, c.white, c.white, false);
+    const k = (r * 1.15) / 64;
+    draw.setAlpha(1);
+    draw.spriteExt(spr, 0, x, y, k, k, 0, col, 0.9);
+  };
   // [§9.188] Salvare: dove la mappa e' collegata (il suo posto nel browser,
   // il suo file) o, la prima volta, dove si sceglie. where: { browser, file }.
   // Il file: riscritto se e' collegato, se no "Salva con nome" (che lo

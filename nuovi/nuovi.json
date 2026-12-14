@@ -4308,6 +4308,20 @@
         255
       ],
       "nota": "[§9.230] \"Base automatica\" della montagna nell'editor: disegno caricato dall'autore (la cresta, la base a tratti, il fulmine; ripulito e ritagliato a 256 px), bianco (l'editor lo tinge)"
+    },
+    "ico_ed_image_add": {
+      "da": "ed_carica_immagine",
+      "alto": 64,
+      "gruppo": "gui",
+      "colore": [255, 255, 255],
+      "nota": "[§9.311] carica la copertina (impostazioni della mappa): disegno caricato dall'autore (128 px, ripulito e ritagliato), bianco (l'editor lo tinge)"
+    },
+    "ico_ed_trash": {
+      "da": "ed_cestino",
+      "alto": 64,
+      "gruppo": "gui",
+      "colore": [255, 255, 255],
+      "nota": "[§9.311] togli la copertina o la password (impostazioni della mappa): disegno caricato dall'autore (128 px, ripulito e ritagliato), bianco (l'editor lo tinge, di rosso col puntatore sopra)"
     }
   }
 }

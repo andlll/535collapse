@@ -18464,10 +18464,17 @@ della schermaglia.
   ordine e coi riquadri della schermaglia (`menu.js` drawOptCard: titolo,
   frecce, icona, valore; "a scelta del giocatore" e' un "?" grande, la
   pioggia ha le gocce al posto delle particelle); a sinistra tutta la
-  mappa in colonna: la copertina coi suoi pulsanti sopra ("Carica
-  un'immagine..."; con la copertina "Cambia..." e "Togli"; un clic sul
-  posto vuoto carica), il nome, la descrizione, le misure (due caselle) e
-  la password (una casella; "Togli" se la mappa ha gia' il lucchetto).
+  mappa in colonna: la copertina coi suoi pulsanti sopra, il nome, la
+  descrizione, le misure (due caselle) e la password (una casella; il
+  cestino accanto se la mappa ha gia' il lucchetto). I pulsanti sono
+  tondi, con le due icone dell'autore (nuovi/sprites/ed_carica_immagine e
+  ed_cestino, 128 px ripuliti e ritagliati; nuovi.json ico_ed_image_add e
+  ico_ed_trash, 64 px, bianche e tinte): senza copertina "carica" in mezzo
+  alla foto (un clic sul posto vuoto fa lo stesso), con la copertina
+  "carica" e il cestino in basso a destra; il cestino passa dal grigio
+  scuro al rosso col puntatore sopra in ~150 ms (S.fade, mergeColour), e
+  torna. Col puntatore sopra il suggerimento ("Carica un'immagine...",
+  "Togli").
   "Applica" sotto la colonna di mezzo, "Indietro" (annulla) in basso a
   destra come nella schermaglia; Esc annulla, Invio in una casella
   applica. Le caselle di testo sono HTML vere sopra il canvas

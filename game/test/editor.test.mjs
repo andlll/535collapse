@@ -946,7 +946,7 @@ test("§9.311 le impostazioni della mappa: tutte le opzioni della schermaglia", 
     // la griglia della schermaglia, 3 x 3, nello stesso ordine
     assert.deepEqual(SL.cards.map((q) => q.key), Object.keys(SK_OPTIONS));
     const boxes = [SL.card, ...SL.cards.map((q) => q.card), SL.apply];
-    for (const R of [...boxes, SL.cover]) assert.ok(R[0] >= 0 && R[1] >= 0 && R[2] <= W && R[3] <= H, tag + " " + R);
+    for (const R of boxes) assert.ok(R[0] >= 0 && R[1] >= 0 && R[2] <= W && R[3] <= H, tag + " " + R);
     for (let a = 0; a < boxes.length; a++) for (let b = a + 1; b < boxes.length; b++) {
       const A = boxes[a], B = boxes[b];
       assert.ok(A[2] <= B[0] || B[2] <= A[0] || A[3] <= B[1] || B[3] <= A[1], tag + ": " + a + " " + b);
@@ -960,17 +960,20 @@ test("§9.311 le impostazioni della mappa: tutte le opzioni della schermaglia", 
       if (k) assert.ok(R[1] >= col[k - 1][3], tag + " in ordine " + k);
     }
     assert.ok(SL.desc[3] - SL.desc[1] >= 70, tag + " descrizione");
-    for (const R of [SL.cover, SL.uncover].filter(Boolean)) assert.ok(R[0] >= SL.photo[0] && R[2] <= SL.photo[2] && R[1] >= SL.photo[1] && R[3] <= SL.photo[3], tag + " pulsanti sulla foto");
+    // i pulsanti tondi ([x, y, r]) dentro la foto, e non uno sull'altro
+    for (const [x, y, r] of [SL.cover, SL.uncover].filter(Boolean)) assert.ok(x - r >= SL.photo[0] && x + r <= SL.photo[2] && y - r >= SL.photo[1] && y + r <= SL.photo[3], tag + " pulsanti sulla foto");
+    if (cov) assert.ok(Math.hypot(SL.cover[0] - SL.uncover[0], SL.cover[1] - SL.uncover[1]) >= SL.cover[2] + SL.uncover[2], tag + " carica e cestino");
+    if (lock) assert.ok(SL.unlock[0] - SL.unlock[2] >= SL.pw[2] && SL.unlock[0] + SL.unlock[2] <= SL.card[2], tag + " il cestino della password");
     assert.equal(!!SL.uncover, cov); assert.equal(!!SL.unlock, lock);
-    for (const R of [SL.sizeW, SL.sizeH, SL.pw, SL.unlock].filter(Boolean)) assert.ok(R[2] <= SL.card[2] - 10, tag + " caselle");
+    for (const R of [SL.sizeW, SL.sizeH, SL.pw]) assert.ok(R[2] <= SL.card[2] - 10, tag + " caselle");
     const q = SL.cards[0], [x1, y1, x2, y2] = q.card;
     assert.deepEqual(settingsHit(SL, x1 + 5, (y1 + y2) / 2), { kind: "opt", key: q.key, dir: -1, card: q });
     assert.equal(settingsHit(SL, x2 - 5, (y1 + y2) / 2).dir, 1);
     const mid = (R) => [(R[0] + R[2]) / 2, (R[1] + R[3]) / 2];
     assert.equal(settingsHit(SL, ...mid(SL.apply)).kind, "apply");
-    assert.equal(settingsHit(SL, ...mid(SL.cover)).kind, "cover");
-    if (cov) assert.equal(settingsHit(SL, ...mid(SL.uncover)).kind, "uncover");
+    assert.equal(settingsHit(SL, SL.cover[0], SL.cover[1]).kind, "cover");
+    if (cov) assert.equal(settingsHit(SL, SL.uncover[0], SL.uncover[1]).kind, "uncover");
     else assert.equal(settingsHit(SL, (SL.photo[0] + SL.photo[2]) / 2, SL.photo[1] + 10).kind, "photo");
-    if (lock) assert.equal(settingsHit(SL, ...mid(SL.unlock)).kind, "unlock");
+    if (lock) assert.equal(settingsHit(SL, SL.unlock[0], SL.unlock[1]).kind, "unlock");
   }
 });

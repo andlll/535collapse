@@ -457,7 +457,7 @@ await click(btn3("settings").x, btn3("settings").y);
 await page.waitForSelector('.ed-settings [data-net="name"]');
 await page.fill('.ed-settings [data-net="name"]', "Con copertina");
 const SL2 = await page.evaluate(() => window.__editor.settingsLayout());
-const [chooser2] = await Promise.all([page.waitForEvent("filechooser"), click(...at(SL2.cover))]);
+const [chooser2] = await Promise.all([page.waitForEvent("filechooser"), click(SL2.cover[0], SL2.cover[1])]);
 await chooser2.setFiles({ name: "prova.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
 await page.waitForFunction(() => { const S = window.__editor.ed.settings; return S && S.v.cover && S.coverSprite; }, null, { timeout: 10000 });
 const coverDims = await page.evaluate(() => new Promise((ok) => { const i = new Image(); i.onload = () => ok([i.naturalWidth, i.naturalHeight]); i.src = window.__editor.ed.settings.v.cover; }));

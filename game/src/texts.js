@@ -1490,7 +1490,6 @@ export const TEXTS = {
   // [§9.311] le misure della mappa, nel loro riquadro
   "Size": { it: "Dimensioni", es: "Tamaño", pt: "Tamanho", de: "Größe", fr: "Taille" },
   "Background": { it: "Sfondo", es: "Fondo", pt: "Fundo", de: "Hintergrund", fr: "Fond" },
-  "Change…": { it: "Cambia…", es: "Cambiar…", pt: "Alterar…", de: "Ändern…", fr: "Changer…" },
   "New password": { it: "Nuova password", es: "Nueva contraseña", pt: "Nova senha", de: "Neues Passwort", fr: "Nouveau mot de passe" },
   "Fill the whole map": { it: "Riempi tutta la mappa", es: "Rellenar todo el mapa", pt: "Preencher todo o mapa", de: "Ganze Karte füllen", fr: "Remplir toute la carte" },
   "It's the map background": { it: "È lo sfondo della mappa", es: "Es el fondo del mapa", pt: "É o fundo do mapa", de: "Ist der Kartenhintergrund", fr: "C'est le fond de la carte" },
@@ -1688,7 +1687,6 @@ export const TEXTS = {
   "Special": { it: "Speciali", es: "Especiales", pt: "Especiais", de: "Spezial", fr: "Spéciaux" }, // §9.271
   // [§9.198] la password della mappa
   "Password": { it: "Password", es: "Contraseña", pt: "Senha", de: "Passwort", fr: "Mot de passe" },
-  "Set (leave empty to keep it)": { it: "Impostata (vuota: resta quella)", es: "Puesta (vacía: se mantiene)", pt: "Definida (vazia: fica a mesma)", de: "Gesetzt (leer: bleibt)", fr: "Définie (vide : on la garde)" },
   "Only who knows it can edit the map in the editor; anyone can play it.": { it: "Solo chi la conosce può modificare la mappa nell'editor; giocarla possono tutti.", es: "Solo quien la conoce puede editar el mapa en el editor; jugarlo, todos.", pt: "Só quem a conhece pode editar o mapa no editor; jogá-lo, todos podem.", de: "Nur wer es kennt, kann die Karte im Editor bearbeiten; spielen kann sie jeder.", fr: "Seul qui le connaît peut modifier la carte dans l'éditeur ; tout le monde peut y jouer." },
   "This map is protected by a password": { it: "Questa mappa è protetta da una password", es: "Este mapa está protegido con una contraseña", pt: "Este mapa está protegido por uma senha", de: "Diese Karte ist mit einem Passwort geschützt", fr: "Cette carte est protégée par un mot de passe" },
   "No password": { it: "Nessuna password", es: "Sin contraseña", pt: "Sem senha", de: "Kein Passwort", fr: "Pas de mot de passe" },
