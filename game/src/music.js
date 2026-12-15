@@ -24,6 +24,7 @@
 // 40 s): il numero intero di giri piu' vicino a SEGMENT.
 // I numeri sono da regolare a orecchio con l'autore.
 import { dhypot } from "./dmath.js";
+import { vrand } from "./rng.js"; // §9.328: il caso fuori dalla partita (l'ordine dei brani delle schermaglie)
 
 export const MUSIC = {
   every: 10,        // passi fra un aggiornamento e l'altro
@@ -340,16 +341,22 @@ export function seq5Hits(t) {
 const turn = (b) => Math.max(1, Math.round(MUSIC.segment / BRANI[b].cycle)) * BRANI[b].cycle;
 // la scaletta di una room: segs [brano, durata s] a turno (una durata
 // Infinity: un brano solo); full: il primo turno parte al pieno
-export function musicPlan(room, only = null) {
+// ([§9.328] skirmish: una schermaglia su una mappa dell'editor, room
+// "custom"; rnd: il caso dell'ordine delle schermaglie, per le prove)
+export function musicPlan(room, only = null, { skirmish = false, rnd = vrand } = {}) {
   const one = (b) => ({ segs: [[b, Infinity]], full: false, brani: BRANI, tau: PART_TAU });
   const alt = (first, second, full = false) => ({ segs: [[first, turn(first)], [second, turn(second)]], full, brani: BRANI, tau: PART_TAU });
   // [§9.277] per ascoltare un brano solo, in qualunque room: ?musica=loop3
   if (only && BRANI[only]) return one(only);
-  if (room === "lvl01" || room === "lvl07") return one("loop2"); // §9.178: il 7 come l'1
+  // ([§9.328, richiesta dell'autore: "nella campagna dallo scenario 6 in poi
+  // in coda con gli altri loop ma mai per primo"] il brano 5 in fondo alle
+  // scalette dei livelli 6, 7, 8 e 9; il 7, che aveva solo il 2, ora 2 e 5)
+  if (room === "lvl01") return one("loop2");
   // ([§9.281, richiesta dell'autore] il 9: 3, 1, 2; l'8: 1, 2, 3; il 2: 1, 2)
   const seq = (...bs) => ({ segs: bs.map((b) => [b, turn(b)]), full: false, brani: BRANI, tau: PART_TAU });
-  if (room === "lvl09") return seq("loop3", "loop1", "loop2"); // (§9.277: era il solo brano 3)
-  if (room === "lvl08") return seq("loop1", "loop2", "loop3");
+  if (room === "lvl09") return seq("loop3", "loop1", "loop2", "loop5"); // (§9.277: era il solo brano 3)
+  if (room === "lvl08") return seq("loop1", "loop2", "loop3", "loop5");
+  if (room === "lvl07") return seq("loop2", "loop5"); // (§9.178: era come l'1, il solo brano 2)
   if (room === "lvl02") return alt("loop1", "loop2");
   if (room === "lvl04") return alt("loop3", "loop2"); // §9.278: il brano 3 per primo, poi a turno con quello del livello 1
   if (room === "lvl03") return alt("loop2", "loop1");
@@ -357,13 +364,21 @@ export function musicPlan(room, only = null) {
   // dell'1; il 6: il brano 3 per primo, poi l'1; il menu principale: il 3;
   // il 7 era gia' col solo brano 2)
   if (room === "lvl05") return { segs: ["loop2", "loop3", "loop1"].map((b) => [b, turn(b)]), full: true, brani: BRANI, tau: PART_TAU };
-  if (room === "lvl06") return alt("loop3", "loop1");
+  if (room === "lvl06") return seq("loop3", "loop1", "loop5");
   // ([§9.282] il menu entrava nel brano 3 a 7'39"; [§9.287, richiesta
   // dell'autore] ora il brano 4, dall'inizio; [§9.292] tutte le parti tranne
   // le percussioni, che entrano due giri dopo)
   if (room === "menu") return one("loop4");
-  // ([§9.277] le schermaglie: i tre brani a turno)
-  if (typeof room === "string" && room.startsWith("sk_")) return { segs: ["loop1", "loop2", "loop3"].map((b) => [b, turn(b)]), full: false, brani: BRANI, tau: PART_TAU };
+  // ([§9.277] le schermaglie: i tre brani a turno; [§9.328, richiesta
+  // dell'autore: "nelle schermaglie tra i brani random che possono
+  // comparire"] i brani 1, 2, 3 e 5, in un ordine a caso a ogni partita
+  // (Fisher-Yates, col caso degli effetti, vrand: la musica non tocca la partita), poi a turno in
+  // quell'ordine; anche sulle mappe dell'editor, skirmish)
+  if (skirmish || (typeof room === "string" && room.startsWith("sk_"))) {
+    const bs = ["loop1", "loop2", "loop3", "loop5"];
+    for (let i = bs.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [bs[i], bs[j]] = [bs[j], bs[i]]; }
+    return { segs: bs.map((b) => [b, turn(b)]), full: false, brani: BRANI, tau: PART_TAU };
+  }
   return one("loop1");
 }
 

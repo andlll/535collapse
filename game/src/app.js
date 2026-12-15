@@ -278,7 +278,7 @@ async function main() {
   // [§9.290, proposta dell'autore] nella barra anche la musica della room
   // (le parti dei suoi brani, scaricate e decodificate: la musica parte col
   // livello); la barra somma le due cose
-  const plan = musicPlan(roomName, params.get("musica"));
+  const plan = musicPlan(roomName, params.get("musica"), { skirmish: !!(play || netMap) }); // §9.328: la schermaglia su una mappa dell'editor
   const bar = { a: [0, 1], m: [0, 0] };
   const barPart = (k) => (d, n) => { bar[k] = [d, n]; progress(bar.a[0] + bar.m[0], bar.a[1] + bar.m[1]); };
   const musicReady = audio.loadMusic(musicParts(plan), barPart("m"));

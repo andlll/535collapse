@@ -19106,3 +19106,32 @@ airpods spacca le orecchie".
   sono: il brano ora e' ~2-3 dB sotto gli altri. Da sentire con l'autore se
   alzare le altre cinque.
 - MP3 del ciclo rifatto per l'autore.
+
+### 9.328 Il brano 5 nelle schermaglie e nei livelli dal 6
+
+Decisione dell'autore (15 dicembre 2026, stessa PR, 0.2624), alla domanda
+di §9.324 su dove usarlo: "mettilo nelle schermaglie tra i brani random che
+possono comparire e nella campagna dallo scenario 6 in poi in coda con gli
+altri loop ma mai per primo".
+
+- **Le schermaglie** (musicPlan, music.js): finora i brani 1, 2 e 3 a turno
+  sempre in quest'ordine (§9.277), non a caso come l'autore li ricordava.
+  Ora i brani 1, 2, 3 e 5 in un ordine a caso a ogni partita (Fisher-Yates
+  col caso degli effetti, `vrand` di rng.js: la musica non tocca la
+  partita, e Math.random resta solo in rng.js, §9.152), poi a turno in
+  quell'ordine (turni di giri interi verso i 5 minuti: il 5 esattamente 300
+  s, 15 giri). Il 5 puo' anche essere il primo. Anche la schermaglia su una
+  mappa dell'editor (room "custom" da "Inizia", e la partita in rete su una
+  mappa dell'editor), che prima aveva il solo brano 1; la prova dall'editor
+  resta col brano 1.
+- **La campagna**: il 5 in fondo alle scalette dei livelli 6 (3, 1, 5), 7
+  (2, 5: prima il solo 2), 8 (1, 2, 3, 5) e 9 (3, 1, 2, 5). Tutorial, menu e
+  livelli 1-5 come prima.
+- Il peso: le room con il 5 scaricano e decodificano anche le sue otto parti
+  nella barra di caricamento (§9.290).
+- Prove: test di unita' (le scalette dei livelli; nelle schermaglie i
+  quattro brani ognuno una volta, piu' di 20 ordini diversi su 200 partite,
+  ciascuno anche per primo; la mappa dell'editor; il 5 mai prima del
+  livello 6 ne' per primo); nel browser due schermaglie su Padus con ordini
+  diversi (5, 3, 1, 2 e 3, 5, 1, 2) e il livello 7 (2, 5), le parti del 5
+  caricate, senza errori.
