@@ -804,6 +804,40 @@ check("Sposta: la velocita' del banco scelto", JSON.stringify(await banks()) ===
 await page.keyboard.down("Control"); await page.keyboard.press("KeyZ"); await page.keyboard.up("Control"); await page.waitForTimeout(150);
 check("Ctrl+Z: la velocita' di prima", JSON.stringify(await banks()) === JSON.stringify([{ density: 0.5, range: 900 }]));
 
+// [§9.314] il riquadro dello strumento si trascina dove non ci sono comandi:
+// la mano sul titolo, la freccia su una scheda; trascinato in alto, le schede
+// funzionano li'; il posto resta nel browser; in alto a destra non copre
+// "Indietro"; premuto su una scheda non si sposta
+await click(b6("insert").x, b6("insert").y);
+const lay = () => page.evaluate(() => window.__editor.layout());
+const cur = () => page.evaluate(() => document.querySelector("canvas").style.cursor);
+let PL = await lay();
+const P0 = PL.panel, gx = (P0[0] + P0[2]) / 2, gy = P0[1] + 30;
+await page.mouse.move(gx, gy); await page.waitForTimeout(150);
+const grabHere = (await cur()) === "grab";
+P = await page.evaluate(() => window.__editor.palette());
+await page.mouse.move(...mid(P.tabs[1])); await page.waitForTimeout(150);
+check("la mano solo dove non ci sono comandi", grabHere && (await cur()) !== "grab");
+const dragFrom = async (x, y, ddx, ddy) => {
+  await page.mouse.move(x, y); await page.waitForTimeout(100); await page.mouse.down();
+  for (let k = 1; k <= 8; k++) { await page.mouse.move(x + (ddx * k) / 8, y + (ddy * k) / 8); await page.waitForTimeout(40); }
+  await page.mouse.up(); await page.waitForTimeout(200);
+};
+await dragFrom(gx, gy, 120, -400);
+PL = await lay();
+check("trascinato: il riquadro segue", Math.abs(PL.panel[0] - P0[0] - 120) < 2 && Math.abs(PL.panel[1] - P0[1] + 400) < 2);
+check("il posto nel browser", await page.evaluate(() => { const v = JSON.parse(localStorage.getItem("535.editor.panel")); return Math.abs(v.dx - 120) < 2 && Math.abs(v.dy + 400) < 2; }));
+P = await page.evaluate(() => window.__editor.palette());
+await click(...mid(P.tabs[TAB.resources]));
+check("le schede nel posto nuovo", (await page.evaluate(() => window.__editor.ed.cat)) === TAB.resources);
+const PB = (await lay()).panel;
+await dragFrom(...mid(P.tabs[TAB.units]), 200, 200);
+check("da una scheda non si trascina", JSON.stringify((await lay()).panel) === JSON.stringify(PB));
+await dragFrom((PB[0] + PB[2]) / 2, PB[1] + 30, 3000, -3000);
+PL = await lay();
+check("in alto a destra: dentro, Indietro scoperto", PL.panel[1] >= 9 && PL.panel[2] <= W - 89);
+if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/riquadro.png" });
+
 console.log(JSON.stringify(res));
 if (errs.length) console.log(errs.slice(0, 5));
 ok = ok && errs.length === 0;

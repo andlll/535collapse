@@ -18562,3 +18562,43 @@ della mappa, schermaglia).
   densita', simmetria), che si vedono solo se manca il disegno dell'autore.
 - *Verifica.* La foto a 1920 x 1080 sulla scheda Speciali (21 oggetti,
   12 per fila) scorsa a meta', con tutte e due le frecce.
+
+### 9.314 Editor: il riquadro dello strumento si sposta trascinandolo
+
+*Richiesta:* il riquadro in basso (Inserisci, Pennello, Montagna, tutti gli
+strumenti) a volte sta in un posto scomodo: spostabile col drag and drop
+nella parte senza pulsanti.
+
+- *Dove si prende.* Premuto col sinistro sul riquadro dove non c'e' un
+  comando, il riquadro segue il puntatore fino al rilascio. I comandi
+  restano comandi (`panelControl`): gli slider, la riga della simmetria, le
+  schede, la fila degli oggetti con le sue frecce (tutta la fila, anche fra
+  le caselle: li' la rotella scorre), il dado, l'interruttore rosso / blu, i
+  pulsanti della montagna, "Riempi tutta la mappa". Sopra la parte libera il
+  puntatore e' la mano ("grab", "grabbing" trascinando), altrove la freccia
+  di sempre.
+- *Tutto il resto lo segue da se'*: schede, slider, tavolozza, simmetria e i
+  riquadri in piu' sopra (nebbia, stile del ponte, particelle dell'erba) si
+  calcolano dal rettangolo del riquadro (`editorLayout` .panel), che ora ha
+  lo spostamento `off` ({dx, dy} dal suo posto in basso).
+- *I limiti* (`editorLayout`): dentro la finestra a 10 px dai bordi, a
+  destra della colonna; il riquadro in piu' sopra sta anch'esso nella
+  finestra (`above`: se uscirebbe in alto il riquadro scende quanto serve,
+  solo finche' c'e': il posto scelto resta quello). "Indietro" non si copre
+  mai: in alto a destra il riquadro gli gira intorno, a sinistra o in giu',
+  dove si sposta meno. Il riquadro vince su cio' che copre (hitTest:
+  prima del cerchio "Indietro", che comunque resta scoperto).
+- *Il posto resta* nel browser (localStorage "535.editor.panel"), anche
+  ricaricando; con la finestra cambiata il limite lo riporta dentro.
+- *Verifica.* `editor.test.mjs` §9.314: a quattro misure di finestra e
+  spostamenti fino a 5000 px, con e senza il riquadro sopra: misura uguale,
+  dentro la finestra, a destra della colonna, "Indietro" scoperto e
+  toccabile, il centro del riquadro e' "ui", lo spostamento restituito e'
+  gia' nel limite; fermo al suo posto. Nel browser (`editor.mjs`): la mano
+  sul titolo e non su una scheda; trascinato di 120, -400 px il riquadro
+  segue e il posto e' nel browser; una scheda nel posto nuovo funziona;
+  premuto su una scheda non si sposta; spinto oltre l'angolo in alto a
+  destra resta dentro e lascia "Indietro". A mano (1920 x 1080): Inserisci
+  spostato a meta' schermo; il pennello con le particelle dell'erba in alto
+  a destra, il riquadro dell'erba sopra, dentro, a sinistra di "Indietro";
+  il posto dopo il ricaricamento.

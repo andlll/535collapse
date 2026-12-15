@@ -331,7 +331,20 @@ const COL_MIN = 0.75, COL_ARROW = 30; // (§9.199: 0,8 con Ripeti; §9.214: 0,75
 // (§9.203: la freccia della schermaglia, alta come quelle della mappa, menu.js
 // arrow con r 22, poi il 40% piu' piccola: richiesta dell'autore)
 const COL_ARROW_SCALE = ((22 * 0.45 * 2.6) / 24) * 0.6;
-export function editorLayout(W, H, scroll = 0) {
+const PANEL_KEY = "535.editor.panel";
+function loadPanelOff() {
+  try { const v = JSON.parse(localStorage.getItem(PANEL_KEY) || "null"); return v && Number.isFinite(v.dx) && Number.isFinite(v.dy) ? { dx: v.dx, dy: v.dy } : null; } catch (e) { return null; }
+}
+function savePanelOff(v) { try { localStorage.setItem(PANEL_KEY, JSON.stringify(v)); } catch (e) { /* (senza localStorage resta per la sessione) */ } }
+// [§9.314, richiesta dell'autore] il riquadro si sposta trascinandolo: off
+// ({dx, dy}, px dal suo posto in basso) e' dove l'ha lasciato l'autore,
+// tenuto dentro la finestra, a destra della colonna (off nel risultato: lo
+// spostamento dopo il limite)
+export const PANEL_EDGE = 10;
+// (above: quanto e' alto il riquadro in piu' sopra, la nebbia, l'erba, il
+// ponte, che sta anche lui nella finestra; "Indietro" non si copre mai: il
+// riquadro gli gira intorno, a sinistra o in giu', dove si sposta meno)
+export function editorLayout(W, H, scroll = 0, off = null, above = 0) {
   const n = TOOLS.length + EDITS.length + ACTIONS.length;
   const full = 2 * COL.pad + n * COL.btn + (n - 3) * COL.gap + 2 * COL.sep; // (§9.195: tre gruppi, due lineette)
   const room = H - 2 * COL.top;
@@ -357,8 +370,17 @@ export function editorLayout(W, H, scroll = 0) {
   // il riquadro: in basso, centrato nello spazio a destra della colonna
   const left = x2 + PANEL.margin, right = W - PANEL.margin, pw = Math.max(200, Math.min(PANEL.maxW, right - left));
   const px1 = left + Math.max(0, (right - left - pw) / 2);
-  const panel = [px1, H - PANEL.bottom - PANEL.h, px1 + pw, H - PANEL.bottom];
-  return { k, col, buttons, panel, back: [W - BACK_BTN[0], BACK_BTN[1], BACK_BTN[2]], scroll, maxScroll, up, down,
+  const py1 = H - PANEL.bottom - PANEL.h;
+  const clamp = (v, lo, hi) => Math.max(Math.min(lo, hi), Math.min(Math.max(lo, hi), v));
+  let dx = off ? clamp(off.dx || 0, x2 + PANEL_EDGE - px1, W - PANEL_EDGE - pw - px1) : 0;
+  let dy = off ? clamp(off.dy || 0, PANEL_EDGE + above - py1, H - PANEL_EDGE - PANEL.h - py1) : 0;
+  const backX = W - BACK_BTN[0] - BACK_BTN[2] - PANEL_EDGE, backY = BACK_BTN[1] + BACK_BTN[2] + PANEL_EDGE;
+  if (off && py1 + dy - above < backY && px1 + pw + dx > backX) {
+    const toLeft = px1 + pw + dx - backX, down = backY - (py1 + dy - above);
+    if (px1 + dx - toLeft >= x2 + PANEL_EDGE && toLeft <= down) dx -= toLeft; else dy += down;
+  }
+  const panel = [px1 + dx, py1 + dy, px1 + pw + dx, py1 + PANEL.h + dy];
+  return { k, col, buttons, panel, off: { dx, dy }, back: [W - BACK_BTN[0], BACK_BTN[1], BACK_BTN[2]], scroll, maxScroll, up, down,
            step: b + gap }; // (step: di quanto scorre uno scatto)
 }
 
@@ -371,9 +393,11 @@ export function hitTest(L, mx, my) {
   // [§9.196] le frecce della colonna che scorre
   if (L.up && L.scroll > 0 && dhypot(mx - L.up[0], my - L.up[1]) <= L.up[2] + 4) return { kind: "colscroll", key: "up", dir: -1 };
   if (L.down && L.scroll < L.maxScroll && dhypot(mx - L.down[0], my - L.down[1]) <= L.down[2] + 4) return { kind: "colscroll", key: "down", dir: 1 };
-  if (dhypot(mx - L.back[0], my - L.back[1]) <= L.back[2]) return { kind: "back", key: "back" };
-  if (inRect(mx, my, L.col) || inRect(mx, my, L.panel)) return { kind: "ui", key: null };
+  // (§9.314: il riquadro spostato sopra "Indietro" vince, e' disegnato sopra)
+  if (inRect(mx, my, L.panel)) return { kind: "ui", key: null };
   for (const R of L.extra || []) if (inRect(mx, my, R)) return { kind: "ui", key: null }; // §9.206: il riquadro della nebbia
+  if (dhypot(mx - L.back[0], my - L.back[1]) <= L.back[2]) return { kind: "back", key: "back" };
+  if (inRect(mx, my, L.col)) return { kind: "ui", key: null };
   return null;
 }
 
@@ -811,6 +835,9 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
                // [§9.195] la parte che si vede in Unita' ed Edifici
                sideFilter: "red",
                colScroll: 0, // [§9.196] la colonna che scorre (schermi bassi)
+               // [§9.314] dove l'autore ha portato il riquadro ({dx, dy}, tenuto nel
+               // browser) e il trascinamento in corso
+               panelOff: loadPanelOff(), pdrag: null,
                // [§9.206] le impostazioni della nebbia nuova (Inserisci) e il "-" o "+" sotto il puntatore
                fogSet: Object.fromEntries(Object.entries(EDIT_DEFAULTS).map(([k, v]) => [k, { ...v }])), slHover: null, slide: null, // §9.237: lo slider sotto il puntatore, quello trascinato
                // [§9.187] la polilinea: il tipo e le larghezze di partenza (px, per tipo; §9.263),
@@ -837,6 +864,8 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   // (stile Mac, col bordo bianco) al posto della spada del gioco: un cursore
   // CSS (SVG), disegnato dal sistema; la punta e' il punto caldo
   canvas.style.cursor = ARROW_CURSOR;
+  let cursorNow = ARROW_CURSOR;
+  const setCursor = (v) => { if (v !== cursorNow) { cursorNow = v; canvas.style.cursor = v; } };
   const clear = [0x1b / 255, 0x1d / 255, 0x17 / 255]; // fuori dalla mappa: il colore della pagina (index.html)
   const OUTSIDE = 0x171d1b; // lo stesso, in BGR per Draw
 
@@ -1105,11 +1134,22 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   };
   // la disposizione, col riquadro della nebbia se c'e' (il puntatore li' non tocca la mappa)
   // ([§9.255] o con quello dello stile del ponte)
+  // ([§9.314] col riquadro dove l'ha portato l'autore; se il riquadro in piu',
+  // sopra, uscirebbe dalla finestra, il riquadro scende quanto serve)
   const layoutNow = () => {
-    const L = editorLayout(view.cssW, view.cssH, ed.colScroll), F = fogTarget();
-    if (F) L.extra = [fogLayout(L.panel, F.object).box];
-    else if (bridgeTarget()) L.extra = [bridgeLayout(L.panel).box];
-    if (ed.tool === "brush" && ed.brush.kind === "grass") L.extra = [meadowLayout(L.panel).box]; // §9.216
+    const extras = (L) => {
+      const F = fogTarget();
+      if (ed.tool === "brush" && ed.brush.kind === "grass") return [meadowLayout(L.panel).box]; // §9.216
+      if (F) return [fogLayout(L.panel, F.object).box];
+      if (bridgeTarget()) return [bridgeLayout(L.panel).box];
+      return null;
+    };
+    let L = editorLayout(view.cssW, view.cssH, ed.colScroll, ed.panelOff), X = extras(L);
+    if (X && ed.panelOff) { // (lo spazio per quello sopra; al suo posto in basso c'e' sempre)
+      L = editorLayout(view.cssW, view.cssH, ed.colScroll, ed.panelOff, L.panel[1] - X[0][1]);
+      X = extras(L);
+    }
+    if (X) L.extra = X;
     return L;
   };
   // un'impostazione al valore v (§9.263: senza passi): per le nebbie nuove, o
@@ -1121,6 +1161,31 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     if (nv === cur) return;
     if (!F.list) { ed.fogSet[F.object][key] = nv; return; }
     scene.modify(F.list, (e) => settingsPatch(e.object, { ...settingsOf(e), [key]: nv }));
+  };
+  // [§9.314] c'e' un comando del riquadro sotto il puntatore? (li' non si
+  // trascina il riquadro: gli slider, la simmetria, le schede, la fila degli
+  // oggetti con le frecce, il dado, l'interruttore rosso / blu, i pulsanti
+  // della montagna, "Riempi tutta la mappa")
+  const panelControl = (L, mx, my) => {
+    const P = L.panel, box = (q) => inRect(mx, my, [q.x1, q.y1, q.x2, q.y2]);
+    if (sliders(L).some((o) => onSlider(o.G, mx, my))) return true;
+    if (SYM_TOOLS.has(ed.tool) && symLayout(P).opts.some(box)) return true;
+    if (ed.tool === "insert") {
+      const Q = paletteNow(P);
+      if (inRect(mx, my, diceLayout(P)) || inRect(mx, my, Q.strip) || Q.tabs.some(box)) return true;
+      if ((Q.prev && inRect(mx, my, Q.prev)) || (Q.next && inRect(mx, my, Q.next))) return true;
+      if (Q.side && (inRect(mx, my, Q.side.box) || ["red", "blue"].some((k) => dhypot(mx - Q.side[k][0], my - Q.side[k][1]) <= Q.side[k][2] + 5))) return true;
+    }
+    if (ed.tool === "line" && lineLayout(P).tabs.some(box)) return true;
+    if (ed.tool === "mountain") {
+      const B = mountainLayout(P);
+      if (inRect(mx, my, B.seed) || inRect(mx, my, B.auto) || B.skins.some((q) => dhypot(mx - q.x, my - q.y) <= q.r + 4)) return true;
+    }
+    if (ed.tool === "brush") {
+      const B = brushLayout(P), k = ed.brush.kind;
+      if (B.tabs.some(box) || (MAP_BACKGROUNDS.includes(k) && k !== scene.map.background && inRect(mx, my, B.fill))) return true;
+    }
+    return false;
   };
   // [§9.237] gli slider dei riquadri di adesso: { id, G (la disposizione),
   // min, max, round, cur() il valore, set(v) lo cambia, group: cambia la
@@ -2082,6 +2147,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   const step = () => {
     input.beginStep();
     if (ed.tool === "brush" && ed.brush.kind === "grass") { if (!tufts) makeTufts(); uiParts.step(); } // §9.218
+    setCursor(ed.pdrag && !ed.loading && !ed.dom ? "grabbing" : ARROW_CURSOR); // (§9.314: la mano sul riquadro, piu' sotto)
     if (ed.loading || ed.dom) return;
     const W = view.cssW, H = view.cssH, L = layoutNow(), mx = input.x, my = input.y; // (§9.206: col riquadro della nebbia)
     if (ed.settings) { settingsStep(W, H, mx, my, (k) => input.pressed.has(k)); return; } // §9.311
@@ -2229,6 +2295,25 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     if (ed.drag) {
       view.pan(ed.drag.x - mx, ed.drag.y - my); ed.drag.x = mx; ed.drag.y = my;
       if (!input.mouseDown[ed.drag.button]) ed.drag = null;
+      return;
+    }
+    // [§9.314, richiesta dell'autore] il riquadro si trascina dove non ci
+    // sono comandi: premuto li', segue il puntatore fino al rilascio (dentro
+    // la finestra, editorLayout); il posto resta nel browser
+    if (ed.pdrag) {
+      const D = ed.pdrag;
+      ed.panelOff = editorLayout(W, H, ed.colScroll, { dx: D.dx + mx - D.x, dy: D.dy + my - D.y }).off;
+      ed.hover = null; ed.palHover = null; ed.symHover = null; ed.slHover = null; ed.diceHover = false; ed.iconTip = null;
+      if (!input.mouseDown[0]) { ed.pdrag = null; savePanelOff(ed.panelOff); } // (il posto scelto: quello sopra lo sposta solo finche' c'e')
+      return;
+    }
+    const grip = hit && hit.kind === "ui" && inRect(mx, my, L.panel) && !ed.open && !ed.confirm && !ed.dom && !panelControl(L, mx, my);
+    if (grip) setCursor("grab");
+    if (grip && input.mousePressed[0] && !input.down.has(32)) {
+      const [px, py] = input.pressPos[0];
+      ed.pdrag = { x: px, y: py, dx: L.off.dx, dy: L.off.dy };
+      ed.panelOff = editorLayout(W, H, ed.colScroll, { dx: L.off.dx + mx - px, dy: L.off.dy + my - py }).off;
+      if (!input.mouseDown[0]) { ed.pdrag = null; savePanelOff(ed.panelOff); } // (premuto e lasciato nello stesso passo)
       return;
     }
     // [§9.237] gli slider dei riquadri: premuto sulla guida si trascina (anche
@@ -3625,20 +3710,20 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   if (!params.has("nostart")) loop.start();
   // per le prove nel browser (game/test/browser/editor.mjs)
   window.__editor = { ready: true, ed, view, input, loop, get reads() { return input.reads || 0; }, // §9.199
-                      layout: () => editorLayout(view.cssW, view.cssH, ed.colScroll),
+                      layout: () => layoutNow(),
                       openLayout: () => openLayout(view.cssW, view.cssH, ed.open && ed.open.mine ? ed.open.mine.length : 0, ed.open ? ed.open.scroll : 0),
                       confirmLayout: () => confirmLayout(view.cssW, view.cssH, ed.confirm ? ed.confirm.buttons.length : 2),
                       settingsLayout: () => settingsLayout(view.cssW, view.cssH, !!(ed.settings && ed.settings.v.cover), !!(ed.settings && ed.settings.v.lock)), openSettings, // §9.311
-                      palette: () => paletteNow(editorLayout(view.cssW, view.cssH, ed.colScroll).panel),
+                      palette: () => paletteNow(layoutNow().panel),
                       get scene() { return scene; }, openTemplate, catalog: () => catalog, dirty, quickSave, openPanel, testMap, openSaved, // (§9.198: openSaved)
-                      brushLayout: () => brushLayout(editorLayout(view.cssW, view.cssH, ed.colScroll).panel),
-                      symLayout: () => symLayout(editorLayout(view.cssW, view.cssH, ed.colScroll).panel),
-                      lineLayout: () => lineLayout(editorLayout(view.cssW, view.cssH, ed.colScroll).panel), advance(n) { for (let k = 0; k < n; k++) step(); }, render,
-                      mountainLayout: () => mountainLayout(editorLayout(view.cssW, view.cssH, ed.colScroll).panel), // §9.214
-                      diceLayout: () => diceLayout(editorLayout(view.cssW, view.cssH, ed.colScroll).panel), pickedItem, // §9.227
+                      brushLayout: () => brushLayout(layoutNow().panel),
+                      symLayout: () => symLayout(layoutNow().panel),
+                      lineLayout: () => lineLayout(layoutNow().panel), advance(n) { for (let k = 0; k < n; k++) step(); }, render,
+                      mountainLayout: () => mountainLayout(layoutNow().panel), // §9.214
+                      diceLayout: () => diceLayout(layoutNow().panel), pickedItem, // §9.227
                       catalogKeys: () => CATALOG.map((k) => k.key), itemKey: (cat, i) => ITEMS[cat][i].key,
-                      meadowLayout: () => meadowLayout(editorLayout(view.cssW, view.cssH, ed.colScroll).panel), // §9.216
+                      meadowLayout: () => meadowLayout(layoutNow().panel), // §9.216
                       // [§9.206] il riquadro della nebbia (null se non c'e')
-                      fogLayout: () => { const F = fogTarget(); return F ? fogLayout(editorLayout(view.cssW, view.cssH, ed.colScroll).panel, F.object) : null; },
-                      bridgeLayout: () => (bridgeTarget() ? bridgeLayout(editorLayout(view.cssW, view.cssH, ed.colScroll).panel) : null) }; // §9.255
+                      fogLayout: () => { const F = fogTarget(); return F ? fogLayout(layoutNow().panel, F.object) : null; },
+                      bridgeLayout: () => (bridgeTarget() ? bridgeLayout(layoutNow().panel) : null) }; // §9.255
 }

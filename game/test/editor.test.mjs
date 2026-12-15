@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { settingsLayout, settingsHit, editorLayout, hitTest, EditorView, TOOLS, ACTIONS, EDITS, LABEL, DESC, EDITOR_TEXTS, VIEW_MIN, VIEW_MAX, VIEW_MARGIN,
+import { settingsLayout, settingsHit, editorLayout, hitTest, PANEL_EDGE, BACK_BTN, EditorView, TOOLS, ACTIONS, EDITS, LABEL, DESC, EDITOR_TEXTS, VIEW_MIN, VIEW_MAX, VIEW_MARGIN,
          openLayout, TEMPLATES, mapLabel, paletteLayout, confirmLayout, brushLayout, BRUSH_W, BRUSH_SPACING, brushSpacing, symLayout,
          lineLayout, segDist, LINE_MIN, LINE_MAX, LINE_DEFAULT, LINE_KEY, lineKind, fogLayout, fogValue, sliderValue, sliderPos, roundTo, slAt, PEAK_RANGE } from "../src/editor.js";
 import { EditScene, CATALOG, variantOf, SYSTEM, START, HOUSES, paletteItems, stylesOf, catalogObjects, allowedObjects,
@@ -976,4 +976,30 @@ test("§9.311 le impostazioni della mappa: tutte le opzioni della schermaglia", 
     else assert.equal(settingsHit(SL, (SL.photo[0] + SL.photo[2]) / 2, SL.photo[1] + 10).kind, "photo");
     if (lock) assert.equal(settingsHit(SL, SL.unlock[0], SL.unlock[1]).kind, "unlock");
   }
+});
+
+// [§9.314] il riquadro dello strumento si sposta: resta nella finestra, a
+// destra della colonna, non copre "Indietro" (gli gira intorno), lascia lo
+// spazio a quello sopra (above); senza spostamento e' dov'era
+test("§9.314 il riquadro spostato: dentro la finestra, intorno a Indietro", () => {
+  for (const [W, H] of [[1920, 1080], [1600, 900], [1280, 720], [1024, 600]]) {
+    const L0 = editorLayout(W, H), pw = L0.panel[2] - L0.panel[0], ph = L0.panel[3] - L0.panel[1];
+    assert.deepEqual(editorLayout(W, H, 0, { dx: 0, dy: 0 }).panel, L0.panel, "fermo: al suo posto");
+    assert.deepEqual(L0.off, { dx: 0, dy: 0 });
+    const [bx, by, br] = [W - BACK_BTN[0], BACK_BTN[1], BACK_BTN[2]];
+    for (const dx of [-5000, -200, 0, 150, 5000]) for (const dy of [-5000, -300, 0, 5000]) for (const above of [0, 230]) {
+      const L = editorLayout(W, H, 0, { dx, dy }, above), [x1, y1, x2, y2] = L.panel, at = `${W}x${H} ${dx},${dy} sopra ${above}`;
+      assert.ok(Math.abs(x2 - x1 - pw) < 1e-6 && Math.abs(y2 - y1 - ph) < 1e-6, at + ": stessa misura");
+      assert.ok(x1 >= L.col[2] + PANEL_EDGE - 1e-6 && x2 <= W - PANEL_EDGE + 1e-6, at + ": dentro, a destra della colonna");
+      assert.ok(y1 - above >= PANEL_EDGE - 1e-6 && y2 <= H - PANEL_EDGE + 1e-6, at + ": dentro in altezza (anche quello sopra)");
+      const nx = Math.max(x1, Math.min(x2, bx)), ny = Math.max(y1 - above, Math.min(y2, by));
+      assert.ok(Math.hypot(nx - bx, ny - by) > br, at + ": Indietro scoperto");
+      assert.equal(hitTest(L, bx, by).kind, "back", at + ": Indietro si tocca");
+      assert.equal(hitTest(L, (x1 + x2) / 2, (y1 + y2) / 2).kind, "ui", at);
+      const again = editorLayout(W, H, 0, L.off, above);
+      assert.deepEqual(again.panel, L.panel, at + ": off nel risultato, gia' nel limite");
+    }
+  }
+  const L = editorLayout(1920, 1080, 0, { dx: 200, dy: -500 });
+  assert.deepEqual(L.off, { dx: 200, dy: -500 }, "in mezzo: dove l'ha lasciato");
 });
