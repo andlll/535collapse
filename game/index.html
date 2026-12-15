@@ -64,6 +64,16 @@
            font: 15px/1.4 system-ui, sans-serif; color: #fff; background: #4a4f3c;
            pointer-events: none; }
   #message.error { background: #8a1c12; }
+  /* [§9.320] il telefono: l'avviso al posto del gioco, col pulsante per
+     provare lo stesso */
+  #phone { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column;
+           align-items: center; justify-content: center; gap: 22px; padding: 28px;
+           box-sizing: border-box; background: #1b1d17; color: #e8e2d0; text-align: center;
+           font: 17px/1.5 system-ui, sans-serif; }
+  #phone img { width: 112px; height: 112px; border-radius: 22px; }
+  #phone p { margin: 0; max-width: 26em; }
+  #phone button { font: 600 16px system-ui, sans-serif; color: #1b1d17; background: #e8e2d0;
+                  border: 0; border-radius: 999px; padding: 12px 28px; cursor: pointer; }
   #diag { position: fixed; left: 8px; top: 8px; margin: 0; padding: 8px 10px;
           background: rgba(0, 0, 0, .72); color: #cfe8c8; border-radius: 6px;
           font: 12px/1.45 ui-monospace, monospace; white-space: pre; pointer-events: none; }
@@ -91,41 +101,94 @@
 (function () {
   var w = window, d = document, want = new URLSearchParams(location.search).get("shell"), inShell = false;
   try { inShell = w.parent !== w && !!w.parent.dvShell; } catch (e) { /* un portale di un'altra origine */ }
-  var fs = !!(d.fullscreenEnabled || d.webkitFullscreenEnabled);
-  if (inShell || !fs || want === "0" || (navigator.webdriver && want !== "1")) {
-    // il gioco: i due moduli, nell'ordine (come i <script type="module"> di prima)
-    ["./dist/loadlogo.js", "./dist/app.js"].forEach(function (src) {
-      var s = d.createElement("script");
-      s.type = "module"; s.src = src; s.async = false;
-      d.body.appendChild(s);
+  // [§9.320, richiesta dell'autore: "se qualche utente aprisse il gioco da
+  // cellulare ... un messaggio che dice che il gioco funziona solo su
+  // sistemi desktop"; "su tablet non metterlo per ora, si metti il tasto
+  // prova comunque"] Su un telefono, prima di caricare qualunque cosa (13 MB
+  // di atlas, ~320 MB di texture: su molti telefoni la pagina si chiude), un
+  // avviso nella lingua del gioco o del browser; "Prova comunque" carica il
+  // gioco e se lo ricorda (535.phone). Telefono: la stringa del browser
+  // (iPhone, Android con "Mobile", che Chrome tiene anche nella stringa
+  // ridotta), se non dice niente userAgentData.mobile; i tablet no (iPad,
+  // Android senza "Mobile", "Tablet"). ?phone=1 lo mostra comunque (prove),
+  // ?phone=0 mai.
+  var phoneParam = new URLSearchParams(location.search).get("phone");
+  var isPhone = function () {
+    var n = navigator, ua = n.userAgent || "";
+    if (/iPad|Tablet/i.test(ua)) return false;
+    if (/Android/i.test(ua)) return /Mobile/i.test(ua); // (i tablet Android non hanno "Mobile")
+    if (/iPhone|iPod|Windows Phone|Mobi/i.test(ua)) return true;
+    return !!(n.userAgentData && n.userAgentData.mobile);
+  };
+  var phoneOk = function () { try { return localStorage.getItem("535.phone") === "1"; } catch (e) { return false; } };
+  if (!inShell && phoneParam !== "0" && (phoneParam === "1" || (isPhone() && !phoneOk()))) {
+    var T = {
+      en: ["Dust Veil: Collapse is made for computers, with a mouse and keyboard. On a phone it runs poorly, or not at all.", "Try anyway"],
+      it: ["Dust Veil: Collapse è fatto per i computer, con mouse e tastiera. Su un telefono funziona male, o non funziona affatto.", "Prova comunque"],
+      es: ["Dust Veil: Collapse está hecho para ordenadores, con ratón y teclado. En un teléfono funciona mal, o no funciona.", "Probar de todos modos"],
+      pt: ["Dust Veil: Collapse foi feito para computadores, com mouse e teclado. Em um celular funciona mal, ou não funciona.", "Tentar mesmo assim"],
+      de: ["Dust Veil: Collapse ist für Computer mit Maus und Tastatur gemacht. Auf einem Handy läuft es schlecht oder gar nicht.", "Trotzdem versuchen"],
+      fr: ["Dust Veil: Collapse est conçu pour les ordinateurs, avec souris et clavier. Sur un téléphone, il fonctionne mal, voire pas du tout.", "Essayer quand même"]
+    };
+    var lang = "";
+    try { lang = (JSON.parse(localStorage.getItem("535.settings") || "{}").settings || {}).language || ""; } catch (e) { /* niente */ }
+    if (!T[lang]) lang = ((navigator.languages && navigator.languages[0]) || navigator.language || "en").slice(0, 2).toLowerCase();
+    if (!T[lang]) lang = "en";
+    var box = d.createElement("div"), img = d.createElement("img"), p = d.createElement("p"), b = d.createElement("button");
+    box.id = "phone"; img.src = "./icons/icon-192.png"; img.alt = "";
+    p.textContent = T[lang][0]; b.type = "button"; b.textContent = T[lang][1];
+    box.appendChild(img); box.appendChild(p); box.appendChild(b);
+    d.documentElement.lang = lang;
+    d.getElementById("loading").hidden = true;
+    d.body.appendChild(box);
+    b.addEventListener("click", function () {
+      try { localStorage.setItem("535.phone", "1"); } catch (e) { /* niente */ }
+      // (senza ?phone=1, che lo rimostrerebbe a ogni room)
+      if (phoneParam === "1") { var u = new URL(location.href); u.searchParams.delete("phone"); location.replace(u.href); return; }
+      box.remove();
+      d.getElementById("loading").hidden = false;
+      boot();
     });
     return;
   }
-  var f = d.createElement("iframe");
-  var game = function () { return f.contentWindow; };
-  var sync = function () {
-    try {
-      var l = game().location, u = l.pathname + l.search + l.hash;
-      if (l.href !== "about:blank" && u !== location.pathname + location.search + location.hash) history.replaceState(null, "", u);
-      var t = f.contentDocument.title;
-      if (t && t !== d.title) d.title = t;
-    } catch (e) { /* (stessa origine: non succede) */ }
-  };
-  var focus = function () { try { game().focus(); } catch (e) { /* idem */ } };
-  w.dvShell = { sync: sync };
-  d.body.textContent = "";
-  f.src = location.href;
-  f.title = d.title;
-  f.allow = "fullscreen; autoplay; gamepad; clipboard-read; clipboard-write";
-  f.style.cssText = "position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block;";
-  // a ogni room la tastiera va al gioco (anche tornando sulla scheda)
-  f.addEventListener("load", function () { sync(); focus(); });
-  w.addEventListener("focus", focus);
-  // entrata e uscita dallo schermo intero (anche con Esc), al gioco
-  ["fullscreenchange", "webkitfullscreenchange"].forEach(function (ev) {
-    d.addEventListener(ev, function () { try { game().dispatchEvent(new Event("dvfullscreenchange")); } catch (e) { /* idem */ } });
-  });
-  d.body.appendChild(f);
+  boot();
+  function boot() {
+    var fs = !!(d.fullscreenEnabled || d.webkitFullscreenEnabled);
+    if (inShell || !fs || want === "0" || (navigator.webdriver && want !== "1")) {
+      // il gioco: i due moduli, nell'ordine (come i <script type="module"> di prima)
+      ["./dist/loadlogo.js", "./dist/app.js"].forEach(function (src) {
+        var s = d.createElement("script");
+        s.type = "module"; s.src = src; s.async = false;
+        d.body.appendChild(s);
+      });
+      return;
+    }
+    var f = d.createElement("iframe");
+    var game = function () { return f.contentWindow; };
+    var sync = function () {
+      try {
+        var l = game().location, u = l.pathname + l.search + l.hash;
+        if (l.href !== "about:blank" && u !== location.pathname + location.search + location.hash) history.replaceState(null, "", u);
+        var t = f.contentDocument.title;
+        if (t && t !== d.title) d.title = t;
+      } catch (e) { /* (stessa origine: non succede) */ }
+    };
+    var focus = function () { try { game().focus(); } catch (e) { /* idem */ } };
+    w.dvShell = { sync: sync };
+    d.body.textContent = "";
+    f.src = location.href;
+    f.title = d.title;
+    f.allow = "fullscreen; autoplay; gamepad; clipboard-read; clipboard-write";
+    f.style.cssText = "position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block;";
+    // a ogni room la tastiera va al gioco (anche tornando sulla scheda)
+    f.addEventListener("load", function () { sync(); focus(); });
+    w.addEventListener("focus", focus);
+    // entrata e uscita dallo schermo intero (anche con Esc), al gioco
+    ["fullscreenchange", "webkitfullscreenchange"].forEach(function (ev) {
+      d.addEventListener(ev, function () { try { game().dispatchEvent(new Event("dvfullscreenchange")); } catch (e) { /* idem */ } });
+    });
+    d.body.appendChild(f);
+  }
 })();
 </script>
 </body>

@@ -18779,3 +18779,39 @@ bilancia, sole e luna): a 200% nitide, a 100% uguali (niente seghettature);
 nessun errore nella pagina. `ui.mjs` en 1280 x 720: le stesse 220
 segnalazioni con l'atlas di prima e con questo (gia' tutte di prima).
 `editor.mjs`: tutto bene.
+
+### 9.320 L'avviso sui telefoni
+
+*Richiesta:* "se qualche utente aprisse il gioco da cellulare possiamo
+semplicemente fargli comparire un messaggio che dice che il gioco funziona
+solo su sistemi desktop? abbiamo modo di capire dalle info del browser se
+sta accedendo uno smartphone?", poi "no su tablet non metterlo per ora, si
+metti il tasto prova comunque just for fun, tanto noi li abbiamo avvertiti
+che li gira male".
+
+*Fatto (game/index.html, lo script iniziale):* prima di caricare qualunque
+cosa (la cornice, loadlogo.js e app.js: 13 MB di atlas e ~320 MB di
+texture, che su molti telefoni chiudono la pagina), se e' un telefono, al
+posto del gioco un riquadro (`#phone`): l'icona del gioco, "Dust Veil:
+Collapse e' fatto per i computer, con mouse e tastiera. Su un telefono
+funziona male, o non funziona affatto." e il pulsante "Prova comunque", che
+carica il gioco e se lo ricorda (localStorage `535.phone`). Sei lingue,
+scritte nello script (i testi del gioco a quel punto non ci sono ancora):
+quella scelta nel gioco (`535.settings`), se no quella del browser, se no
+l'inglese. Telefono: la stringa del browser (iPhone/iPod, Android con
+"Mobile", che Chrome tiene anche nella stringa ridotta, Windows Phone,
+"Mobi"), se non dice niente `userAgentData.mobile`; i tablet no (iPad,
+"Tablet", Android senza "Mobile"). `userAgentData.mobile` non viene prima
+della stringa: Playwright lo mette vero anche sul Galaxy Tab emulato
+(Chrome vero su un tablet lo da' falso), e la stringa basta. Un iPhone che
+chiede "sito desktop" si presenta come un Mac: passa, come chi ha scelto
+di provare. Nell'iframe della cornice (§9.307) non si controlla di nuovo.
+?phone=1 lo mostra anche sul computer (per vederlo), ?phone=0 mai.
+
+*Verifiche:* `test/browser/phone.mjs` (nuova): iPhone 13, Pixel 7, Galaxy
+S9+: l'avviso, app.js non scaricato; iPad, Galaxy Tab S4, computer: il
+gioco, senza avviso; italiano dal browser, tedesco dalle impostazioni del
+gioco; "Prova comunque": il gioco parte, ricordato, la volta dopo niente
+avviso, nessun errore; ?phone=1 sul computer, ?phone=0 sul telefono.
+`fullscreen.mjs` (la cornice, ora dentro `boot()`): tutto bene. `npm test`
+212.
