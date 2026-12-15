@@ -68,7 +68,7 @@ OUT = os.path.join(REPO_DIR, "game", "assets")
 ALLIES = {"guerriero", "picchiere", "arciere", "cavaliere", "omino", "catapulta", "ariete", "firegroup"}
 # Il gruppo gui e' WebP senza perdita: icone e segni a bordi netti mostravano
 # fino a 8,8/255 di errore medio con q85 (misurato, STUDIO.md §2.1).
-LOSSLESS = {"gui"}
+LOSSLESS = {"gui", "nitide"}
 # Scala 1 ovunque: il terreno era proposto a 0,5 (33 MB invece di ~120), ma
 # perdeva la grana della carta; l'autore ha scelto la piena risoluzione
 # (STUDIO.md §2.1: "gira solo su PC, per 55 MB non muore nessuno").
@@ -77,7 +77,13 @@ GROUPS = {  # nome: (tier, scala)
     "gui": ("core", 1.0), "campagna": ("menu", 1.0), "terreno": ("gioco", 1.0),
     "ambiente": ("gioco", 1.0), "edifici": ("gioco", 1.0), "alleati": ("gioco", 1.0),
     "nemici": ("gioco", 1.0), "citta": ("citta", 1.0),
+    "nitide": ("core", 1.0),  # [§9.319] le icone ad alta risoluzione, con mipmap
 }
+# [§9.319] gruppi le cui pagine il gioco carica con le mipmap (assets.js):
+# fra uno sprite e l'altro 2 x PAD_OF px, perche' i livelli piccoli (fino a
+# 1/8) non prendano i pixel del vicino
+MIPMAP = {"nitide"}
+PAD_OF = {"nitide": 8}
 
 
 def group_of(s):
@@ -574,6 +580,52 @@ FIORI = {"fiore_giallo1": "fiore1_part2x", "fiore_giallo2": "fiore2_part2x",
          "papavero1": "papavero_part_2x", "papavero2": "papavero_part2_2x"}
 
 
+def nitide(items, manifest):
+    """[§9.319, richiesta dell'autore: "le icone a risoluzione troppo bassa,
+    cosi' le riesporto tutte"] Le icone di nuovi.json "nitide": l'immagine
+    grande (nuovi/nitide/<sprite>.png, o "da") prende il posto di quella
+    dello sprite, nel gruppo "nitide". Lo sprite resta della stessa misura
+    logica (width, height, origin): il disegno si adatta al riquadro del
+    vecchio (stesso centro, stessa misura del lato lungo) e solo trim e la
+    densita' cambiano: nell'atlas ha 2,2 x "scala" pixel per unita' (scala:
+    la piu' grande a cui il gioco la disegna, schermo al 100%), al piu'
+    quelli dell'immagine. Il colore e l'alpha diventano quelli dell'icona di
+    prima se era di un colore solo (le icone dell'originale nere ad alpha
+    179, i derivati tinti), se no restano (i premi delle risorse)."""
+    spec = nuovi.load().get("nitide", {})
+    for name, d in spec.items():
+        if name == "nota":
+            continue
+        e = manifest["sprites"].get(name)
+        if not e or len(e["frames"]) != 1 or not e["frames"][0]:
+            raise SystemExit("nitide: %s non e' uno sprite di un fotogramma" % name)
+        g = e["group"]
+        k = next(i for i, t in enumerate(items[g]) if t[0] == name)
+        lo = items[g].pop(k)[2]
+        path = os.path.join(nuovi.NUOVI_DIR, (d.get("da") or "nitide/" + name) + ".png")
+        hi = Image.open(path).convert("RGBA")
+        hi = hi.crop(hi.getchannel("A").getbbox())
+        tx, ty, tw, th = e["frames"][0]["trim"]
+        f = max(hi.width, hi.height) / max(tw, th)        # pixel dell'immagine per unita' dello sprite
+        dens = min(f, max(1.0, 2.2 * d["scala"]))         # quelli nell'atlas
+        w, h = hi.width / f, hi.height / f                # la misura logica del disegno nuovo
+        cx, cy = tx + tw / 2, ty + th / 2
+        # colore e alpha dell'icona di prima
+        px = [p for p in getattr(lo, "get_flattened_data", lo.getdata)() if p[3] > 0]
+        amax = max(p[3] for p in px)
+        full = [p[:3] for p in px if p[3] >= amax - 2]
+        if len({(r // 8, gg // 8, b // 8) for r, gg, b in full}) == 1:
+            col = tuple(sum(c[i] for c in full) // len(full) for i in range(3))
+            a = hi.getchannel("A")
+            ha = a.getextrema()[1]
+            hi = Image.new("RGBA", hi.size, col + (255,))
+            hi.putalpha(a.point(lambda v: round(v * amax / ha)))
+        hi = hi.resize((max(1, round(w * dens)), max(1, round(h * dens))), Image.LANCZOS)
+        e["group"] = "nitide"
+        e["frames"][0]["trim"] = [round(cx - w / 2, 3), round(cy - h / 2, 3), round(w, 3), round(h, 3)]
+        items["nitide"].append((name, 0, hi))
+
+
 def main():
     need(os.path.join(DATA_DIR, "sprites.json"), "data/sprites.json (lancia 02_extract.py)")
     need(os.path.join(GMX_DIR, "sprites", "images"), "gmx/sprites/images (lancia 01_unpack.py)")
@@ -699,14 +751,17 @@ def main():
                                      "scale": 1.0, "frames": [{"trim": trim}]}
         items["gui"].append((name, 0, crop))
 
+    nitide(items, manifest)  # §9.319
+
     total_gpu = total_disk = 0
     print("%-9s %-6s %5s %6s %7s %9s %8s" % ("gruppo", "tier", "scala", "frame", "pagine", "GPU MB", "WebP MB"))
     for g, lst in items.items():
         size = PAGE_OF.get(g, PAGE)
+        pad = PAD_OF.get(g, PAD)  # §9.319
         lst.sort(key=lambda t: -max(t[2].size))
         pages, images = [], []
         for name, i, crop in lst:
-            w, h = crop.width + 2 * PAD, crop.height + 2 * PAD
+            w, h = crop.width + 2 * pad, crop.height + 2 * pad
             if w > size or h > size:
                 raise SystemExit("%s_%d non entra in una pagina %d (%dx%d)" % (name, i, size, w, h))
             for pi, p in enumerate(pages):
@@ -717,15 +772,18 @@ def main():
                 pages.append(Page(size, g in BOTTOM_LEFT))
                 images.append(Image.new("RGBA", (size, size)))
                 pi, pos = len(pages) - 1, pages[-1].insert(w, h)
-            images[pi].paste(extrude(crop, PAD), pos)
+            if g in MIPMAP:  # §9.319: intorno trasparente (com'e' intorno al ritaglio), non ripetuto
+                images[pi].paste(crop, (pos[0] + pad, pos[1] + pad))
+            else:
+                images[pi].paste(extrude(crop, pad), pos)
             manifest["sprites"][name]["frames"][i].update(
-                {"page": pi, "rect": [pos[0] + PAD, pos[1] + PAD, crop.width, crop.height]})
+                {"page": pi, "rect": [pos[0] + pad, pos[1] + pad, crop.width, crop.height]})
         files, disk = [], 0
         for pi, img in enumerate(images):
             # pagina finale: ritaglia lo spazio vuoto in basso/a destra (meno memoria)
             bb = img.getchannel("A").getbbox() or (0, 0, 1, 1)
-            w = min(size, (bb[2] + PAD + 3) // 4 * 4)
-            h = min(size, (bb[3] + PAD + 3) // 4 * 4)
+            w = min(size, (bb[2] + pad + 3) // 4 * 4)
+            h = min(size, (bb[3] + pad + 3) // 4 * 4)
             img = img.crop((0, 0, w, h))
             fn = "%s-%d.webp" % (g, pi)
             if g in LOSSLESS:
@@ -737,8 +795,12 @@ def main():
             disk += os.path.getsize(os.path.join(OUT, "atlas", fn))
             files.append({"file": "atlas/" + fn, "width": w, "height": h})
         gpu = sum(f["width"] * f["height"] * 4 for f in files)
+        if g in MIPMAP:  # §9.319: i livelli piu' piccoli, un terzo in piu'
+            gpu = gpu * 4 // 3
         manifest["groups"][g] = {"tier": GROUPS[g][0], "scale": GROUPS[g][1], "page_size": size, "pages": files,
                                  "gpu_bytes": gpu, "disk_bytes": disk}
+        if g in MIPMAP:
+            manifest["groups"][g]["mipmap"] = True
         total_gpu += gpu
         total_disk += disk
         print("%-9s %-6s %5.2f %6d %7d %9.1f %8.1f" % (g, GROUPS[g][0], GROUPS[g][1], len(lst), len(files),

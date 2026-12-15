@@ -18714,3 +18714,68 @@ titolo, stessa base, niente particelle; la riga e la freccia in cima).
 titolo, chiuso e niente chiazze nuove; resta chiuso passando a un'altra
 scheda e tornando; riaperto, il riquadro di prima. Le foto aperto/chiuso
 sono state guardate.
+
+### 9.319 Le icone nitide
+
+*Richiesta:* "C'e' l'icona del lucchetto che mi sembra sgranata rispetto ad
+altre: ti fai un giro per il codice e mi segnali quelle a risoluzione troppo
+bassa? cosi' le riesporto tutte", poi "mi riesci a fare un pacchetto zip con
+queste icone?" e "questo e' il pacchetto con le icone nitide: verificale e
+sostituiscile".
+
+*La misura.* Una build di prova (non nel repository) ha segnato in
+`drawSprite` la scala vera di ogni sprite dell'interfaccia (scala x
+`pixelScale()`, pixel del canvas per unita' dello sprite), passando per
+tutte le schermate di `ui.mjs` (menu, campagna, partita, schede, pausa,
+fine), l'editor (ogni strumento e scheda, i pulsanti col puntatore, un muro
+scelto, impostazioni, Apri) e la schermaglia (ogni opzione girata); le
+poche rimaste dal codice. L'interfaccia non cresce con la finestra (solo la
+colonna dell'editor, da 0,43 a 0,47): conta lo schermo. Il lucchetto, le
+icone del pannello di unita' ed edifici, pausa e minimappa, i premi, sono
+disegnati 1:1 (le risorse e la freccia delle schede anche a 1,2 e 1,07):
+su uno schermo al 200% ogni pixel dell'immagine diventa due. Le icone della
+colonna dell'editor (0,43) erano gia' nitide. Elenco in tre fasce (sopra
+1, 0,65-0,95, 0,54-0,62) e il pacchetto per l'autore: 47 immagini (le
+versioni piu' grandi del repository, col nome dello sprite) e LEGGIMI con
+la misura a schermo e i pixel che servono; 21 icone restavano fuori perche'
+i loro disegni (`nuovi/sprites`, 94-512 px) bastavano gia'.
+
+*Le icone dell'autore.* 47 PNG 256 x 256 RGBA: la stessa cornice
+(riempimento e proporzioni come prima, a meno del 2%), gli stessi colori,
+la stessa alpha (179, 168... come le icone dell'originale); i derivati
+(sk_*, tiro_*, vol_sfx) neri pieni come i loro disegni, il colore e l'alpha
+li mette la pipeline. Confronto a occhio: lo stesso disegno, pulito. In
+`nuovi/nitide/`.
+
+*Come.* (tools/05_atlas.py `nitide`, nuovi.json "nitide") Lo sprite resta
+della stessa misura logica (width, height, origin): il renderer prende la
+geometria da `trim` e le coordinate della texture da `rect`, quindi basta
+che il ritaglio nell'atlas abbia piu' pixel. Il disegno nuovo si adatta al
+riquadro del vecchio (stesso centro, stesso lato lungo; spostamento 0,00,
+misura entro un'unita'); colore e alpha quelli dell'icona di prima se era
+di un colore solo (i premi restano a colori). Densita': 2,2 x la scala
+massima misurata, al piu' quella dell'immagine (luna, colomba, cestino,
+carica immagine un po' meno: i disegni sono piu' piccoli). Il gioco non
+aveva mipmap (`textureLod(..., 0.0)`): un'icona con piu' pixel, disegnata
+piccola (le costruzioni del lavoratore a 0,5, il lucchetto della
+campagna a 0,5) a 100% si sarebbe rimpicciolita 4 volte col solo filtro
+lineare, seghettata. Quindi un gruppo di atlas a parte, `nitide` (core,
+senza perdita, una pagina 2048 x 596, 6,5 MB in GPU con le mipmap), che
+assets.js carica con `generateMipmap` e LINEAR_MIPMAP_LINEAR; fra uno
+sprite e l'altro 16 px trasparenti (non il bordo ripetuto: intorno al
+ritaglio c'e' il trasparente, e i livelli piccoli non prendono il vicino).
+Lo shader degli sprite calcola il livello dalle derivate delle coordinate
+(fuori dai rami) per la misura della texture e lo passa a textureLod: per
+le altre texture, col filtro LINEAR senza mipmap, il livello non conta e i
+pixel sono quelli di prima. `gui` resta com'era (font compresi).
+
+*Verifiche:* `npm test` 212 (nitide.test.mjs: 68 icone e i loro file;
+nell'atlas gruppo nitide con mipmap, gui senza, ogni sprite nella sua tela,
+densita' >= 1,15 e >= min(2,2 x scala, 1,5); renderer). Prima e dopo
+nel browser (l'atlas di prima rifatto a parte, la stessa build) a 100% e
+200%: lucchetto della campagna, risorse, pannello del lavoratore e le sue
+costruzioni (0,5, dalle mipmap), castello scelto, schermaglia (risorse,
+bilancia, sole e luna): a 200% nitide, a 100% uguali (niente seghettature);
+nessun errore nella pagina. `ui.mjs` en 1280 x 720: le stesse 220
+segnalazioni con l'atlas di prima e con questo (gia' tutte di prima).
+`editor.mjs`: (in corso).
