@@ -114,7 +114,11 @@ for (const [mode, dist] of [["furtivo", 900], ["rapido", 750]]) {
     T.tp(4300, 300);
     const e = [...w.all("enemy_unit")].find((x) => x.l7 === "p" && x.road && x.road[0][0] > 5500 && x.road[0][1] < 600);
     const track = [];
-    for (let k = 0; k < 1000; k++) { G.advance(1); if (k % 50 === 0) T.close(); if (k % 10 === 0) track.push([e.x, e.y]); }
+    // [§9.322] la pattuglia cammina finche' non e' scesa a y 1250 (prima i
+    // 1000 passi fissi: con le montagne dipinte si incastrava li', a 5216,
+    // 1279, verso il passo 550; con quelle del generatore, §9.310, va avanti
+    // fino a 5000, 2100, gia' sul punto di fuga, e l'inseguimento non c'era)
+    for (let k = 0; k < 1000 && !(e.y >= 1250); k++) { G.advance(1); if (k % 50 === 0) T.close(); if (k % 10 === 0) track.push([e.x, e.y]); }
     const spot = track.reverse().find(([x, y]) => Math.hypot(x - e.x, y - e.y) > dist && w.shotClear(x, y, e.x, e.y));
     T.tp(Math.round(spot[0]), Math.round(spot[1]));
     return T.attack(e, mode, 1200, [5300, 2250]);

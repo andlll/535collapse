@@ -18907,11 +18907,22 @@ Lo stesso, nelle prove che venivano dopo e che quindi non giravano:
   costruiva un magazzino accanto. La prova toglieva gia' gli alberi della
   mappa fino a 4500 px (le sole risorse sono le sue): ora anche le miniere
   (`miniera_oro`, `stone_parent`).
+- `hunter.mjs` (livello 7, il tiro rapido: l'arciere faceva 220 px invece
+  di inseguire): la prova lasciava camminare la pattuglia 1000 passi e poi
+  faceva scappare il picchiere a sud (5300, 2250). Con le montagne dipinte
+  il picchiere si incastrava a (5216, 1279) verso il passo 550 e restava
+  li': la prova contava, senza saperlo, su una pattuglia bloccata. Con
+  quelle del generatore fa il suo giro e dopo 1000 passi e' gia' a (5000,
+  2100), sul punto di fuga: niente inseguimento. Ora la pattuglia cammina
+  finche' non arriva a y 1250 (dove la si trovava prima), al massimo 1000
+  passi: furtivo 1334 px, rapido 1142 px di inseguimento (main: 1277,
+  1084).
 Controprova: il codice di main con la "match" di main passa entrambe, il
 codice di main con la "match" nuova le fallisce come questo branch: e' la
 mappa, non il gioco.
 
 *Verifiche:* `attackorder.mjs`: tutti i soldati in mischia arrivano a
 colpire, nessuno aspetta piu' di 3 passi in media. `enemybuildings.mjs`,
-`enemydepots.mjs`: ok. Le prove della CI dopo `attackorder.mjs`, in
+`enemydepots.mjs`, `hunter.mjs`: ok (e con il codice, le mappe e le
+maschere di main tutte e tre passano: anche la controprova vale). Le prove della CI dopo `attackorder.mjs`, in
 locale: in corso.
