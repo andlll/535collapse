@@ -18554,5 +18554,11 @@ della mappa, schermaglia).
   triangolo resta solo se lo sprite mancasse. Dove compaiono e cosa fanno
   non cambia. (Provato prima il "play" della colonna, `ico_ed_test` a
   meta' scala: sostituito dalla freccia su richiesta, prima di chiudere.)
+- *Altrove nell'editor* (domanda dell'autore: le frecce tolte erano usate
+  altrove?): no. Quel triangolo era solo nella tavolozza; le frecce della
+  colonna che scorre hanno gia' `ico_sk_freccia` (§9.203); "Apri mappa"
+  scorre con la rotella, senza frecce. Gli altri triangoli di `editor.js`
+  sono pezzi dei disegni a linee delle icone (larghezza, altezza,
+  densita', simmetria), che si vedono solo se manca il disegno dell'autore.
 - *Verifica.* La foto a 1920 x 1080 sulla scheda Speciali (21 oggetti,
   12 per fila) scorsa a meta', con tutte e due le frecce.
