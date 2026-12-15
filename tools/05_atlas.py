@@ -52,6 +52,7 @@ import glob
 import json
 import os
 import re
+import shutil
 import sys
 
 from PIL import Image
@@ -580,6 +581,16 @@ FIORI = {"fiore_giallo1": "fiore1_part2x", "fiore_giallo2": "fiore2_part2x",
          "papavero1": "papavero_part_2x", "papavero2": "papavero_part2_2x"}
 
 
+def web_fonts():
+    """[§9.320] Cinzel come font web, per l'avviso sui telefoni (index.html:
+    il testo e il pulsante col font del gioco, prima che il gioco si
+    carichi): il TTF di nuovi/font e la sua licenza (OFL) in assets/fonts/."""
+    out = os.path.join(OUT, "fonts")
+    os.makedirs(out, exist_ok=True)
+    for src, dst in (("Cinzel[wght].ttf", "Cinzel.ttf"), ("OFL-Cinzel.txt", "OFL-Cinzel.txt")):
+        shutil.copyfile(os.path.join(REPO_DIR, "nuovi", "font", src), os.path.join(out, dst))
+
+
 def nitide(items, manifest):
     """[§9.319, richiesta dell'autore: "le icone a risoluzione troppo bassa,
     cosi' le riesporto tutte"] Le icone di nuovi.json "nitide": l'immagine
@@ -839,6 +850,7 @@ def main():
     with open(os.path.join(OUT, "atlas.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(manifest, f, separators=(",", ":"))
     print("esclusi (solo maschera o mai usati): %d" % len(manifest["excluded"]))
+    web_fonts()  # §9.320
 
 
 if __name__ == "__main__":

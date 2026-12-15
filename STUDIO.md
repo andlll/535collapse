@@ -18815,3 +18815,32 @@ gioco; "Prova comunque": il gioco parte, ricordato, la volta dopo niente
 avviso, nessun errore; ?phone=1 sul computer, ?phone=0 sul telefono.
 `fullscreen.mjs` (la cornice, ora dentro `boot()`): tutto bene. `npm test`
 212.
+
+*Poi:* "due modifichette: invece che la favicon (che tra l'altro devo
+aggiornare visto che c'e' scritto 535) metti il logo mount fuji software
+con l'animazione che abbiamo fatto. Il font usa quello che usiamo nel
+gioco, sia per il testo che per il pulsante. Il testo correggilo in "Dust
+Veil: Collapse e' un gioco pensato per mouse e tastiera. Ti consigliamo di
+giocarci da un PC, Mac o sistema desktop in generale", mi sembra meno
+aggressiva di come l'hai scritta tu".
+
+*Fatto:* al posto dell'icona il logo animato del caricamento (`#loading`,
+`dist/loadlogo.js`, §9.305): l'avviso va dentro `#loading` (classe
+`phone`: la barra e lo stato nascosti), lo script del logo viene caricato
+da solo e al suo `onload` `dvLoad.gate()`: fa l'entrata (uno dei cinque
+effetti, a caso) e si ferma nella posa. "Prova comunque" toglie l'avviso,
+`dvLoad.show()` e il caricamento normale riparte con il logo gia' li'.
+Font: Cinzel, quello del gioco (nel gioco esiste solo come bitmap negli
+atlas), ora anche come web font: `tools/05_atlas.py` (`web_fonts()`)
+copia `nuovi/font/Cinzel[wght].ttf` in `game/assets/fonts/Cinzel.ttf`
+con la licenza OFL; `@font-face` in index.html, peso 500 il testo, 700 il
+pulsante (come GUI_1). Testi: quello chiesto, con il punto finale, e lo
+stesso tono nelle altre cinque lingue ("We recommend playing it on a PC, a
+Mac or any desktop system."; "Prova comunque" e traduzioni invariate).
+La favicon (e le icone PWA) restano da rifare: le genera
+`tools/09_icons.py` dallo sprite `logo535`.
+
+*Verifiche (seconda passata):* `phone.mjs` estesa: il logo c'e' (gli svg
+del logo), Cinzel caricato e usato da testo e pulsante, sull'iPhone il
+logo arriva in posa (`dvLoad.settled`), il testo italiano e' quello nuovo;
+tutto il resto come sopra: tutto bene. `npm test` 212.

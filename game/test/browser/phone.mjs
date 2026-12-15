@@ -1,6 +1,7 @@
 // [§9.320] L'avviso sui telefoni (index.html): su iPhone e Android "Mobile"
-// il riquadro al posto del gioco (niente app.js scaricato), nella lingua
-// del gioco o del browser; "Prova comunque" carica il gioco e se lo
+// il logo animato di Mount Fuji Software (si ferma in posa), il testo e il
+// pulsante in Cinzel al posto del gioco (niente app.js scaricato), nella
+// lingua del gioco o del browser; "Prova comunque" carica il gioco e se lo
 // ricorda; tablet (iPad, Galaxy Tab) e computer: il gioco come sempre;
 // ?phone=1 lo mostra anche sul computer, ?phone=0 mai.
 //
@@ -22,14 +23,26 @@ const open = async (device, { locale = "en-US", query = "room=menu", storage = n
   const app = { n: 0 }; page.on("request", (r) => { if (r.url().includes("/dist/app.js")) app.n++; });
   await page.goto(`${base}/index.html?${query}`);
   await page.waitForTimeout(1200);
-  const st = await page.evaluate(() => { const b = document.getElementById("phone"); return b ? { text: b.querySelector("p").textContent, btn: b.querySelector("button").textContent, lang: document.documentElement.lang, mobile: navigator.userAgentData ? navigator.userAgentData.mobile : null } : null; });
+  const st = await page.evaluate(async () => {
+    const b = document.getElementById("phone");
+    if (!b) return null;
+    await document.fonts.ready;
+    return { text: b.querySelector("p").textContent, btn: b.querySelector("button").textContent, lang: document.documentElement.lang,
+             logo: document.querySelectorAll("#logo svg").length, cinzel: document.fonts.check("19px Cinzel") && getComputedStyle(b).fontFamily.includes("Cinzel"),
+             btnFont: getComputedStyle(b.querySelector("button")).fontFamily };
+  });
   return { ctx, page, st, app, errs };
 };
 
 // telefoni: l'avviso, niente gioco
 for (const dev of ["iPhone 13", "Pixel 7", "Galaxy S9+"]) {
   const { ctx, page, st, app } = await open(dev);
-  check(`${dev}: l'avviso`, !!st && st.btn === "Try anyway" && st.text.includes("computers"), JSON.stringify(st));
+  check(`${dev}: l'avviso`, !!st && st.btn === "Try anyway" && st.text.includes("mouse and keyboard"), JSON.stringify(st));
+  check(`${dev}: il logo di Mount Fuji Software, in Cinzel`, !!st && st.logo > 10 && st.cinzel && st.btnFont.includes("Cinzel"), JSON.stringify(st));
+  if (dev === "iPhone 13") {
+    await page.waitForFunction(() => window.dvLoad && window.dvLoad.settled, null, { timeout: 10000 }).catch(() => {});
+    check("il logo si ferma in posa", await page.evaluate(() => !!(window.dvLoad && window.dvLoad.settled)));
+  }
   check(`${dev}: niente gioco scaricato`, app.n === 0);
   if (shots) await page.screenshot({ path: `${shots}/telefono_${dev.replace(/\W+/g, "_")}.png` });
   await ctx.close();
@@ -45,7 +58,7 @@ for (const dev of ["iPad (gen 7)", "Galaxy Tab S4", null]) {
 // la lingua: del browser, poi quella scelta nel gioco
 {
   const { ctx, st, page } = await open("iPhone 13", { locale: "it-IT" });
-  check("italiano dal browser", st && st.btn === "Prova comunque" && st.lang === "it", JSON.stringify(st));
+  check("italiano dal browser", st && st.btn === "Prova comunque" && st.lang === "it" && st.text.startsWith("Dust Veil: Collapse è un gioco pensato per mouse e tastiera."), JSON.stringify(st));
   if (shots) await page.screenshot({ path: `${shots}/telefono_it.png` });
   await ctx.close();
   const o2 = await open("Pixel 7", { locale: "it-IT", storage: { "535.settings": JSON.stringify({ v: 1, settings: { language: "de" } }) } });

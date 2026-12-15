@@ -64,16 +64,19 @@
            font: 15px/1.4 system-ui, sans-serif; color: #fff; background: #4a4f3c;
            pointer-events: none; }
   #message.error { background: #8a1c12; }
-  /* [§9.320] il telefono: l'avviso al posto del gioco, col pulsante per
-     provare lo stesso */
-  #phone { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column;
-           align-items: center; justify-content: center; gap: 22px; padding: 28px;
-           box-sizing: border-box; background: #1b1d17; color: #e8e2d0; text-align: center;
-           font: 17px/1.5 system-ui, sans-serif; }
-  #phone img { width: 112px; height: 112px; border-radius: 22px; }
-  #phone p { margin: 0; max-width: 26em; }
-  #phone button { font: 600 16px system-ui, sans-serif; color: #1b1d17; background: #e8e2d0;
-                  border: 0; border-radius: 999px; padding: 12px 28px; cursor: pointer; }
+  /* [§9.320] il telefono: la schermata di caricamento (il logo animato di
+     Mount Fuji Software, src/loadlogo.js) col testo e il pulsante al posto
+     dei rombi, in Cinzel (il font del gioco: assets/fonts, tools/05) */
+  @font-face { font-family: "Cinzel"; src: url("./assets/fonts/Cinzel.ttf") format("truetype");
+               font-weight: 400 900; font-display: block; }
+  #loading.phone { width: min(88vw, 520px); }
+  #loading.phone #logo { height: min(30vh, 260px); margin-bottom: 30px; }
+  #loading.phone #status { display: none; }
+  #phone { display: flex; flex-direction: column; align-items: center; gap: 26px;
+           font: 500 19px/1.5 "Cinzel", serif; color: #e8e2d0; }
+  #phone p { margin: 0; }
+  #phone button { font: 700 18px/1 "Cinzel", serif; color: #1b1d17; background: #e8e2d0;
+                  border: 0; border-radius: 999px; padding: 14px 30px; cursor: pointer; }
   #diag { position: fixed; left: 8px; top: 8px; margin: 0; padding: 8px 10px;
           background: rgba(0, 0, 0, .72); color: #cfe8c8; border-radius: 6px;
           font: 12px/1.45 ui-monospace, monospace; white-space: pre; pointer-events: none; }
@@ -123,30 +126,37 @@
   var phoneOk = function () { try { return localStorage.getItem("535.phone") === "1"; } catch (e) { return false; } };
   if (!inShell && phoneParam !== "0" && (phoneParam === "1" || (isPhone() && !phoneOk()))) {
     var T = {
-      en: ["Dust Veil: Collapse is made for computers, with a mouse and keyboard. On a phone it runs poorly, or not at all.", "Try anyway"],
-      it: ["Dust Veil: Collapse è fatto per i computer, con mouse e tastiera. Su un telefono funziona male, o non funziona affatto.", "Prova comunque"],
-      es: ["Dust Veil: Collapse está hecho para ordenadores, con ratón y teclado. En un teléfono funciona mal, o no funciona.", "Probar de todos modos"],
-      pt: ["Dust Veil: Collapse foi feito para computadores, com mouse e teclado. Em um celular funciona mal, ou não funciona.", "Tentar mesmo assim"],
-      de: ["Dust Veil: Collapse ist für Computer mit Maus und Tastatur gemacht. Auf einem Handy läuft es schlecht oder gar nicht.", "Trotzdem versuchen"],
-      fr: ["Dust Veil: Collapse est conçu pour les ordinateurs, avec souris et clavier. Sur un téléphone, il fonctionne mal, voire pas du tout.", "Essayer quand même"]
+      en: ["Dust Veil: Collapse is a game designed for mouse and keyboard. We recommend playing it on a PC, a Mac or any desktop system.", "Try anyway"],
+      it: ["Dust Veil: Collapse è un gioco pensato per mouse e tastiera. Ti consigliamo di giocarci da un PC, Mac o sistema desktop in generale.", "Prova comunque"],
+      es: ["Dust Veil: Collapse es un juego pensado para ratón y teclado. Te recomendamos jugarlo en un PC, un Mac o, en general, un sistema de escritorio.", "Probar de todos modos"],
+      pt: ["Dust Veil: Collapse é um jogo pensado para mouse e teclado. Recomendamos jogá-lo em um PC, um Mac ou qualquer sistema desktop.", "Tentar mesmo assim"],
+      de: ["Dust Veil: Collapse ist ein Spiel für Maus und Tastatur. Wir empfehlen, es auf einem PC, einem Mac oder allgemein einem Desktop-System zu spielen.", "Trotzdem versuchen"],
+      fr: ["Dust Veil: Collapse est un jeu conçu pour la souris et le clavier. Nous vous conseillons d'y jouer sur un PC, un Mac ou, plus généralement, un ordinateur de bureau.", "Essayer quand même"]
     };
     var lang = "";
     try { lang = (JSON.parse(localStorage.getItem("535.settings") || "{}").settings || {}).language || ""; } catch (e) { /* niente */ }
     if (!T[lang]) lang = ((navigator.languages && navigator.languages[0]) || navigator.language || "en").slice(0, 2).toLowerCase();
     if (!T[lang]) lang = "en";
-    var box = d.createElement("div"), img = d.createElement("img"), p = d.createElement("p"), b = d.createElement("button");
-    box.id = "phone"; img.src = "./icons/icon-192.png"; img.alt = "";
+    var loading = d.getElementById("loading"), box = d.createElement("div"), p = d.createElement("p"), b = d.createElement("button");
+    box.id = "phone";
     p.textContent = T[lang][0]; b.type = "button"; b.textContent = T[lang][1];
-    box.appendChild(img); box.appendChild(p); box.appendChild(b);
+    box.appendChild(p); box.appendChild(b);
     d.documentElement.lang = lang;
-    d.getElementById("loading").hidden = true;
-    d.body.appendChild(box);
+    loading.classList.add("phone");
+    loading.appendChild(box);
+    // il logo di Mount Fuji Software, come nel caricamento: l'entrata, poi
+    // fermo in posa (dvLoad.gate)
+    var logo = d.createElement("script");
+    logo.type = "module"; logo.src = "./dist/loadlogo.js";
+    logo.onload = function () { if (w.dvLoad) w.dvLoad.gate(); };
+    d.body.appendChild(logo);
     b.addEventListener("click", function () {
       try { localStorage.setItem("535.phone", "1"); } catch (e) { /* niente */ }
       // (senza ?phone=1, che lo rimostrerebbe a ogni room)
       if (phoneParam === "1") { var u = new URL(location.href); u.searchParams.delete("phone"); location.replace(u.href); return; }
       box.remove();
-      d.getElementById("loading").hidden = false;
+      loading.classList.remove("phone");
+      if (w.dvLoad) w.dvLoad.show(); // il logo riparte, col caricamento vero
       boot();
     });
     return;
