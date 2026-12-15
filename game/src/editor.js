@@ -3184,11 +3184,12 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       if (!R) continue;
       const cx = (R[0] + R[2]) / 2, cy = (R[1] + R[3]) / 2, hov = ed.palHover === (dir < 0 ? "prev" : "next");
       draw.setAlpha(hov ? 0.95 : 0.6);
-      // [§9.313, richiesta dell'autore] il "play" della colonna (ico_ed_test,
-      // il disegno dell'autore) scalato, specchiato per quella a sinistra
-      if (draw.a.sprites.ico_ed_test && draw.a.frame("ico_ed_test", 0)) {
-        const k = 0.5;
-        draw.spriteExt("ico_ed_test", 0, cx, cy, k * dir, k, 0, c.black, hov ? 0.95 : 0.6);
+      // [§9.313, richiesta dell'autore] la freccia delle schede delle opzioni
+      // (ico_sk_freccia, menu.js arrow: il disegno dell'autore), grande quanto
+      // li', specchiata per quella a destra
+      if (draw.a.sprites.ico_sk_freccia && draw.a.frame("ico_sk_freccia", 0)) {
+        const k = (14 * 0.45 * 2.6) / 24;
+        draw.spriteExt("ico_sk_freccia", 0, cx, cy, -dir * k, k, 0, c.white, hov ? 0.95 : 0.55);
       } else draw.triangleColour(cx - 7 * dir, cy - 12, cx + 7 * dir, cy, cx - 7 * dir, cy + 12, c.black, c.black, c.black, false);
     }
     draw.setAlpha(1);

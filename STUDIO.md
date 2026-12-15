@@ -18540,16 +18540,19 @@ e basta.
   riapre dal browser e dal file. Le foto del pannello a 1920 x 1080 e
   1280 x 720.
 
-### 9.313 Editor: le frecce della tavolozza col "play"
+### 9.313 Editor: le frecce della tavolozza come quelle delle schede
 
 *Richiesta:* in "Inserisci oggetto" le frecce per scorrere gli oggetti
-(ancora i triangoli vettoriali) diventano il simbolo "play" scalato.
+(ancora i triangoli vettoriali) diventano il simbolo "play" scalato; poi,
+"ancora meglio", la freccia "<" delle schede delle opzioni (impostazioni
+della mappa, schermaglia).
 
-- `editor.js` drawPalette: le due frecce sono `ico_ed_test` (il "play"
-  dell'autore, lo stesso di "Prova la mappa" nella colonna) a meta'
-  scala (32 px di disegno per 64 di sprite: ~25 x 27 px, quanto le caselle
-  ne lasciano), tinto di nero, specchiato per quella a sinistra; la
-  trasparenza di prima (0,6, 0,95 col puntatore sopra). Il triangolo resta
-  solo se lo sprite mancasse. Dove compaiono e cosa fanno non cambia.
+- `editor.js` drawPalette: le due frecce sono `ico_sk_freccia` (il disegno
+  dell'autore delle schede, `menu.js` arrow, §9.131) grande quanto sulle
+  schede (r 14: scala 14 x 0,45 x 2,6 / 24), specchiata per quella a
+  destra, con la stessa trasparenza (0,55, 0,95 col puntatore sopra). Il
+  triangolo resta solo se lo sprite mancasse. Dove compaiono e cosa fanno
+  non cambia. (Provato prima il "play" della colonna, `ico_ed_test` a
+  meta' scala: sostituito dalla freccia su richiesta, prima di chiudere.)
 - *Verifica.* La foto a 1920 x 1080 sulla scheda Speciali (21 oggetti,
   12 per fila) scorsa a meta', con tutte e due le frecce.
