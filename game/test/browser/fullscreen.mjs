@@ -28,14 +28,18 @@ const res = {};
 let ok = true;
 const check = (name, v) => { res[name] = v; if (!v) ok = false; };
 const game = () => page.frames().find((f) => f !== page.mainFrame());
-const ready = async () => {
-  await page.waitForFunction(() => { const f = document.querySelector("iframe"); const g = f && f.contentWindow.__game; return g && g.ready; }, null, { timeout: 180000 });
+// [§9.322] il gioco pronto nella room giusta: dopo location.search
+// nell'iframe, il gioco di prima resta "ready" finche' la navigazione non
+// parte (nella CI, piu' lenta, la prova leggeva l'indirizzo del menu)
+const ready = async (search) => {
+  await page.waitForFunction((search) => { const f = document.querySelector("iframe"); const g = f && f.contentWindow.__game;
+    return g && g.ready && (!search || f.contentWindow.location.search === search); }, search, { timeout: 180000 });
   await page.waitForTimeout(500);
 };
 const full = () => page.evaluate(() => !!document.fullscreenElement);
 
 await page.goto(`${base}/index.html?room=menu&shell=1`);
-await ready();
+await ready("?room=menu&shell=1");
 const sh = await page.evaluate(() => ({ shell: !!window.dvShell, game: !!window.__game, frames: document.querySelectorAll("iframe").length,
                                         canvas: !!document.getElementById("game") }));
 check("cornice: solo l'iframe, il gioco dentro", sh.shell && !sh.game && sh.frames === 1 && !sh.canvas && await game().evaluate(() => !!document.getElementById("game")));
@@ -50,21 +54,22 @@ check("schermo: il pulsante del menu accende lo schermo intero", await full());
 
 // un livello dal menu, come fanno i pulsanti (location.search nell'iframe)
 await game().evaluate(() => { location.search = "?room=lvl02"; });
-await ready();
+await ready("?room=lvl02");
 const lv = await page.evaluate(() => ({ url: location.search, room: document.querySelector("iframe").contentWindow.location.search,
                                         focus: document.activeElement === document.querySelector("iframe") }));
 check("livello: schermo intero ancora acceso", await full());
 check("livello: l'indirizzo della cornice segue il gioco", lv.url === "?room=lvl02" && lv.room === "?room=lvl02");
+res["livello: indirizzi (cornice, gioco)"] = [lv.url, lv.room];
 check("livello: la tastiera al gioco", lv.focus);
 
 // e di nuovo il menu
 await game().evaluate(() => { location.search = "?room=menu"; });
-await ready();
+await ready("?room=menu");
 check("menu: schermo intero ancora acceso", await full() && (await page.evaluate(() => location.search)) === "?room=menu");
 
 // l'uscita dallo schermo intero (come Esc) arriva al gioco nell'iframe
 await game().evaluate(() => { location.search = "?room=lvl02"; });
-await ready();
+await ready("?room=lvl02");
 const before = await game().evaluate(() => { window.__fsEv = 0; addEventListener("dvfullscreenchange", () => window.__fsEv++); return true; });
 await page.evaluate(() => document.exitFullscreen());
 await page.waitForTimeout(500);

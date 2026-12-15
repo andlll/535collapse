@@ -18932,3 +18932,15 @@ nella CI (zip dei portali compreso): tutte bene, comprese editor,
 montagne, multiplayer in rete, replay e la cornice. Il determinismo fra
 Chromium, Firefox e WebKit (il passo dopo, che su questo branch non era
 mai stato raggiunto) resta alla CI.
+
+*Poi (la CI sul commit dopo):* tutte le prove fino in fondo, tranne
+`fullscreen.mjs` (§9.307, mai raggiunta prima nella CI): "livello:
+l'indirizzo della cornice segue il gioco" falso. La corsa e' nella prova:
+dopo `location.search` nell'iframe, `ready()` aspettava solo un gioco
+"ready", e il gioco di prima lo resta finche' la navigazione non parte;
+poi mezzo secondo fisso e la lettura degli indirizzi. Nella CI, carica, la
+navigazione non era ancora partita: la prova leggeva il menu. Ora `ready()`
+aspetta anche la room giusta nell'iframe (`?room=lvl02`, `?room=menu`), e
+l'uscita riporta i due indirizzi letti. In locale non si riproduce
+(neanche con la CPU 6 volte piu' lenta: la vecchia passa); la nuova passa,
+anche rallentata.
