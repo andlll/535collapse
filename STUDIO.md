@@ -18778,4 +18778,4 @@ costruzioni (0,5, dalle mipmap), castello scelto, schermaglia (risorse,
 bilancia, sole e luna): a 200% nitide, a 100% uguali (niente seghettature);
 nessun errore nella pagina. `ui.mjs` en 1280 x 720: le stesse 220
 segnalazioni con l'atlas di prima e con questo (gia' tutte di prima).
-`editor.mjs`: (in corso).
+`editor.mjs`: tutto bene.
