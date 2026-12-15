@@ -33,10 +33,15 @@ const res = await page.evaluate(() => {
   };
   for (const n of ["enemy_manager", "enemy_manager_lv2", "enemy_manager_lv3"]) for (const e of [...w.all(n)]) w.destroy(e);
   Object.assign(G.g, { bloc1: 1, bloc2: 1, bloc3: 1 });
+  // [§9.322] il posto piu' libero per la zona che le prove usano davvero
+  // (gruppo e formazione a sinistra fino a -150 px, nemici fino a +980 px a
+  // destra, -300 / +390 px in verticale): con le montagne del generatore
+  // (§9.310) nella "match" un quadrato libero di +-900 px non c'e' piu', e
+  // il vecchio cerca-il-meno-peggio metteva il gruppo su una montagna
   let best = null;
-  for (let gy = 30; gy < p.gh - 30; gy += 6) for (let gx = 30; gx < p.gw - 30; gx += 6) {
+  for (let gy = 30; gy < p.gh - 30; gy += 2) for (let gx = 30; gx < p.gw - 40; gx += 2) {
     let bad = 0;
-    for (let dy = -28; dy <= 28; dy += 2) for (let dx = -28; dx <= 28; dx += 2) if (p.costAt(gx + dx, gy + dy) >= 1000) bad++;
+    for (let dy = -14; dy <= 16; dy++) for (let dx = -12; dx <= 36; dx++) if (p.costAt(gx + dx, gy + dy) >= 1000) bad++;
     if (!best || bad < best.bad) best = { gx, gy, bad };
   }
   const CX = best.gx * 32 + 16, CY = best.gy * 32 + 16;

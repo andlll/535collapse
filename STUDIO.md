@@ -18875,3 +18875,27 @@ nel cerchio dell'80%). index.html: anche il `<link>` della 16.
 scura, le 192/512/180 e la maskable con il cerchio della zona sicura: a
 posto; nel browser favicon, apple-touch-icon, manifest e le sue tre icone
 tutte 200, nessun 404.
+
+### 9.322 La CI della PR: la prova dell'attacco di gruppo e le montagne nuove
+
+*Richiesta:* aperta la PR (andlll/dustveil#34), "vai seguila".
+
+*Il guasto:* dal secondo commit del branch (§9.309/§9.310) la CI falliva
+sempre nello stesso punto, con gli stessi numeri: `attackorder.mjs`
+("NON ATTACCA" / "ASPETTA" in near, vert, defensive, formation). Il gioco
+non c'entra: la prova sceglie nella "match" il posto piu' libero (il
+quadrato di +-28 celle con meno ostacoli) e mette li' gruppo e nemici. Con
+le montagne del generatore (§9.310) un quadrato cosi' libero non c'e' piu':
+il meno peggio era sul bordo sinistro (gx 30, 31 celle bloccate), con una
+montagna sotto il gruppo, e lo spostamento in formazione ci finiva dentro.
+E siccome il passo della CI si ferma al primo errore, le ~60 prove dopo
+`attackorder.mjs` non giravano da allora.
+
+*Fatto:* la ricerca guarda solo la zona che le prove usano davvero (da 12
+celle a sinistra a 36 a destra, da 14 sopra a 16 sotto: gruppo, formazione
+a -150 px, nemici fino a +980 px, -300 / +390 px in verticale), a passi di
+2 celle: nella "match" c'e' un posto del tutto libero (gx 40, gy 176).
+
+*Verifiche:* `attackorder.mjs`: tutti i soldati in mischia arrivano a
+colpire, nessuno aspetta piu' di 3 passi in media. Le prove della CI dopo
+`attackorder.mjs`, in locale: in corso.
