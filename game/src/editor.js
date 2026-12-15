@@ -77,7 +77,7 @@ import { newMap, roomToScenario, validateMap, MAP_SIZE, mapSizeOk, MAP_BACKGROUN
          testRoom, TEST_ROOM, sidesOk, SIDES, lockOf, lockOpens, isStart, FOG_SETTINGS, FOG_DEFAULTS, fogOf, fogDiff,
          GARRISON_SETTINGS, EDIT_SETTINGS, EDIT_DEFAULTS, settingsOf, settingsPatch } from "./mapfile.js"; // §9.243
 import { EditScene, CATALOG, START, STARTS, SYSTEM, groupsFor, tightBounds, paletteItems, stylesOf, catalogObjects, allowedObjects,
-         mirrorDelta, mirrorPoint, TREES, paletteCount, sideLook, freePluses, wallStep, GATE_SWAP, WALL_KIND, FLAG_SCALE, FAKE, fakeMark,
+         mirrorDelta, mirrorPoint, TREES, paletteCount, sideLook, freePluses, wallStep, GATE_SWAP, WALL_KIND, boxTouches, boxInside, FLAG_SCALE, FAKE, fakeMark,
          FOG_OBJECTS, fogLook, FOG_SPAN } from "./editmap.js";
 import { saveMap, listMaps, loadMap, deleteMap, openMapFile, makeCover, saveMapAs, writeMapFile, putService, takeService } from "./mapstore.js";
 import { ISO, riverGeometry, riverCells, riverIn } from "./rivers.js";
@@ -278,7 +278,7 @@ export const mtnValue = (k, v) => (k === "rough" || k === "detail" ? Math.round(
 export const BRIDGE_STYLE_LABEL = { ponte_m1: "Wooden bridge", ponte_m2: "Stone bridge", ponte_m3: "Truss bridge" };
 export const EDITOR_TEXTS = ["Map editor", "Coming soon", "Open map", "This map could not be opened", HELP, SELECT_HINTS,
                              "Skirmish maps, as templates for a new map", "New map from {map}", "{n} selected",
-                             "Click: place. Right click: stop.", "Choose an object", "S: style {i}/{n}", "Each side has one starting position.", "Red side (S: blue)", "Blue side (S: red)", "Units",
+                             "Click: place. Right click: stop.", "Choose an object", "S: style {i}/{n}", "Each side has one starting position.", "A wall that goes off the map can't become a gate.", "Red side (S: blue)", "Blue side (S: red)", "Units",
                              "Red side (S: horizontal / vertical)", "Blue side (S: horizontal / vertical)", "Left: erase. Shift + wheel: width.",
                              "Red side (S: style {i}/{n})", "Blue side (S: style {i}/{n})", // §9.203: la casa
                              "Trees removed from the river: {n}", // §9.204
@@ -985,6 +985,10 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
 
   // ---------------------------------------------------------- modifiche
   const inMap = (x, y) => x >= 0 && y >= 0 && x <= scene.map.width && y <= scene.map.height;
+  // [§9.317] un tratto di mura che tocca la mappa (anche mezzo fuori) e uno
+  // tutto dentro (il solo che puo' diventare porta)
+  const touchesMap = (e) => boxTouches(scene.maskBox(e), scene.map.width, scene.map.height);
+  const insideMap = (e) => boxInside(scene.maskBox(e), scene.map.width, scene.map.height);
   // [§9.191] una partenza per parte: si possono aggiungere le partenze di
   // `list` (voci), togliendo prima quelle di `minus`?
   const canStart = (list, minus = []) => SIDES.every((side) => {
@@ -1388,11 +1392,13 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   // WALL_ZOOM px di mappa per pixel, niente pulsanti), il tratto che
   // prolunga dal "+" scelto verso il puntatore
   const WALL_ZOOM = 4, WALL_BTN = 22;
+  const GATE_OUT = "A wall that goes off the map can't become a gate."; // §9.317
   const wallButtons = () => {
     if (ed.tool !== "insert" || view.scale > WALL_ZOOM || catalog !== "ready") return [];
     const out = freePluses(scene.map.instances).map((p) => ({ kind: "plus", p, x: p.x, y: p.y }));
     for (const e of scene.map.instances) {
       if (!WALL_KIND[e.object]) continue;
+      if (e.object.startsWith("mura") && !insideMap(e)) continue; // §9.317: mezzo fuori non diventa porta
       const [ox, oy] = scene.maskOffset(e);
       out.push({ kind: "gate", e, x: e.x + ox, y: e.y + oy });
     }
@@ -1411,7 +1417,13 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     return t ? [e, t] : [e];
   };
   // un tratto diventa porta e viceversa (col gemello, con la simmetria)
-  const toggleGate = (e) => scene.modify(scene.withTwins([e], symMode()).filter((q) => GATE_SWAP[q.object]), (q) => ({ object: GATE_SWAP[q.object] }));
+  // ([§9.317] un tratto che esce dalla mappa non diventa porta: col gemello
+  // fuori, si cambia solo quello dentro)
+  const toggleGate = (e) => {
+    const list = scene.withTwins([e], symMode()).filter((q) => GATE_SWAP[q.object] && (q.object.startsWith("porta") || insideMap(q)));
+    if (!list.length) { toast(tr(GATE_OUT), "warning"); return; }
+    scene.modify(list, (q) => ({ object: GATE_SWAP[q.object] }));
+  };
 
   // ------------------------------------------------------------ polilinea
   // [§9.187] le larghezze (di partenza, o della linea scelta), la linea nuova
@@ -2557,7 +2569,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
         if (input.mousePressed[1]) { ed.wall = null; return; }
         if (onMap && input.mousePressed[0]) {
           const list = wallPieces(rx, ry);
-          if (list.length && inMap(list[0].x, list[0].y)) scene.add(list);
+          if (list.length && touchesMap(list[0])) scene.add(list); // §9.317: anche mezzo fuori dalla mappa
           ed.wall = null;
         }
         return;
@@ -2960,7 +2972,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       const [gx, gy] = view.toRoom(input.x, input.y), list = wallPieces(gx, gy);
       for (const e of list) {
         const spr = sideLook(objects, e) || objects[e.object].sprite;
-        drawSprite(r, assets, spr, 0, e.x, e.y, 1, 1, 0, inMap(e.x, e.y) ? c.white : 0x4040ff, e === list[0] ? 0.6 : 0.4);
+        drawSprite(r, assets, spr, 0, e.x, e.y, 1, 1, 0, touchesMap(e) ? c.white : 0x4040ff, e === list[0] ? 0.6 : 0.4); // §9.317
       }
     }
     if (ed.tool === "insert" && ed.pick && !ed.wall && !ed.wallHover && input.inside && !hitTest(layoutNow(), input.x, input.y)) {

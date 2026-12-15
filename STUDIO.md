@@ -18645,3 +18645,46 @@ quello della vittoria (la spada nell'alloro) nero come "VITTORIA".
   passano. Nel browser (livello 1, 1600 x 900, a 1 e 4,5 s, prima e dopo):
   la bandiera col corvo bianca sul suo alone rosso tenue, la spada
   nell'alloro nera sulla luce d'oro leggera.
+
+### 9.317 Le mura oltre il bordo della mappa
+
+*Richiesta:* "al comando mura, sia nell'editor che in partita: se un pezzo
+del muro finisce fuori mappa si puo' comunque costruire, altrimenti salvo
+rarissimi casi di precisione millimetrica rimane sempre un gap da cui il
+nemico passa. Ovviamente se va mezzo fuori il muro non puo' essere
+convertito in porta".
+
+- *Cosa c'era.* Nell'*editor* il tratto nuovo dal "+" entrava solo con
+  l'origine dentro la mappa (`inMap(x, y)`; il fantasma blu se no): verso
+  il bordo l'ultimo tratto restava corto di un pezzo. In *partita* nessun
+  controllo fermava un tratto oltre il bordo (provato: anteprima bianca, il
+  cantiere a x -60 costruito dai lavoratori prima di quello gemello
+  dentro); fermava invece una stranezza dell'originale: col puntatore
+  *esattamente* dritto a destra del "+" (0 gradi) nessun settore era
+  scelto, niente anteprima e il clic non faceva nulla, proprio spingendo il
+  puntatore al bordo dello schermo sulla riga del muro.
+- *Editor* (`editor.js`, `editmap.js`): il tratto dal "+" entra se il suo
+  ingombro *tocca* la mappa (`EditScene.maskBox`, `boxTouches`); il
+  fantasma resta blu solo se e' tutto fuori. Un tratto che esce dalla
+  mappa non ha il pulsante muro/porta, e "porta" lo rifiuta con un avviso
+  (con la simmetria cambia solo il gemello che sta dentro; le porte tornano
+  sempre muro).
+- *Partita* (`walls.js`): il comando "porta" salta i tratti che escono
+  dalla mappa (`wallOffMap`: l'ingombro oltre il bordo, con 2 px di
+  tolleranza per quello a filo; niente oro speso per loro), e chi preme
+  il pulsante (o Q) vede l'avviso. I settori del prolungamento includono
+  lo 0 esatto (muraplacer_od, _va, _vb: `A(0, 60, true, true)`).
+- Testo nuovo "A wall that goes off the map can't become a gate." in tutte
+  le lingue (editor e partita).
+- *Verifica.* Test di unita': `editor.test.mjs` §9.317 (l'ingombro di un
+  tratto vero, centrato come maskOffset; il tratto dopo l'ultimo "+" a 100
+  px dal bordo esce, tocca la mappa e non diventa porta; in alto, tutto
+  fuori a sinistra e in basso; a filo del bordo ancora porta) e
+  `walls.test.mjs` (wallOffMap; il comando "porta" converte e fa pagare
+  solo il tratto dentro; l'anteprima a 0 gradi dei tre placer); 208 test,
+  tutti passano. Nel browser: editor, tratto a 100 px dal bordo destro, clic
+  sul suo "+", puntatore fuori: il tratto nuovo entra mezzo fuori, solo
+  l'altro ha il pulsante porta; partita (Padus), due tratti scelti, uno
+  dentro e uno mezzo fuori, Q: porta solo il primo (100 oro), l'avviso in
+  alto; prima, il cantiere oltre il bordo costruito e il prolungamento
+  vero col mouse fino al cantiere a x 7094 su 7000.

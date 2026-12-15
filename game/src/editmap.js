@@ -195,6 +195,13 @@ const WALL_STEPS = {
   va: [[180, "ori", -208, 54], [90, "vert", 0, 54], [0, "ori", 218, 54]],
   vb: [[180, "ori", -208, 0], [0, "ori", 218, 0], [270, "vert", 0, 246]],
 };
+// [§9.317, richiesta dell'autore] un tratto di mura puo' uscire dalla mappa
+// (se no al bordo restava quasi sempre un varco da cui passa il nemico):
+// basta che ne tocchi una parte (boxTouches); una porta invece sta tutta
+// dentro (boxInside). b: l'ingombro [x1, y1, x2, y2] (EditScene.maskBox)
+// (2 px di tolleranza, come la partita: walls.js EDGE_TOL)
+export const boxTouches = (b, W, H) => !!b && b[2] > 0 && b[0] < W && b[3] > 0 && b[1] < H;
+export const boxInside = (b, W, H, tol = 2) => !!b && b[0] >= -tol && b[1] >= -tol && b[2] <= W + tol && b[3] <= H + tol;
 export const wallPluses = (e) => (WALL_KIND[e.object] ? WALL_PLUS[WALL_KIND[e.object]].map(([key, dx, dy]) => ({ key, e, x: e.x + dx, y: e.y + dy })) : []);
 // i "+" liberi: quelli senza il "+" di un altro tratto vicino (entro `near`
 // px: due tratti di fila li hanno a 2-3 px, ad angolo o in verticale a 54)
@@ -810,6 +817,18 @@ export class EditScene {
     if (!m) return [0, 0];
     const sx = e.scale_x ?? 1, sy = e.scale_y ?? 1;
     return [((m.bbox[0] + m.bbox[2] + 1) / 2 - m.origin[0]) * sx, ((m.bbox[1] + m.bbox[3] + 1) / 2 - m.origin[1]) * sy];
+  }
+
+  // [§9.317] l'ingombro della maschera di una voce nella mappa: [x1, y1,
+  // x2, y2]; null senza maschera
+  maskBox(e) {
+    const o = this.objects[e.object];
+    if (!o) return null;
+    const name = o.mask || e.sprite || o.sprite || (o.choices && o.choices[0]), m = name && this.masks[name];
+    if (!m) return null;
+    const sx = e.scale_x ?? 1, sy = e.scale_y ?? 1;
+    const xs = [(m.bbox[0] - m.origin[0]) * sx, (m.bbox[2] + 1 - m.origin[0]) * sx], ys = [(m.bbox[1] - m.origin[1]) * sy, (m.bbox[3] + 1 - m.origin[1]) * sy];
+    return [e.x + Math.min(...xs), e.y + Math.min(...ys), e.x + Math.max(...xs), e.y + Math.max(...ys)];
   }
 
   // il gemello di una voce (i campi, al posto gemello), o null se la

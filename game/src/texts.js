@@ -1462,6 +1462,8 @@ export const TEXTS = {
   "Click: place. Right click: stop.": { it: "Clic: metti. Destro: smetti.", es: "Clic: colocar. Clic derecho: parar.",
     pt: "Clique: colocar. Botão direito: parar.", de: "Klick: setzen. Rechtsklick: aufhören.", fr: "Clic : placer. Clic droit : arrêter." },
   "Choose an object": { it: "Scegli un oggetto", es: "Elige un objeto", pt: "Escolha um objeto", de: "Wähle ein Objekt", fr: "Choisis un objet" },
+  // [§9.317] il tratto di mura mezzo fuori dalla mappa (editor e partita)
+  "A wall that goes off the map can't become a gate.": { it: "Un tratto di mura che esce dalla mappa non può diventare una porta.", es: "Un tramo de muralla que sale del mapa no puede convertirse en puerta.", pt: "Um troço de muralha que sai do mapa não pode virar porta.", de: "Ein Mauerstück, das über den Kartenrand hinausragt, kann kein Tor werden.", fr: "Un pan de mur qui sort de la carte ne peut pas devenir une porte." },
   "Each side has one starting position.": { it: "Ogni schieramento ha una sola partenza.", es: "Cada bando tiene una sola salida.", pt: "Cada lado tem uma só partida.", de: "Jede Seite hat nur eine Startposition.", fr: "Chaque camp a un seul départ." },
   "The changes to this map will be lost.": { it: "Le modifiche a questa mappa andranno perse.",
     es: "Los cambios en este mapa se perderán.", pt: "As alterações neste mapa serão perdidas.",

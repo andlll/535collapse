@@ -9,7 +9,7 @@ import { settingsLayout, settingsHit, editorLayout, hitTest, PANEL_EDGE, BACK_BT
          openLayout, TEMPLATES, mapLabel, paletteLayout, confirmLayout, brushLayout, BRUSH_W, BRUSH_SPACING, brushSpacing, symLayout,
          lineLayout, segDist, LINE_MIN, LINE_MAX, LINE_DEFAULT, LINE_KEY, lineKind, fogLayout, fogValue, sliderValue, sliderPos, roundTo, slAt, PEAK_RANGE } from "../src/editor.js";
 import { EditScene, CATALOG, variantOf, SYSTEM, START, HOUSES, paletteItems, stylesOf, catalogObjects, allowedObjects,
-         mirrorPoint, mirrorDelta, freePluses, wallStep, wallPluses, GATE_SWAP, sideLook, paletteCount } from "../src/editmap.js";
+         mirrorPoint, mirrorDelta, freePluses, wallStep, wallPluses, GATE_SWAP, sideLook, paletteCount, boxTouches, boxInside } from "../src/editmap.js";
 import { newMap, MAP_FORMAT, roomToScenario, scenarioToRoom, validateMap, testRoom, TEST_ROOM, sidesOk, redStart, assignSides,
          startsOf, mapHash, UNITS, BUILDINGS, BLUE_OF, sha256, lockOf, lockOpens, isStart, HALL, HOME_STYLES, blueHome,
          FOG_SETTINGS, FOG_DEFAULTS, fogOf, fogDiff } from "../src/mapfile.js";
@@ -1002,4 +1002,32 @@ test("§9.314 il riquadro spostato: dentro la finestra, intorno a Indietro", () 
   }
   const L = editorLayout(1920, 1080, 0, { dx: 200, dy: -500 });
   assert.deepEqual(L.off, { dx: 200, dy: -500 }, "in mezzo: dove l'ha lasciato");
+});
+
+// [§9.317] un tratto di mura puo' uscire dalla mappa (basta che ne tocchi
+// una parte), ma allora non diventa porta (la porta sta tutta dentro)
+test("§9.317 le mura oltre il bordo della mappa", { skip: !existsSync(OBJECTS) || !existsSync(MASKS) }, () => {
+  const objects = JSON.parse(readFileSync(OBJECTS, "utf8")), masks = JSON.parse(readFileSync(MASKS, "utf8")).sprites;
+  const assets = { sprites: {}, frame: () => null, groupsOfTier: () => [] };
+  const map = newMap(), S = new EditScene({ r: null, assets, objects, masks }, map), Wm = map.width, Hm = map.height;
+  const Wl = (object, x, y) => ({ object, x, y, scale_x: 1, scale_y: 1, rotation: 0, side: "red" });
+  const inner = Wl("mura_ori", 2000, 2000), b = S.maskBox(inner);
+  assert.ok(b && b[2] - b[0] > 300 && b[3] > b[1], "il tratto orizzontale ha il suo ingombro");
+  const [ox, oy] = S.maskOffset(inner);
+  assert.ok(Math.abs((b[0] + b[2]) / 2 - (inner.x + ox)) <= 1 && Math.abs((b[1] + b[3]) / 2 - (inner.y + oy)) <= 1, "il centro e' quello di maskOffset");
+  assert.ok(boxTouches(b, Wm, Hm) && boxInside(b, Wm, Hm));
+  // l'ultimo "+" a 100 px dal bordo destro: il tratto dopo esce per meta'
+  const last = Wl("mura_ori", Wm - 307, 2000), od = wallPluses(last)[1];
+  const next = wallStep(od, Wm - 10, 1990), nb = S.maskBox({ ...next, scale_x: 1, scale_y: 1 });
+  assert.ok(next.x > Wm - 120 && nb[2] > Wm, "esce dalla mappa");
+  assert.ok(boxTouches(nb, Wm, Hm), "ma la tocca: si costruisce");
+  assert.ok(!boxInside(nb, Wm, Hm), "e non diventa porta");
+  // a sinistra, in alto, in basso; tutto fuori: no
+  const vert = Wl("mura_vert", 3000, 40), vb = S.maskBox(vert);
+  assert.ok(vb[1] < 0 && boxTouches(vb, Wm, Hm) && !boxInside(vb, Wm, Hm), "in alto");
+  assert.ok(!boxTouches(S.maskBox(Wl("mura_ori", -400, 2000)), Wm, Hm), "tutto fuori a sinistra: no");
+  assert.ok(!boxTouches(S.maskBox(Wl("mura_vert", 3000, Hm + 400)), Wm, Hm), "tutto fuori in basso: no");
+  // a filo del bordo (2 px): ancora porta
+  assert.ok(boxInside([-2, 10, 400, 40], Wm, Hm) && !boxInside([-3, 10, 400, 40], Wm, Hm));
+  assert.ok(EDITOR_TEXTS.includes("A wall that goes off the map can't become a gate."));
 });
