@@ -18924,5 +18924,11 @@ mappa, non il gioco.
 *Verifiche:* `attackorder.mjs`: tutti i soldati in mischia arrivano a
 colpire, nessuno aspetta piu' di 3 passi in media. `enemybuildings.mjs`,
 `enemydepots.mjs`, `hunter.mjs`: ok (e con il codice, le mappe e le
-maschere di main tutte e tre passano: anche la controprova vale). Le prove della CI dopo `attackorder.mjs`, in
-locale: in corso.
+maschere di main passano tutte e quattro: anche la controprova vale; la
+prima controprova, con le maschere di questo branch, non valeva: le
+montagne dipinte delle mappe di main ci sono senza maschera). Le altre 58
+prove della CI dopo `attackorder.mjs`, in locale una dopo l'altra come
+nella CI (zip dei portali compreso): tutte bene, comprese editor,
+montagne, multiplayer in rete, replay e la cornice. Il determinismo fra
+Chromium, Firefox e WebKit (il passo dopo, che su questo branch non era
+mai stato raggiunto) resta alla CI.
