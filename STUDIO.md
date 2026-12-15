@@ -19024,3 +19024,37 @@ pitch)". Poi arriveranno dei suoni "secchi", da suonare a caso, non in loop
   `?musica=loop5`: le cinque parti decodificate con la durata del taglio,
   i violini al volume, le altre a zero, senza errori. Un'anteprima di 5'30"
   mixata coi volumi e i tempi del gioco, per l'autore (-21,2 LUFS).
+
+### 9.325 Il brano 5: i colpi secchi
+
+Richiesta dell'autore (15 dicembre 2026, stessa PR, 0.2624), dopo §9.324,
+con tre WAV: "quelli a 'colpo secco' ora, integrali come ci siamo detti"
+(da §9.324: "riprodotti non in loop casualmente durante il pezzo per
+dargli maggiore movimento e sensazione di incertezza").
+
+- **I file** (`nuovi/audio/loop5_hit_*.wav`, WAV 16 bit, 32 kHz stereo): il
+  bass horn bang e l'harmony creepy da 22,5 s, il bell ting da 7,5 s:
+  battute intere, l'attacco nei primi 80 ms (il bell subito), poi la coda
+  fino al silenzio digitale (sotto -60 dB verso 5, 7 e 1,5 s). Interi, come
+  esportati: nessun taglio, dissolvenze di 1 ms. Gain 2 come i loop del
+  brano (l'equilibrio dell'autore). +1,7 MB di MP3.
+- **La sequenza** (music.js SEQ5_HITS, hit5List, seq5Hits): ognuno
+  sull'inizio di una battuta, dal secondo giro dei violini (il primo non
+  prima di 30 s), poi uno ogni 3-8 battute (7,5-20 s, piu' della coda
+  udibile dei due lunghi); quale, a caso col bell il doppio degli altri, mai
+  lo stesso due volte di fila. Un generatore col suo seme (la stessa
+  sequenza a ogni ascolto): nei primi 5'30" creepy a 35 s, bell a 52,5,
+  horn a 60...; in un'ora 264 colpi (in media uno ogni 13,6 s: bell 103,
+  horn 82, creepy 79). Da regolare a orecchio con l'autore.
+- **Il suono** (audio.js `_hits`): i colpi in arrivo entro 0,2 s si
+  programmano sul loro primo campione, una volta sola (la chiave del turno e
+  l'indice del colpo), al volume della musica (musicBus: il cursore, la
+  dissolvenza della vittoria); a fine turno o con la musica spenta sfumano.
+  Si caricano con le parti del brano (musicParts, BRANI.loop5.hits).
+- Prove: test di unita' (sulla battuta, 3-8 battute fra due colpi, mai due
+  uguali di fila, il bell piu' spesso, programmati in anticipo con
+  l'indice, dal manager; musicParts coi colpi). Nel browser
+  `?musica=loop5` con la sequenza fatta partire da 33 s: i tre file
+  decodificati, il creepy a 35 s e il bell a 52,5, ognuno una volta, senza
+  errori. L'anteprima per l'autore rifatta coi colpi (-21,1 LUFS, picco
+  -7,3 dB).

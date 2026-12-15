@@ -54,7 +54,9 @@ export const BRANI = {
   // [§9.324] il brano 5 ("Camomille", in 5/4, battute da 2,5 s): i violini e
   // "around the head" da 22,5 s (9 battute), il fagotto a tre altezze, da
   // 12,5 s (5 battute) e due da 15 (6); la sequenza: SEQ5
-  loop5: { parts: ["musica5_violin", "musica5_head", "musica5_fag1", "musica5_fag2", "musica5_fag3"], cycle: 22.5 },
+  // ([§9.325] hits: i colpi secchi, che non girano: SEQ5_HITS)
+  loop5: { parts: ["musica5_violin", "musica5_head", "musica5_fag1", "musica5_fag2", "musica5_fag3"], cycle: 22.5,
+           hits: ["musica5_horn", "musica5_bell", "musica5_creepy"] },
 };
 // con quale costante di tempo (s) una parte segue il suo volume, in salita e
 // in discesa (audio.js); le altre MUSIC_TAU di audio.js
@@ -291,6 +293,49 @@ export function seq5Next(t) {
   return out;
 }
 
+// [§9.325, richiesta dell'autore: "dei suoni 'secchi' che vanno riprodotti
+// non in loop casualmente durante il pezzo per dargli maggiore movimento e
+// sensazione di incertezza"; "integrali"] I colpi del brano 5: il bass horn,
+// il bell ting e l'harmony creepy, interi (coda compresa: 22,5, 7,5 e 22,5
+// s, esportati a battute intere, l'attacco nei primi 80 ms), ognuno
+// sull'inizio di una battuta. Dal secondo giro dei violini (from, con
+// around the head che entra), poi uno ogni 3-8 battute (gap: 7,5-20 s,
+// piu' della coda udibile dei due lunghi, ~5 e ~7 s); quale, a caso coi pesi
+// di `weights` (il bell, corto, il doppio degli altri), mai lo stesso due
+// volte di fila. Un generatore col suo seme, come le frasi del fagotto: la
+// stessa sequenza a ogni ascolto. I colpi si programmano sul campione
+// (seq5Hits, audio.js `_hits`).
+export const SEQ5_HITS = {
+  from: 30,                 // s: il primo non prima (battuta 12)
+  gap: [3, 8],              // battute fra un colpo e il successivo, da .. a
+  weights: { musica5_horn: 1, musica5_bell: 2, musica5_creepy: 1 },
+  seed: 55,
+};
+let hit5Cache = null;
+// i colpi { name, at } (s dall'inizio del brano) fino a coprire `t`
+export function hit5List(t) {
+  if (!hit5Cache) hit5Cache = { rnd: mulberry32(SEQ5_HITS.seed), list: [] };
+  const C = hit5Cache, L = C.list, W = SEQ5_HITS.weights, [lo, hi] = SEQ5_HITS.gap;
+  while (!L.length || L[L.length - 1].at <= t) {
+    const prev = L[L.length - 1];
+    const gap = lo + Math.floor(C.rnd() * (hi - lo + 1));
+    const at = prev ? prev.at + gap * SEQ5.bar : Math.ceil(SEQ5_HITS.from / SEQ5.bar) * SEQ5.bar + (gap - lo) * SEQ5.bar;
+    const names = Object.keys(W).filter((n) => !prev || n !== prev.name);
+    let r = C.rnd() * names.reduce((a, n) => a + W[n], 0), name = names[names.length - 1];
+    for (const n of names) { if ((r -= W[n]) < 0) { name = n; break; } }
+    L.push({ name, at });
+  }
+  return L;
+}
+// i colpi che cominciano entro SEQ5_LEAD s: [nome, fra quanti s, indice]
+// (l'indice: audio.js non lo suona due volte)
+export function seq5Hits(t) {
+  if (!(t >= 0)) return [];
+  const out = [];
+  hit5List(t + SEQ5_LEAD).forEach((h, k) => { const d = h.at - t; if (d >= 0 && d <= SEQ5_LEAD) out.push([h.name, d, k]); });
+  return out;
+}
+
 const turn = (b) => Math.max(1, Math.round(MUSIC.segment / BRANI[b].cycle)) * BRANI[b].cycle;
 // la scaletta di una room: segs [brano, durata s] a turno (una durata
 // Infinity: un brano solo); full: il primo turno parte al pieno
@@ -324,7 +369,7 @@ export function musicPlan(room, only = null) {
 // [§9.290] le parti dei brani della scaletta di una room (per caricarle con
 // la room: audio.js loadMusic)
 export function musicParts(plan) {
-  return [...new Set(plan.segs.flatMap(([b]) => (plan.brani[b] ? plan.brani[b].parts : [])))];
+  return [...new Set(plan.segs.flatMap(([b]) => (plan.brani[b] ? [...plan.brani[b].parts, ...(plan.brani[b].hits || [])] : [])))]; // (§9.325: e i colpi)
 }
 
 // Il field secondo l'ora: global.night 0 di giorno, 1 di notte, in mezzo al
@@ -404,6 +449,7 @@ export function musicLevels(m, g, info = null, w = null) {
     const t = (info.offset || 0) + (info.played || 0) + info.elapsed;
     Object.assign(out, seq5Levels(t));
     out._at = seq5Next(t);
+    out._hits = seq5Hits(t); // §9.325: i colpi secchi
   }
   if (info && info.brano === "loop2") {
     const d = drums(m, w, info);

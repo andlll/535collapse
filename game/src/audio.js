@@ -69,6 +69,8 @@ export class SoundBank {
     this.sounds = new Map(); // nome -> { buffers: [], gain, last, playing, at }
     this.ambients = new Map(); // [§9.141] nome -> { src, g, target, zeroAt }: i suoni continui (la pioggia)
     this.layers = new Map();   // [§9.143] nome -> { src, g, target }: le parti della musica che suonano
+    this.hits = new Set();     // [§9.325] i colpi della musica che suonano (o stanno per): { src, g }
+    this.hitsDone = new Set(); // [§9.325] i colpi del turno gia' programmati (chiave del turno e indice)
     this.musicEnabled = true;  // settings.music (menu di pausa)
     this.musicVolume = 1;      // [§9.207] il volume della musica (musicBus), dal cursore del menu di pausa
     this.musicRoom = true;     // la musica in questa room (app.js; [§9.280] anche nel menu principale)
@@ -272,6 +274,7 @@ export class SoundBank {
         } catch (e) { /* gia' ferma */ }
         this.layers.delete(name);
       }
+      this._stopHits(MUSIC_OUT); // §9.325
       this.brano = { key: seg.key, name: seg.brano, t0: this.musicT0 + seg.start, full: seg.full, played: seg.played || 0 };
       // [§9.292] la dissolvenza in entrata del brano (BRANI fadeIn, il brano
       // 4 del menu): il volume della musica da 0 al suo valore in fadeIn s
@@ -288,6 +291,21 @@ export class SoundBank {
     const B = this.brano, info = { brano: B.name, elapsed: now - B.t0, full: B.full, played: B.played || 0, offset: plan.seqOffset || 0 }; // (§9.282: offset)
     const lv = typeof levels === "function" ? levels(info) : levels;
     const parts = plan.brani[B.name] ? plan.brani[B.name].parts : Object.keys(lv);
+    // [§9.325] i colpi (music.js seq5Hits): [nome, fra quanti s, indice],
+    // ognuno una volta, intero, dal suo primo campione, al volume della parte
+    for (const [name, dt, k] of (lv && lv._hits) || []) {
+      const key = B.key + ":" + k, s = this.sounds.get(name);
+      if (this.hitsDone.has(key) || !s || !s.buffers.length) continue;
+      this.hitsDone.add(key);
+      const src = ctx.createBufferSource(), g = ctx.createGain();
+      src.buffer = s.buffers[0];
+      g.gain.value = s.gain;
+      src.connect(g).connect(this.musicBus);
+      src.start(ctx.currentTime + Math.max(0, dt));
+      const H = { src, g };
+      this.hits.add(H);
+      src.onended = () => { this.hits.delete(H); try { g.disconnect(); } catch (e) { /* gia' staccato */ } };
+    }
     // [§9.289] i cambi programmati (music.js seq4Next): { nome: [volume, fra
     // quanti s] }, il volume nuovo dal primo campione del giro dopo
     const at = (lv && lv._at) || {};
@@ -439,7 +457,18 @@ export class SoundBank {
     if (!this.musicEnabled) this._stopMusic();
   }
 
+  // [§9.325] i colpi che suonano: giu' in tau s, poi fermi
+  _stopHits(tau = 0.15) {
+    const t = this.ctx.currentTime;
+    for (const H of this.hits) {
+      try { H.g.gain.cancelScheduledValues(t); H.g.gain.setTargetAtTime(0, t, tau); H.src.stop(t + tau * 6); } catch (e) { /* gia' fermo */ }
+    }
+    this.hits.clear();
+    this.hitsDone.clear();
+  }
+
   _stopMusic() {
+    if (this.ctx && this.hits.size) this._stopHits();
     if (!this.layers.size) return;
     const t = this.ctx.currentTime;
     for (const L of this.layers.values()) {

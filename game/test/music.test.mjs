@@ -303,3 +303,39 @@ test("§9.324 la sequenza del brano 5", async () => {
   assert.equal(M[SEQ5.fagFirst], 1);
   assert.ok(M._at && typeof M._at === "object");
 });
+
+test("§9.325 i colpi secchi del brano 5", async () => {
+  const { SEQ5, SEQ5_HITS, SEQ5_LEAD, hit5List, seq5Hits, musicLevels, musicPlan, musicParts, BRANI } = await import("../src/music.js");
+  assert.deepEqual(BRANI.loop5.hits, ["musica5_horn", "musica5_bell", "musica5_creepy"]);
+  // si caricano con le parti
+  assert.deepEqual(musicParts(musicPlan("menu", "loop5")), [...BRANI.loop5.parts, ...BRANI.loop5.hits]);
+  const L = hit5List(3600);
+  assert.ok(L[0].at >= SEQ5_HITS.from);
+  L.forEach((h, k) => {
+    assert.ok(BRANI.loop5.hits.includes(h.name));
+    assert.ok(Math.abs(h.at / SEQ5.bar - Math.round(h.at / SEQ5.bar)) < 1e-9, "sulla battuta"); // sull'inizio di una battuta
+    if (k) {
+      const gap = Math.round((h.at - L[k - 1].at) / SEQ5.bar);
+      assert.ok(gap >= SEQ5_HITS.gap[0] && gap <= SEQ5_HITS.gap[1], String(gap));
+      assert.notEqual(h.name, L[k - 1].name); // mai due uguali di fila
+    }
+  });
+  const n = (name) => L.filter((h) => h.name === name).length;
+  assert.ok(n("musica5_bell") > n("musica5_horn") && n("musica5_bell") > n("musica5_creepy")); // il bell piu' spesso
+  assert.ok(n("musica5_horn") > 30 && n("musica5_creepy") > 30);
+  assert.deepEqual(hit5List(10).slice(0, 4), L.slice(0, 4)); // sempre gli stessi
+  // programmati entro SEQ5_LEAD s, con l'indice
+  const h = L[2];
+  assert.deepEqual(seq5Hits(h.at - SEQ5_LEAD * 2), []);
+  const x = seq5Hits(h.at - 0.05);
+  assert.equal(x.length, 1);
+  assert.equal(x[0][0], h.name);
+  assert.ok(Math.abs(x[0][1] - 0.05) < 1e-9);
+  assert.equal(x[0][2], 2);
+  assert.deepEqual(seq5Hits(h.at + 0.05), []);
+  assert.deepEqual(seq5Hits(1), []);
+  const M = musicLevels({ al: { get: () => -1 }, dayLen: 4000 }, { night: 0, pop: 0 }, { brano: "loop5", elapsed: h.at - 0.1 }, null);
+  assert.deepEqual(M._hits.map((q) => q[0]), [h.name]);
+  assert.equal(M._hits.some((q) => q[0] === undefined), false);
+  assert.equal(musicLevels({ al: { get: () => -1 }, dayLen: 4000 }, { night: 0, pop: 0 }, { brano: "loop4", elapsed: 10 }, null)._hits, undefined);
+});
