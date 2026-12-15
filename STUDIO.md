@@ -18944,3 +18944,38 @@ aspetta anche la room giusta nell'iframe (`?room=lvl02`, `?room=menu`), e
 l'uscita riporta i due indirizzi letti. In locale non si riproduce
 (neanche con la CPU 6 volte piu' lenta: la vecchia passa); la nuova passa,
 anche rallentata.
+
+### 9.323 Il menu principale che resta solo erba
+
+*Richiesta:* "nel menù principale dopo un po' sparisce tutto tranne lo
+sfondo verde" (sul sito pubblicato, 0.2623, tornando dalla schermata della
+schermaglia): l'interfaccia resta, la scena sparisce.
+
+*Causa:* la minimappa. Nel menu non si disegna (`draw.js`), ma il suo
+input restava: la zona in basso a sinistra (da 20 px dal bordo, 233 x 100
+px per la mappa del menu, 7000 x 3000 a 1/30) era viva e invisibile, e un
+clic li' (nel menu, o nella schermata della schermaglia, che ha i suoi
+controlli in quell'angolo) portava la vista sul punto corrispondente della
+mappa: quasi sempre un angolo vuoto, solo erba. Riprodotto su main con un
+clic in (60, 690): la vista da (1176, 374) a (336, 2028), lo schermo tutto
+verde coi pulsanti sopra. Ora nel menu `hoverMinimap` (manager.js) non
+vede ne' la minimappa ne' i suoi pulsanti: niente trascinamento, niente
+clic mangiati.
+
+*Trovati per strada:*
+- Su questo branch il menu scorreva anche col puntatore sui bordi (o
+  uscito dalla finestra, §6.1 n.82): la .dvmap (§9.270) da' a tutte le
+  mappe la vista che segue `mouser`, la vecchia room del menu non la
+  seguiva (l'unica: le altre 15 la seguono). Ora `cam.follow = null` per il
+  menu (app.js).
+- Dopo una perdita del contesto WebGL (ripristinato) il VAO dei pass
+  (`_passProg`, gl.js) era ancora quello del contesto morto: a ogni pass
+  "bindVertexArray: object does not belong to this context" e il pass non
+  disegnava. Ora il VAO si rifa' coi programmi, alla nuova generazione.
+
+*Verifiche:* nuova prova `menuview.mjs` (nella CI dopo `fullscreen.mjs`):
+tre clic in basso a sinistra, il puntatore sui quattro bordi, poi il
+contesto perso e ripristinato: la vista resta dov'era, niente errori di
+WebGL. Passa qui; col codice di main fallisce (la vista va a (336, 2028),
+gli errori del VAO). `minimap.mjs`, `zoom.mjs`, `skcustom.mjs`,
+`alarms.mjs`, soak di menu e match, 212 test unitari: bene.

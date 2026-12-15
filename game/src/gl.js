@@ -664,7 +664,10 @@ export function gaussPairs(sigma) {
 Object.assign(Renderer.prototype, {
   _passProg(name) {
     const gl = this.gl;
-    this.passProgs = this.passGen === this.generation ? this.passProgs : {};
+    // ([§9.323] dopo una perdita del contesto anche il VAO e' del contesto
+    // morto: si rifa' coi programmi, se no ogni pass falliva, bindVertexArray
+    // "object does not belong to this context", e spariva quello che disegna)
+    if (this.passGen !== this.generation) { this.passProgs = {}; this.passVao = null; }
     this.passGen = this.generation;
     let p = this.passProgs[name];
     if (p) return p;

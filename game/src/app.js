@@ -303,6 +303,9 @@ async function main() {
   // finestra (sopra i 32 px) mostrando la freccia.
   canvas.style.cursor = "none";
   const cam = new Camera(room.width, room.height, room.views[0]);
+  // [§9.323] il menu non scorre col puntatore (come la sua room di prima,
+  // senza "follow"): la .dvmap da' a tutte le mappe la vista che segue mouser
+  if (roomName === "menu") cam.follow = null;
   audio.cam = cam; // §9.137: il volume secondo la distanza dalla vista
   audio.world = roomName !== "menu"; // §9.139: la battaglia di sfondo del menu e' muta
   audio.musicRoom = true; // §9.143: la musica in partita; [§9.280] anche nel menu principale (il brano 3)

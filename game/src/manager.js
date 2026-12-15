@@ -309,6 +309,15 @@ export class Manager {
   hoverMinimap(input, cam, roomW, roomH) {
     const g = this.g, px = input.x, py = input.y, H = cam.cssH, s = this.mmScale();
     const mw = roomW / s, mh = roomH / s;
+    // [§9.323] nel menu la minimappa non si disegna (draw.js): niente
+    // pulsanti ne' zona sotto il puntatore. Prima la zona c'era, invisibile,
+    // in basso a sinistra: un clic li' (anche dalla schermata della
+    // schermaglia) portava la vista in un angolo vuoto della mappa del
+    // menu, e restava solo l'erba
+    if (this.room === "menu") {
+      this.minimHover = this.minimViewHover = this.minimPlusHover = this.minimMinusHover = this.minimViewHoverBis = 0;
+      return;
+    }
     if (g.minim === 1) {
       this.minimHover = +(px > 20 && px < 20 + mw && py > H - 20 - mh && py < H - 20);
       const bx = px > 35 + mw && px < 65 + mw;
