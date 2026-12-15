@@ -18602,3 +18602,28 @@ nella parte senza pulsanti.
   spostato a meta' schermo; il pennello con le particelle dell'erba in alto
   a destra, il riquadro dell'erba sopra, dentro, a sinistra di "Indietro";
   il posto dopo il ricaricamento.
+
+### 9.315 Vittoria e sconfitta: effetti molto piu' leggeri
+
+*Richiesta:* "smorziamo un po' l'animazione gialla e quella [rossa], sono
+troppo tamarre, lasciamole molto molto leggere" (la vittoria, raggi e luce
+d'oro, §9.298; la sconfitta, il fuoco rosso, §9.297).
+
+- *Una manopola per effetto* (`endfx.js`): `power`, quanto si vedono gli
+  effetti attorno al glifo, moltiplica la trasparenza di tutti: vittoria
+  0,3 (la luce dietro, i raggi, i bagliori dei tre squilli, l'alone, le
+  onde ad anello, le scintille, i granelli, il lampo, il riflesso sul
+  glifo), sconfitta 0,35 (fumo, il calore in fondo e sotto il glifo, le
+  fiamme, l'alone, il lampo, le faville, il riflesso rovente). Il glifo e
+  la sua ombra restano come sono.
+- *Meno particelle*: vittoria 12 raggi (erano 20), 12 granelli al secondo
+  (34), 10 scintille (30); sconfitta 45 fiamme al secondo dietro il glifo
+  (120), 40 in fondo allo schermo (110), 6 faville a colpo (16). E
+  `reach` 0,7: i raggi e le onde della vittoria piu' corti.
+- I tempi non cambiano (tutto resta a tempo col suono: i tre squilli, il
+  glifo sull'accordo, le onde sui bassi; il fuoco col volume).
+- *Verifica.* `endfx.test.mjs` (i tempi, invariati) e tutti i test
+  passano. Nel browser (livello 1, 1600 x 900, foto a 0,5/1/1,5/2,5/4,5 s
+  prima e dopo): la vittoria col glifo d'oro, un alone e raggi appena
+  accennati, l'anello quasi trasparente; la sconfitta con la bandiera scura
+  su un rosso tenue e un fuoco in fondo appena visibile. Nessun errore.
