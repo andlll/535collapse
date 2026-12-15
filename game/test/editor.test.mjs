@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { settingsLayout, settingsHit, editorLayout, hitTest, PANEL_EDGE, BACK_BTN, EditorView, TOOLS, ACTIONS, EDITS, LABEL, DESC, EDITOR_TEXTS, VIEW_MIN, VIEW_MAX, VIEW_MARGIN,
          openLayout, TEMPLATES, mapLabel, paletteLayout, confirmLayout, brushLayout, BRUSH_W, BRUSH_SPACING, brushSpacing, symLayout,
-         lineLayout, segDist, LINE_MIN, LINE_MAX, LINE_DEFAULT, LINE_KEY, lineKind, fogLayout, fogValue, sliderValue, sliderPos, roundTo, slAt, PEAK_RANGE } from "../src/editor.js";
+         lineLayout, segDist, LINE_MIN, LINE_MAX, LINE_DEFAULT, LINE_KEY, lineKind, fogLayout, fogValue, sliderValue, sliderPos, roundTo, slAt, PEAK_RANGE, meadowLayout, MEADOW_HEAD } from "../src/editor.js";
 import { EditScene, CATALOG, variantOf, SYSTEM, START, HOUSES, paletteItems, stylesOf, catalogObjects, allowedObjects,
          mirrorPoint, mirrorDelta, freePluses, wallStep, wallPluses, GATE_SWAP, sideLook, paletteCount, boxTouches, boxInside } from "../src/editmap.js";
 import { newMap, MAP_FORMAT, roomToScenario, scenarioToRoom, validateMap, testRoom, TEST_ROOM, sidesOk, redStart, assignSides,
@@ -1030,4 +1030,19 @@ test("§9.317 le mura oltre il bordo della mappa", { skip: !existsSync(OBJECTS) 
   // a filo del bordo (2 px): ancora porta
   assert.ok(boxInside([-2, 10, 400, 40], Wm, Hm) && !boxInside([-3, 10, 400, 40], Wm, Hm));
   assert.ok(EDITOR_TEXTS.includes("A wall that goes off the map can't become a gate."));
+});
+
+test("§9.318: il riquadro delle particelle del Bouquet si chiude", () => {
+  const P = editorLayout(1600, 900).panel;
+  const A = meadowLayout(P), C = meadowLayout(P, false);
+  assert.ok(A.open && A.groups.length > 0, "aperto di partenza");
+  assert.ok(!C.open && C.groups.length === 0, "chiuso: niente particelle");
+  assert.equal(C.box[3], A.box[3], "resta attaccato al pannello");
+  assert.equal(C.box[3] - C.box[1], MEADOW_HEAD, "chiuso: la sola riga del titolo");
+  assert.ok(A.box[3] - A.box[1] > MEADOW_HEAD + 100);
+  for (const L of [A, C]) {
+    assert.deepEqual(L.head, [L.box[0], L.box[1], L.box[2], L.box[1] + MEADOW_HEAD], "la riga del titolo in cima");
+    assert.ok(L.arrow[0] > L.box[0] && L.arrow[0] < L.box[2] && L.arrow[1] > L.head[1] && L.arrow[1] < L.head[3], "la freccia nella riga");
+    assert.ok(L.groups.every((G) => G.tip[1] >= L.head[3] && G.track[2] > L.head[3]), "le particelle sotto il titolo");
+  }
 });

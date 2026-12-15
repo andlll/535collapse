@@ -174,6 +174,33 @@ const sand = await E(() => ({ bg: (window.__editor.scene.map.patches || []).map(
 check("una macchia di sabbia", sand.bg.includes("sabbia") && sand.tex, JSON.stringify(sand));
 await page.screenshot({ path: join(SHOTS, "sabbia.png") });
 
+// [§9.318] il riquadro delle particelle si chiude e si riapre con un clic
+// sulla riga del titolo: chiuso resta solo quella, gli slider spariscono e
+// il clic li' non dipinge; riaperto torna com'era
+{
+  await page.mouse.click((tab.x1 + tab.x2) / 2, (tab.y1 + tab.y2) / 2); await settle();
+  const open0 = await E(() => window.__editor.meadowLayout());
+  check("[§9.318] aperto di partenza", open0.open && open0.groups.length > 0, JSON.stringify(open0.box));
+  await page.screenshot({ path: join(SHOTS, "erba_aperto.png") });
+  const n0 = await E(() => (window.__editor.scene.map.meadows || []).length);
+  const hx = (open0.head[0] + open0.head[2]) / 2, hy = (open0.head[1] + open0.head[3]) / 2;
+  await page.mouse.click(hx, hy); await settle();
+  const shut = await E(() => window.__editor.meadowLayout());
+  check("[§9.318] chiuso col clic sul titolo", !shut.open && !shut.groups.length && shut.box[3] === open0.box[3] && shut.box[1] > open0.box[1] + 100,
+        JSON.stringify(shut.box));
+  check("[§9.318] il clic non ha dipinto", (await E(() => (window.__editor.scene.map.meadows || []).length)) === n0);
+  await page.screenshot({ path: join(SHOTS, "erba_chiuso.png") });
+  // chiuso resta chiuso cambiando scheda e tornando
+  const fog = B.tabs.find((q) => q.kind !== "grass");
+  await page.mouse.click((fog.x1 + fog.x2) / 2, (fog.y1 + fog.y2) / 2); await settle();
+  await page.mouse.click((tab.x1 + tab.x2) / 2, (tab.y1 + tab.y2) / 2); await settle();
+  const back = await E(() => window.__editor.meadowLayout());
+  check("[§9.318] resta chiuso tornando sulla scheda", !back.open);
+  await page.mouse.click((back.head[0] + back.head[2]) / 2, (back.head[1] + back.head[3]) / 2); await settle();
+  const again = await E(() => window.__editor.meadowLayout());
+  check("[§9.318] riaperto col clic", again.open && JSON.stringify(again.box) === JSON.stringify(open0.box));
+}
+
 // "Prova mappa": l'erba nel gioco
 await E(() => {
   const s = window.__editor.scene;

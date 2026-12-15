@@ -18688,3 +18688,29 @@ convertito in porta".
   dentro e uno mezzo fuori, Q: porta solo il primo (100 oro), l'avviso in
   alto; prima, il cantiere oltre il bordo costruito e il prolungamento
   vero col mouse fino al cantiere a x 7094 su 7000.
+
+### 9.318 Il riquadro delle particelle del Bouquet si chiude
+
+*Richiesta:* "Editor nel pennello bouquet rendiamo collassabile/espandibile
+la parte sopra con la scelta delle particelle altrimenti sugli schermi
+piccoli occupa troppo spazio. Di default è aperta".
+
+*Fatto (game/src/editor.js):* `meadowLayout(panel, open = true)`. La riga
+del titolo ("Particles every 100 x 100 px", alta `MEADOW_HEAD` = 44 px) e'
+il pulsante: un clic chiude il riquadro, un altro lo riapre. A destra c'e'
+la freccia delle schede delle opzioni (`ico_sk_freccia`, come la
+tavolozza e la colonna). Punta in giu' da aperto (si chiude verso il
+pannello) e in su da chiuso, piu' chiara col puntatore sopra. Chiuso,
+resta la sola riga del titolo, attaccata al pannello; non ci sono slider e
+il clic li' non dipinge. Lo stato e' `ed.meadowOpen`, aperto di partenza
+a ogni apertura dell'editor, e resta com'e' cambiando scheda o strumento.
+Lo usano tutte le chiamate (slider, puntatore, disegno, riquadri sopra il
+pannello per lo spostamento del §9.314, l'aggancio `__editor.meadowLayout`).
+Il pannello spostato si riadatta da solo all'altezza nuova.
+
+*Verifiche:* `npm test` 209 (una prova nuova: chiuso, la sola riga del
+titolo, stessa base, niente particelle; la riga e la freccia in cima).
+`test/browser/meadows.mjs` ha una parte nuova: aperto di partenza; clic sul
+titolo, chiuso e niente chiazze nuove; resta chiuso passando a un'altra
+scheda e tornando; riaperto, il riquadro di prima. Le foto aperto/chiuso
+sono state guardate.
