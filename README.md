@@ -85,7 +85,7 @@ col puntatore uscito dalla finestra; nelle opzioni grafiche si può
 bloccare il mouse nella finestra), X/Z o la rotella per lo zoom (morbido, §9.83), J per
 andare all'ultimo allarme d'attacco della minimappa (§9.108),
 **F3** per il pannello di diagnostica (anche `?diag=1`: tempo CPU e, se
-il browser lo espone, tempo GPU per frame); `?musica=loop3` (o `loop1`, `loop2`, `loop4`) per ascoltare un brano solo in qualunque room (§9.277; il brano 4 e' quello del menu principale, §9.287, che parte con una dissolvenza di 3 s e tutte le parti tranne le percussioni, che entrano due giri dopo, §9.292; ogni room scarica e decodifica solo i brani della sua scaletta, nella barra di caricamento, §9.290); `?fps=30` per il
+il browser lo espone, tempo GPU per frame); `?musica=loop3` (o `loop1`, `loop2`, `loop4`, `loop5`) per ascoltare un brano solo in qualunque room (§9.277; il brano 4 e' quello del menu principale, §9.287, che parte con una dissolvenza di 3 s e tutte le parti tranne le percussioni, che entrano due giri dopo, §9.292; ogni room scarica e decodifica solo i brani della sua scaletta, nella barra di caricamento, §9.290); `?fps=30` per il
 tetto a 30 fps. Nelle opzioni grafiche "Quality" (Alta, Media, Bassa)
 disegna il mondo a risoluzione ridotta sugli schermi ad alta densita',
 lasciando nitida l'interfaccia (e, in Media e Bassa, l'erba piu' rada);

@@ -18979,3 +18979,48 @@ contesto perso e ripristinato: la vista resta dov'era, niente errori di
 WebGL. Passa qui; col codice di main fallisce (la vista va a (336, 2028),
 gli errori del VAO). `minimap.mjs`, `zoom.mjs`, `skcustom.mjs`,
 `alarms.mjs`, soak di menu e match, 212 test unitari: bene.
+
+### 9.324 Il brano 5, "Camomille": i loop
+
+Richiesta dell'autore (15 dicembre 2026, stessa PR, 0.2624), con cinque WAV:
+"e' in 5/4 e si sviluppa attorno a dei violini picked che rimangono
+costanti per tutto il pezzo. Gli altri loop che ti allego si attivano piano
+piano, sia quello 'around the head' che quello del fagotto, a tre altezze
+diverse, in modo da variare ogni tanto l'altezza di quel suono (a livello di
+pitch)". Poi arriveranno dei suoni "secchi", da suonare a caso, non in loop
+(da fare).
+
+- **I file** (`nuovi/audio/loop5_*.wav`, Ableton, WAV 16 bit, 32 kHz
+  stereo): i violini e "around the head" da 22,5 s (720000 campioni), il
+  fagotto 1 da 12,5 s, il 2 e il 3 da 15 s. Tutti multipli di 2,5 s, una
+  battuta di 5/4 a 120 bpm: 9, 5 e 6 battute. Il 2 e il 3 hanno l'ultima
+  battuta di coda (-46 e -52 dB); il fagotto 1 suona fino all'ultimo
+  campione. Al giro nessun salto (il fagotto 1: 0,002, meno dei passi
+  vicini): niente `raccordo_ms`.
+- **La sequenza** (music.js SEQ5, seq5Levels, seq5Next): i violini sempre;
+  around the head dal secondo giro (22,5 s), su in un giro intero; il
+  fagotto dal terzo (45 s, battuta 18: l'inizio di un giro da 6 battute),
+  la prima volta su in un suo giro (15 s). Un'altezza alla volta, per 2-4
+  giri interi, poi un'altra delle tre, sull'inizio di un suo giro: subito
+  fra la 2 e la 3 (stessa misura), se no al primo inizio dopo la fine della
+  vecchia (fra 1 e 2-3 i giri si sfasano: da 0 a 5 battute senza fagotto,
+  un respiro). La vecchia esce 0,5 s prima della fine del suo ultimo giro
+  (sulla coda; se no si sentirebbe ripartire il suo primo attacco). Quale
+  altezza e per quanto: un generatore con un seme fisso, la stessa sequenza
+  a ogni ascolto, senza ripetizioni a vista (nei primi 5'30": 2, 3, 2, 3, 1,
+  2...; su un'ora le tre altezze per tempi simili, ~10% di respiri). Entrate
+  e uscite programmate sul campione (`_at`, come il brano 4, §9.289).
+- **I volumi** (audio.json, gain 2 per tutte e cinque, +6 dB): i file sono
+  bassi (-30 LUFS l'uno); il brano al pieno era a -26,5 LUFS, ora -20,5 come
+  gli altri, picco -7 dB. L'equilibrio fra le parti e' quello dell'autore (il
+  fagotto 3 e' 3,4 dB sotto gli altri due).
+- **Dove**: per ora in nessuna scaletta, si ascolta con `?musica=loop5` in
+  qualunque room (da decidere con l'autore). +2,8 MB di MP3 (256 kbit/s).
+- CREDITI.md, README (`?musica=loop5`).
+- Prove: test di unita' (violini sempre; la salita di around the head; la
+  prima entrata del fagotto; le frasi: 2-4 giri interi, un'altezza diversa
+  dalla precedente, sull'inizio di un suo giro, mai due insieme, tutte e
+  tre; entrate e uscite programmate; dal manager). Nel browser,
+  `?musica=loop5`: le cinque parti decodificate con la durata del taglio,
+  i violini al volume, le altre a zero, senza errori. Un'anteprima di 5'30"
+  mixata coi volumi e i tempi del gioco, per l'autore (-21,2 LUFS).

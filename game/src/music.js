@@ -51,6 +51,10 @@ export const BRANI = {
   // ([§9.292] fadeIn: s di dissolvenza in entrata di tutto il brano, quando
   // il suo turno comincia; audio.js, sul volume della musica)
   loop4: { parts: ["musica4_organ", "musica4_string1", "musica4_evil", "musica4_sub", "musica4_string2", "musica4_drums"], cycle: 16 * 16.41028125, fadeIn: 3 },
+  // [§9.324] il brano 5 ("Camomille", in 5/4, battute da 2,5 s): i violini e
+  // "around the head" da 22,5 s (9 battute), il fagotto a tre altezze, da
+  // 12,5 s (5 battute) e due da 15 (6); la sequenza: SEQ5
+  loop5: { parts: ["musica5_violin", "musica5_head", "musica5_fag1", "musica5_fag2", "musica5_fag3"], cycle: 22.5 },
 };
 // con quale costante di tempo (s) una parte segue il suo volume, in salita e
 // in discesa (audio.js); le altre MUSIC_TAU di audio.js
@@ -69,6 +73,14 @@ export const PART_TAU = {
   musica3_1: [2, 2],
   musica3_2: [2, 2],
   musica3_3: [2, 2],
+  // ([§9.324] il brano 5: around the head segue da vicino la sua salita
+  // lenta; il fagotto entra sul primo campione del suo giro, con un attacco
+  // di qualche decimo, ed esce sulla coda del suo ultimo giro: SEQ5)
+  musica5_violin: [0.5, 2],
+  musica5_head: [0.5, 2],
+  musica5_fag1: [0.15, 0.12],
+  musica5_fag2: [0.15, 0.12],
+  musica5_fag3: [0.15, 0.12],
   musica2_piano: [0.6, 2.5],
   musica2_bass: [0.25, 2.5],   // (insegue la rampa da vicino)
   musica2_dr1: [0.5, 2.5],
@@ -196,6 +208,89 @@ export function seq4Next(t) {
   return out;
 }
 
+// [§9.324, richiesta dell'autore: "si sviluppa attorno a dei violini picked
+// che rimangono costanti per tutto il pezzo. Gli altri loop [...] si
+// attivano piano piano, sia quello 'around the head' che quello del
+// fagotto, a tre altezze diverse, in modo da variare ogni tanto l'altezza
+// di quel suono"] Il brano 5 non segue la partita:
+// - i violini sempre;
+// - around the head dal secondo giro dei violini (headAt), su in un giro
+//   intero (headRamp, smoothstep), poi resta;
+// - il fagotto dal terzo giro (fagAt, 45 s: battuta 18, l'inizio di un giro
+//   delle altezze da 6 battute), la prima volta su piano in un suo giro
+//   (fagRamp); suona un'altezza sola alla volta, per 2-4 giri interi
+//   (phrases), poi passa a un'altra delle tre. L'altezza nuova entra
+//   sull'inizio di un suo giro: subito, se i due giri hanno la stessa
+//   misura (2 e 3, 15 s), se no al primo inizio dopo la fine della vecchia
+//   (1 e 2-3 si sfasano: fino a 5 battute di respiro, senza fagotto). La
+//   vecchia esce exitLead s prima della fine del suo ultimo giro (le 2 e 3
+//   finiscono con una battuta di coda; senza, ripartirebbe il loro primo
+//   attacco). Quante volte e quale altezza: un generatore con un seme fisso
+//   (mulberry32), la stessa sequenza a ogni ascolto, che non si ripete.
+// Le parti partono tutte insieme (audio.js), quindi ogni giro del fagotto
+// comincia su una battuta. Le entrate e le uscite si programmano sul
+// campione (seq5Next, come il brano 4).
+export const SEQ5 = {
+  bar: 2.5,          // s: una battuta in 5/4
+  headAt: 22.5, headRamp: 22.5,
+  fagAt: 45, fagFirst: "musica5_fag2", fagRamp: 15,
+  phrases: [2, 4],   // giri di un'altezza, da .. a
+  exitLead: 0.5,     // s: l'uscita prima della fine dell'ultimo giro
+  seed: 5,
+};
+export const SEQ5_FAG = { musica5_fag1: 12.5, musica5_fag2: 15, musica5_fag3: 15 }; // s: il giro di ogni altezza
+export const SEQ5_LEAD = 0.2;
+const mulberry32 = (a) => () => {
+  a = (a + 0x6d2b79f5) | 0;
+  let t = Math.imul(a ^ (a >>> 15), 1 | a);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+// le frasi del fagotto { name, start, end } (s dall'inizio del brano), fino
+// a coprire `t` (dal seme: le stesse a ogni chiamata; si allungano a
+// richiesta)
+let fag5Cache = null;
+export function fag5Phrases(t) {
+  if (!fag5Cache) fag5Cache = { rnd: mulberry32(SEQ5.seed), list: [] };
+  const C = fag5Cache, L = C.list, names = Object.keys(SEQ5_FAG);
+  const [lo, hi] = SEQ5.phrases;
+  while (!L.length || L[L.length - 1].end <= t) {
+    const prev = L[L.length - 1];
+    let name = SEQ5.fagFirst, start = SEQ5.fagAt;
+    if (prev) {
+      const others = names.filter((n) => n !== prev.name);
+      name = others[Math.floor(C.rnd() * others.length)];
+      const len = SEQ5_FAG[name];
+      start = Math.ceil(prev.end / len - 1e-9) * len; // il primo inizio di un suo giro dopo la vecchia
+    }
+    const n = lo + Math.floor(C.rnd() * (hi - lo + 1));
+    L.push({ name, start, end: start + n * SEQ5_FAG[name] });
+  }
+  return L;
+}
+export function seq5Levels(t) {
+  const out = { musica5_violin: 1, musica5_head: t >= SEQ5.headAt ? smooth01((t - SEQ5.headAt) / SEQ5.headRamp) : 0 };
+  for (const n of Object.keys(SEQ5_FAG)) out[n] = 0;
+  if (t >= SEQ5.fagAt) {
+    const L = fag5Phrases(t), p = L.find((q) => t >= q.start && t < q.end - SEQ5.exitLead);
+    if (p) out[p.name] = p === L[0] ? smooth01((t - p.start) / SEQ5.fagRamp) : 1;
+  }
+  return out;
+}
+// i cambi del fagotto entro SEQ5_LEAD s: { nome: [volume, fra quanti s] }
+// (audio.js `_at`): l'entrata sul primo campione del giro, l'uscita sulla
+// coda. La prima entrata no: sale da sola (seq5Levels).
+export function seq5Next(t) {
+  if (!(t >= 0)) return {};
+  const out = {};
+  for (const [k, p] of fag5Phrases(t + SEQ5_LEAD).entries()) {
+    const din = p.start - t, dout = p.end - SEQ5.exitLead - t;
+    if (k > 0 && din > 0 && din <= SEQ5_LEAD) out[p.name] = [1, din];
+    if (dout > 0 && dout <= SEQ5_LEAD) out[p.name] = [0, dout];
+  }
+  return out;
+}
+
 const turn = (b) => Math.max(1, Math.round(MUSIC.segment / BRANI[b].cycle)) * BRANI[b].cycle;
 // la scaletta di una room: segs [brano, durata s] a turno (una durata
 // Infinity: un brano solo); full: il primo turno parte al pieno
@@ -303,6 +398,12 @@ export function musicLevels(m, g, info = null, w = null) {
     const t = (info.offset || 0) + (info.played || 0) + info.elapsed;
     Object.assign(out, seq4Levels(t));
     out._at = seq4Next(t); // §9.289: i cambi sul primo campione del giro dopo
+  }
+  // [§9.324] il brano 5: violini, around the head, il fagotto (SEQ5)
+  if (info && info.brano === "loop5") {
+    const t = (info.offset || 0) + (info.played || 0) + info.elapsed;
+    Object.assign(out, seq5Levels(t));
+    out._at = seq5Next(t);
   }
   if (info && info.brano === "loop2") {
     const d = drums(m, w, info);
