@@ -19091,3 +19091,18 @@ pezzo, sicuramente e' cosi' su around the head e quello dei violini".
   vecchia esce nello stesso istante in cui entra la nuova); nel browser le
   parti decodificate a 20 e 12,5 s, senza errori. Anteprima rifatta dagli
   MP3 del gioco (-20,8 LUFS, picco -6,9 dB).
+
+### 9.327 Il brano 4: il sub bass 3 dB piu' basso
+
+Richiesta dell'autore (15 dicembre 2026, stessa PR, 0.2624), ascoltando
+l'MP3 del brano 4: "abbassa un po' il volume del sub bass che con le
+airpods spacca le orecchie".
+
+- audio.json `musica4_sub`: gain da 0,29 a 0,205 (-3 dB, come l'evil bass
+  in §9.288). Il sub da solo nel gioco da -21,5 a -24,5 LUFS.
+- Il sub e' quasi tutto il volume del brano (§9.287): il ciclo del menu,
+  mixato coi volumi del gioco (3'50" dall'avvio al ritorno all'organ), da
+  -21,3 a -23,6 LUFS, picco da -8,0 a -9,5 dB. Le altre parti restano dove
+  sono: il brano ora e' ~2-3 dB sotto gli altri. Da sentire con l'autore se
+  alzare le altre cinque.
+- MP3 del ciclo rifatto per l'autore.
