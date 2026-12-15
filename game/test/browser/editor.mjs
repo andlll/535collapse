@@ -68,13 +68,10 @@ const res = {};
 const slAt = (G, n, i) => [G.track[0] + ((G.track[1] - G.track[0]) * i) / (n - 1), G.track[2]];
 // [§9.263] gli slider senza passi: il punto della guida del valore v (fra min e max)
 const slTo = (G, min, max, v) => [G.track[0] + ((G.track[1] - G.track[0]) * (v - min)) / (max - min), G.track[2]];
-// [§9.188] il pannello "Salva mappa": dove (nel browser, su file), poi Salva
-const saveIn = async ({ browser: inBrowser, file }) => {
+// [§9.188] il pannello "Salva mappa": Salva ([§9.311] su file, e la copia
+// nel browser: niente piu' scelta del posto)
+const saveIn = async () => {
   await page.waitForSelector('.net-panel [data-net="save"]');
-  for (const [k, want] of [["browser", inBrowser], ["file", file]]) {
-    const b = page.locator(`.net-panel [data-net="where-${k}"]`);
-    if ((await b.evaluate((el) => el.classList.contains("primary"))) !== want) await b.click();
-  }
   await page.locator('.net-panel [data-net="save"]').click();
 };
 let ok = true;
@@ -234,7 +231,7 @@ await click(L2.back[0], L2.back[1]);
 await click(...at(C.buttons[0]));
 await page.waitForSelector('.net-panel [data-net="save"]');
 await page.fill(".net-panel input", "Uscita");
-await saveIn({ browser: true, file: false });
+await saveIn();
 await page.waitForURL(/room=menu/, { timeout: 20000 });
 await page.waitForFunction(() => window.__game && window.__game.ready, null, { timeout: 120000 });
 check("Salva: salvata, poi il menu", true);
@@ -296,30 +293,30 @@ await page.keyboard.press("Delete"); await page.waitForTimeout(150);
 check("Canc toglie anche la gemella", (await page.evaluate(() => window.__editor.scene.map.instances.length)) === 0);
 await page.keyboard.down("Control"); await page.keyboard.press("KeyZ"); await page.keyboard.up("Control"); await page.waitForTimeout(150);
 check("annulla le rimette tutte e due", (await page.evaluate(() => window.__editor.scene.map.instances.length)) === 2);
-// Ctrl+S: la prima volta il pannello, solo nel browser
+// Ctrl+S: la prima volta il pannello ([§9.311] il nome, Salva e Annulla:
+// niente scelta del posto); [§9.188] dove "Salva con nome" e' rifiutata
+// (l'iframe di un portale) il file si scarica, e la copia va nel browser
+await page.evaluate(() => { window.__fs.mode = "deny"; });
 await page.mouse.move(700, 300);
 await page.keyboard.down("Control"); await page.keyboard.press("KeyS"); await page.keyboard.up("Control");
-check("il pannello: nel browser e su file, di partenza", await page.waitForSelector('.net-panel [data-net="save"]').then(() => page.evaluate(() =>
-  ["browser", "file"].every((k) => document.querySelector(`.net-panel [data-net="where-${k}"]`).classList.contains("primary")))));
-await saveIn({ browser: true, file: false });
+check("il pannello: il nome e Salva, senza scegliere dove", await page.waitForSelector('.net-panel [data-net="save"]').then(() => page.evaluate(() =>
+  !document.querySelector('.net-panel [data-net^="where-"]') && document.querySelectorAll(".net-panel input").length === 1)));
+const [dl] = await Promise.all([page.waitForEvent("download"), saveIn()]);
 await page.waitForFunction(() => window.__editor.ed.mapId && !window.__editor.ed.dom && !window.__editor.dirty(), null, { timeout: 10000 });
-check("salvata nel browser", true);
-// [§9.188] su file dove "Salva con nome" e' rifiutata (l'iframe di un portale): il download
-await page.evaluate(() => { window.__fs.mode = "deny"; });
-await click(btn3("save").x, btn3("save").y);
-await page.waitForSelector('.net-panel [data-net="save"]');
-const [dl] = await Promise.all([page.waitForEvent("download"), saveIn({ browser: false, file: true })]);
+check("salvata: la copia nel browser", true);
 const { tmpdir } = await import("node:os"), { join } = await import("node:path"), fs = await import("node:fs"), zlib = await import("node:zlib");
 const file = join(tmpdir(), "editor-prova-" + process.pid + ".dvmap");
 await dl.saveAs(file);
 const json = JSON.parse(zlib.gunzipSync(fs.readFileSync(file)).toString("utf8"));
 check("file .dvmap", dl.suggestedFilename() === "dustveil-Prova-editor.dvmap" && json.format === "535-scenario" && json.instances.length === 2 && json.symmetry === undefined && json.cpu.style === "static");
 check("scaricato: non collegato", await page.evaluate(() => !window.__editor.ed.file));
-// [§9.188] "Salva con nome": il file resta collegato; Ctrl+S lo riscrive (e il
-// browser), senza pannello; il file si riapre collegato
+// [§9.188] "Salva con nome": il file resta collegato; Ctrl+S lo riscrive (e la
+// copia nel browser), senza pannello; il file si riapre collegato. ([§9.311]
+// senza un file collegato Ctrl+S apre di nuovo il pannello)
 await page.evaluate(() => { window.__fs.mode = "ok"; });
-await click(btn3("save").x, btn3("save").y);
-await saveIn({ browser: true, file: true });
+await page.mouse.move(700, 300);
+await page.keyboard.down("Control"); await page.keyboard.press("KeyS"); await page.keyboard.up("Control");
+await saveIn();
 await page.waitForFunction(() => window.__editor.ed.file && !window.__editor.ed.dom && !window.__editor.dirty(), null, { timeout: 20000 });
 check("Salva con nome: collegato", await page.evaluate(() => window.__editor.ed.file.name === "dustveil-Prova-editor.dvmap" && window.__fs.writes === 1));
 await page.evaluate(() => window.__editor.scene.add([{ object: "miniera_oro", x: 3000, y: 1000, scale_x: 1, scale_y: 1, rotation: 0 }]));
@@ -335,7 +332,7 @@ const written = await page.evaluate(async () => {
 check("Ctrl+S riscrive il file collegato", written.n === 3 && !written.panel);
 await page.evaluate(() => { window.__fs.mode = "abort"; window.__editor.ed.file = null; });
 await click(btn3("save").x, btn3("save").y);
-await saveIn({ browser: false, file: true });
+await saveIn();
 await page.waitForTimeout(300);
 check("Salva con nome annullata: il pannello resta", await page.evaluate(() => !!window.__editor.ed.dom && window.__fs.writes === 2));
 await page.keyboard.press("Escape"); await page.waitForTimeout(150);
@@ -467,7 +464,7 @@ const cover = await page.evaluate(() => (window.__editor.scene.map.cover || "").
 check("la copertina 720 x 480", coverDims[0] === 720 && coverDims[1] === 480 && /^data:image\/(webp|jpeg);base64,/.test(cover));
 await page.mouse.move(700, 300);
 await page.keyboard.down("Control"); await page.keyboard.press("KeyS"); await page.keyboard.up("Control");
-await saveIn({ browser: true, file: false });
+await saveIn();
 await page.waitForFunction(() => window.__editor.ed.mapId && !window.__editor.ed.dom, null, { timeout: 10000 });
 const id4 = await page.evaluate(() => window.__editor.ed.mapId);
 await page.goto(`${base}/index.html?room=editor`);

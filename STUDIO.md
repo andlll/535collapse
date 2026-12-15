@@ -18508,3 +18508,34 @@ della schermaglia.
   copertina dal pulsante sulla foto, "Riempi tutta la mappa" col
   lastricato e di nuovo col prato) e `skcustom.mjs`; le foto della
   schermata a 1280 x 720 e 1920 x 1080, con e senza copertina.
+
+### 9.312 Editor: "Salva mappa" solo su file
+
+*Richiesta:* nel pannello "Salva mappa" il titolo al centro, "Nome"
+allineato a sinistra, via "Dove" coi suoi due pulsanti (nel browser, su
+file): la mappa e' fatta per essere passata in giro, Salva salva su file
+e basta.
+
+- *Il pannello* (`editor.js` openSave): il titolo al centro (`netui.js`
+  heading, `center`), il nome con l'etichetta a sinistra larga quanto il
+  suo testo (`line`, `left`), Salva e Annulla. Niente piu' scelta del
+  posto ("Dove", "Nel browser", "Su un file", "Scegli almeno un posto":
+  tolti anche dai testi).
+- *Salva* scrive il file: riscritto se la mappa ne ha uno collegato, se
+  no "Salva con nome" (che lo collega) o il download dove non si puo'.
+  Annullato, non si salva niente e il pannello resta.
+- *La copia nel browser* (decisione dell'autore, fra "solo file" e "file
+  e una copia"): ogni salvataggio ne lascia una nel browser, senza
+  chiederlo, perche' e' da li' che le mappe compaiono nell'elenco della
+  schermaglia e in "Apri mappa" (Le tue mappe); senza, una mappa nuova ci
+  arriverebbe solo con "Apri un file" ogni volta.
+- *Ctrl+S* riscrive il file collegato (e la copia) senza pannello; senza un
+  file collegato (una mappa nuova, una scaricata, una aperta dall'elenco
+  del browser) apre il pannello.
+- *Verifica.* Nel browser `editor.mjs`: il pannello senza scelta del
+  posto; il primo salvataggio dove "Salva con nome" e' rifiutata scarica
+  il file (giusto, non collegato) e lascia la copia nel browser; Ctrl+S
+  riapre il pannello, "Salva con nome" collega il file, Ctrl+S lo
+  riscrive senza pannello; annullato il pannello resta; la mappa si
+  riapre dal browser e dal file. Le foto del pannello a 1920 x 1080 e
+  1280 x 720.

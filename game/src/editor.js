@@ -303,7 +303,6 @@ export const EDITOR_TEXTS = ["Map editor", "Coming soon", "Open map", "This map 
                              "Click: new line. Click on a line: select it.", "Click: add a point. Right click or Enter: finish. Esc: cancel.",
                              "Drag the points. Double click: new point. Del: delete the line. Backspace: delete the point.",
                              // [§9.188] i salvataggi su file, "Prova mappa"
-                             "Where", "In the browser", "To a file", "Choose at least one place.",
                              "A skirmish map needs a red and a blue starting position (Insert, Setup).",
                              "Width and height: whole numbers from {min} to {max}.", // §9.233
                              ...Object.values(TITLE), ...Object.values(LABEL), ...Object.values(DESC), ...CATALOG.map((k) => k.label)];
@@ -1706,7 +1705,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   const INPUT = { display: "block", boxSizing: "border-box", width: "100%", padding: "8px 12px", border: "1px solid rgba(0, 0, 0, .22)",
                   borderRadius: "12px", background: "rgba(255, 255, 255, .95)", font: "15px/1.35 system-ui, sans-serif", color: "#222",
                   webkitUserSelect: "text", userSelect: "text" };
-  const panel = (titleText) => {
+  const panel = (titleText, { center = false } = {}) => {
     const p = new NetPanel({ onEscape: () => close() });
     // ([§9.188] chiudendo, i tasti tenuti si lasciano: il pannello ha fermato
     // il loro rilascio, e il Ctrl+S dopo non scattava piu')
@@ -1715,24 +1714,25 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     ed.hover = null;
     // opaco (sotto ci sono i testi dell'editor), il titolo nel font dei pulsanti
     Object.assign(p.panel.style, { background: "rgba(255, 255, 255, .97)", width: "min(720px, 94vw)" });
-    p.heading(titleText).style.margin = "2px 0 12px";
+    p.heading(titleText, { center }).style.margin = "2px 0 12px";
     return [p, close];
   };
-  // una riga: l'etichetta a sinistra, il resto a destra
-  const line = (p, label) => {
+  // una riga: l'etichetta a sinistra, il resto a destra ([§9.311] left:
+  // l'etichetta allineata a sinistra, larga quanto il suo testo)
+  const line = (p, label, { left = false } = {}) => {
     const row = p._add(document.createElement("div"));
     Object.assign(row.style, { display: "flex", alignItems: "center", gap: "10px" });
     const l = document.createElement("div");
-    Object.assign(l.style, { flex: "0 0 150px" });
-    setDomText(l, label, { font: "overdue", colour: "#222", width: 150 });
+    Object.assign(l.style, { flex: left ? "0 0 auto" : "0 0 150px" });
+    setDomText(l, label, { font: "overdue", colour: "#222", width: 150, ...(left ? { center: false } : {}) });
     const right = document.createElement("div");
     Object.assign(right.style, { flex: "1 1 auto", display: "flex", flexWrap: "wrap", gap: "6px" });
     row.append(l, right);
     return right;
   };
-  const textField = (p, label, value, max, area = false) => {
+  const textField = (p, label, value, max, area = false, opts = {}) => {
     const t = document.createElement(area ? "textarea" : "input");
-    line(p, label).append(t);
+    line(p, label, opts).append(t);
     if (!area) t.type = "text";
     t.maxLength = max; t.value = value; t.spellcheck = false;
     Object.assign(t.style, INPUT, area ? { height: "64px", resize: "none" } : {});
@@ -1948,52 +1948,40 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     draw.setAlpha(1);
     draw.spriteExt(spr, 0, x, y, k, k, 0, col, 0.9);
   };
-  // [§9.188] Salvare: dove la mappa e' collegata (il suo posto nel browser,
-  // il suo file) o, la prima volta, dove si sceglie. where: { browser, file }.
-  // Il file: riscritto se e' collegato, se no "Salva con nome" (che lo
-  // collega) o lo scarica dove non si puo'. Il file prima: se lo si annulla
-  // non si salva niente ("annullato").
-  const saveTo = async (where) => {
+  // [§9.188] Salvare: il file (riscritto se e' collegato, se no "Salva con
+  // nome", che lo collega, o scaricato dove non si puo'; se lo si annulla non
+  // si salva niente: "annullato") e ([§9.311, decisione dell'autore] la
+  // mappa e' fatta per girare: si salva su file e basta, senza scegliere)
+  // una copia nel browser, da cui le mappe compaiono nella schermaglia e in
+  // "Apri mappa"
+  const saveTo = async () => {
     const m = scene.map;
-    if (where.file) {
-      if (ed.file) await writeMapFile(ed.file, m);
-      else {
-        const h = await saveMapAs(m);
-        if (h === null) return "annullato";
-        if (h !== "download") ed.file = h;
-      }
+    if (ed.file) await writeMapFile(ed.file, m);
+    else {
+      const h = await saveMapAs(m);
+      if (h === null) return "annullato";
+      if (h !== "download") ed.file = h;
     }
-    if (where.browser) ed.mapId = await saveMap(m, ed.mapId);
+    ed.mapId = await saveMap(m, ed.mapId);
     markSaved();
     toast(tr("Map saved"));
     return "salvato";
   };
-  // il pannello: il nome, dove (nel browser, su file: tutti e due di
-  // partenza), Salva e Annulla
+  // il pannello: il titolo al centro, il nome, Salva e Annulla
   const openSave = () => {
     const m = scene.map;
     ed.afterSave = null;
-    const [p, close] = panel(tr("Save map"));
+    const [p, close] = panel(tr("Save map"), { center: true });
     // [§9.187] cosa fare dopo aver salvato (uscire, aprire un'altra mappa)
     const after = () => { const a = ed.afterSave; ed.afterSave = null; if (a) a(); };
-    const name = textField(p, tr("Name"), m.name, NAME_MAX);
-    const where = { browser: true, file: true };
-    const places = line(p, tr("Where")), btns = [];
-    const mark = () => { for (const [b, k, label] of btns) { b.classList.toggle("primary", where[k]); p.relabel(b, label, where[k]); } };
-    for (const [k, label] of [["browser", tr("In the browser")], ["file", tr("To a file") + (ed.file && ed.file.name ? ": " + ed.file.name : "")]]) {
-      const b = p.button(places, label, () => { where[k] = !where[k]; mark(); }, { name: "where-" + k });
-      Object.assign(b.style, { minWidth: "0", height: "32px", padding: "0 12px" });
-      btns.push([b, k, label]);
-    }
-    mark();
+    const name = textField(p, tr("Name"), m.name, NAME_MAX, false, { left: true });
     const row = p.row();
     p.button(row, tr("Save"), async () => {
       const n = name.value.trim().slice(0, NAME_MAX);
       if (!n) { p.status(tr("Give the map a name."), "error"); name.focus(); return; }
-      if (!where.browser && !where.file) { p.status(tr("Choose at least one place."), "error"); return; }
       m.name = n;
       try {
-        if ((await saveTo(where)) === "annullato") return;
+        if ((await saveTo()) === "annullato") return;
         close();
         after();
       } catch (e) { console.error(e); p.status(tr("Saving failed"), "error"); }
@@ -2002,13 +1990,13 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     name.focus();
     name.addEventListener("keydown", (e) => { if (e.key === "Enter") row.firstChild.click(); });
   };
-  // Ctrl+S: di nuovo dove la mappa e' collegata (browser, file); se non lo e'
-  // ancora, il pannello. (true se ha salvato; con il pannello aperto, false:
-  // decide il pannello)
+  // Ctrl+S: di nuovo sul file collegato (e la copia nel browser); se non c'e'
+  // un file collegato, il pannello. (true se ha salvato; con il pannello
+  // aperto, false: decide il pannello)
   const quickSave = async () => {
     const m = scene.map;
-    if ((!ed.mapId && !ed.file) || !m.name) { openSave(); return false; }
-    try { return (await saveTo({ browser: !!ed.mapId, file: !!ed.file })) === "salvato"; } catch (e) { console.error(e); toast(tr("Saving failed"), "warning"); return false; }
+    if (!ed.file || !m.name) { openSave(); return false; }
+    try { return (await saveTo()) === "salvato"; } catch (e) { console.error(e); toast(tr("Saving failed"), "warning"); return false; }
   };
   // [§9.188] "Prova mappa": la mappa giocata come schermaglia ("custom", app.js).
   // Prima la sessione dell'editor (la mappa com'e', il suo posto, il file, se
