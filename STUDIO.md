@@ -18470,7 +18470,8 @@ della schermaglia.
   schermaglia, `menu.js` rainCardStep e rainCardDraw, le stesse di
   skRainStep: prima qui gocce ferme disegnate); a sinistra tutta la
   mappa in colonna: la copertina coi suoi pulsanti sopra, il nome, la
-  descrizione, le misure (due caselle) e la password (una casella; il
+  descrizione, le misure (due caselle da un bordo all'altro, la "x" in
+  mezzo, senza "px") e la password (una casella; il
   cestino accanto se la mappa ha gia' il lucchetto). I pulsanti sono
   tondi, con le due icone dell'autore (nuovi/sprites/ed_carica_immagine e
   ed_cestino, 128 px ripuliti e ritagliati; nuovi.json ico_ed_image_add e

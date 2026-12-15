@@ -569,7 +569,7 @@ export function settingsLayout(W, H, hasCover = false, hasLock = false) {
   const br = Math.round(Math.min(30, Math.max(20, ph / 7))), pcx = (photo[0] + photo[2]) / 2, pcy = (photo[1] + photo[3]) / 2;
   const cover = hasCover ? [pcx - br - 6, photo[3] - 12 - br, br] : [pcx, pcy, br];
   const uncover = hasCover ? [pcx + br + 6, photo[3] - 12 - br, br] : null;
-  const fx = ix1, zw = (ix2 - fx - 24 - 34) / 2;
+  const fx = ix1, zw = (ix2 - fx - 24) / 2; // (le due caselle da un bordo all'altro, la "x" in mezzo)
   const sizeW = [fx, sizeRow[1], fx + zw, sizeRow[3]], sizeH = [fx + zw + 24, sizeRow[1], fx + 2 * zw + 24, sizeRow[3]];
   // (il cestino della password, a destra della casella)
   const ur = RH / 2 + 2, unlock = hasLock ? [ix2 - ur, (pwRow[1] + pwRow[3]) / 2, ur] : null;
@@ -1917,10 +1917,8 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     // i pulsanti sulla copertina (e il cestino della password)
     iconButton(SL.cover, "ico_ed_image_add", DARK, h && (h.kind === "cover" || h.kind === "photo"));
     if (SL.uncover) iconButton(SL.uncover, "ico_ed_trash", mergeColour(DARK, TRASH_RED, S.fade.uncover || 0), h && h.kind === "uncover");
-    // le misure: "x" fra le caselle, "px" dopo
-    draw.setFont("overdue"); draw.setColour(c.black); draw.setAlpha(0.8); draw.setHalign("left");
-    draw.text(SL.sizeH[2] + 10, (SL.sizeRow[1] + SL.sizeRow[3]) / 2, "px");
-    draw.setHalign("center");
+    // le misure: "x" fra le caselle
+    draw.setFont("overdue"); draw.setColour(c.black); draw.setAlpha(0.8); draw.setHalign("center");
     draw.text((SL.sizeW[2] + SL.sizeH[0]) / 2, (SL.sizeRow[1] + SL.sizeRow[3]) / 2, "x");
     if (SL.unlock) iconButton(SL.unlock, "ico_ed_trash", mergeColour(DARK, TRASH_RED, S.fade.unlock || 0), h && h.kind === "unlock");
     // i parametri
