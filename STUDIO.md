@@ -18896,6 +18896,22 @@ celle a sinistra a 36 a destra, da 14 sopra a 16 sotto: gruppo, formazione
 a -150 px, nemici fino a +980 px, -300 / +390 px in verticale), a passi di
 2 celle: nella "match" c'e' un posto del tutto libero (gx 40, gy 176).
 
+Lo stesso, nelle prove che venivano dopo e che quindi non giravano:
+- `enemybuildings.mjs` (centro e castello non tiravano: l'edificio stava
+  sul bordo della montagna): la cella piu' lontana da ogni ostacolo
+  (distanza dai blocchi, raggio 21 celle nella "match"; la prova usa
+  +-350 px);
+- `enemydepots.mjs` (un secondo magazzino): la zona della prova (-40..+42
+  celle, -8..+12), e la vera causa: nella "match" nuova c'e' una miniera
+  d'oro a ~1900 px dal posto, un lavoratore ci andava e il nemico gli
+  costruiva un magazzino accanto. La prova toglieva gia' gli alberi della
+  mappa fino a 4500 px (le sole risorse sono le sue): ora anche le miniere
+  (`miniera_oro`, `stone_parent`).
+Controprova: il codice di main con la "match" di main passa entrambe, il
+codice di main con la "match" nuova le fallisce come questo branch: e' la
+mappa, non il gioco.
+
 *Verifiche:* `attackorder.mjs`: tutti i soldati in mischia arrivano a
-colpire, nessuno aspetta piu' di 3 passi in media. Le prove della CI dopo
-`attackorder.mjs`, in locale: in corso.
+colpire, nessuno aspetta piu' di 3 passi in media. `enemybuildings.mjs`,
+`enemydepots.mjs`: ok. Le prove della CI dopo `attackorder.mjs`, in
+locale: in corso.
