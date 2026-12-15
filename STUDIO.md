@@ -18627,3 +18627,21 @@ d'oro, §9.298; la sconfitta, il fuoco rosso, §9.297).
   prima e dopo): la vittoria col glifo d'oro, un alone e raggi appena
   accennati, l'anello quasi trasparente; la sconfitta con la bandiera scura
   su un rosso tenue e un fuoco in fondo appena visibile. Nessun errore.
+
+### 9.316 I glifi della fine del colore della loro scritta
+
+*Richiesta:* il glifo della sconfitta bianco come la scritta "SCONFITTA";
+quello della vittoria (la spada nell'alloro) nero come "VITTORIA".
+
+- `endfx.js`: `DEFEAT_FX.hot` e `cold` sono `c.white`, `VICTORY_FX` `c.black`
+  (i colori delle due scritte in endgame.js): il glifo resta di quel colore
+  dall'inizio alla fine, niente piu' rovente che si raffredda (sconfitta,
+  §9.297) ne' bianco caldo che diventa oro (vittoria, §9.298). Tolti anche
+  i riflessi additivi sul glifo (arancio nella sconfitta, chiaro nella
+  vittoria) e l'ombra bruna sotto quello della vittoria, che l'avrebbero
+  tinto. Gli effetti attorno (§9.315) restano, dietro.
+- *Verifica.* `endfx.test.mjs`: il glifo bianco (sconfitta) e nero
+  (vittoria) quando compare, a 1,5 s, a `coolUntil` e a 10 s; tutti i test
+  passano. Nel browser (livello 1, 1600 x 900, a 1 e 4,5 s, prima e dopo):
+  la bandiera col corvo bianca sul suo alone rosso tenue, la spada
+  nell'alloro nera sulla luce d'oro leggera.

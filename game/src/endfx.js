@@ -29,6 +29,7 @@
 
 import { audio } from "./audio.js";
 import { dsin, dcos } from "./dmath.js";
+import { c } from "./colours.js";
 
 // i colori si scrivono come si leggono (0xRRGGBB); il motore li vuole come
 // GameMaker, blu in alto (0xBBGGRR)
@@ -41,7 +42,10 @@ export const DEFEAT_FX = {
   appearFrom: 0.6,        // s: il glifo compare sul primo colpo da qui (0,77 s: un colpo degli acuti)
   appearIn: 0.45,         // s della sua dissolvenza in entrata (e del suo assestarsi da 1,12 a 1)
   coolUntil: 3.1,         // s: fin qui si raffredda, da rovente a scuro (il suono cala a 3,1 s)
-  hot: rgb(0xff6a2a), cold: rgb(0x170707),
+  // [§9.316, richiesta dell'autore] il glifo bianco come la scritta
+  // "SCONFITTA" (endgame.js: c.white), fermo: niente piu' rovente che si
+  // raffredda (era da rgb 0xff6a2a a 0x170707) ne' il riflesso arancio
+  hot: c.white, cold: c.white,
   haloColour: rgb(0xc8181a),
   rest: 0.32,             // quanto resta acceso il fuoco a suono finito (la schermata resta)
   flames: 45,             // fiamme al secondo, al pieno (§9.315: erano 120)
@@ -65,7 +69,10 @@ export const VICTORY_FX = {
   appearFrom: 0.6,        // il glifo compare sul colpo di 0,77 s (l'accordo)
   appearIn: 0.45,
   coolUntil: 2.2,         // s: fin qui passa dal bianco caldo all'oro
-  hot: rgb(0xffe7a6), cold: rgb(0xd29a1e),
+  // [§9.316] il glifo nero come la scritta "VITTORIA" (endgame.js: c.black),
+  // fermo: niente piu' dal bianco caldo all'oro (rgb 0xffe7a6, 0xd29a1e),
+  // ne' l'ombra e il riflesso chiaro
+  hot: c.black, cold: c.black,
   haloColour: rgb(0xffcf4a),
   rest: 0.4,              // quanto restano accesi i raggi a suono finito
   rays: 12,               // raggi attorno al glifo (§9.315: erano 20)
@@ -282,14 +289,11 @@ export class EndFx {
       d.spriteExt("fx_morbida", 0, p.x, p.y, p.size, p.size, 0, mix(rgb(0xffc060), rgb(0xff3010), u), Math.max(0, a) * pw);
     }
     d.setBlend("normal");
-    // il glifo, rovente che si raffredda; la bandiera sventola (la GIF)
+    // il glifo, bianco come la scritta (§9.316); la bandiera sventola (la GIF)
     if (g.k > 0) {
       const n = Math.floor(Math.max(0, t) * 1000 / f.frameMs);
       const sc = (L.size / 512) * g.scale;
       d.spriteExt(f.glyph, n, L.gx, L.gy, sc, sc, 0, g.colour, g.k);
-      // il riflesso caldo sul glifo appena comparso
-      const hot = Math.max(0, 1 - (t - this.appear) / 1.2) * g.k;
-      if (hot > 0) { d.setBlend("add"); d.spriteExt(f.glyph, n, L.gx, L.gy, sc, sc, 0, rgb(0xff4a10), hot * 0.6 * pw); d.setBlend("normal"); }
     }
   }
 
@@ -367,15 +371,11 @@ export class EndFx {
     // il lampo quando compare
     if (flash > 0) d.spriteExt("fx_morbida", 0, L.gx, L.gy, L.size / 24, L.size / 24, 0, rgb(0xfff4d8), flash * flash * 0.6 * pw);
     d.setBlend("normal");
-    // il glifo: un'ombra leggera, poi il glifo dal bianco caldo all'oro, e
-    // il suo riflesso (quando compare e sui bassi)
+    // il glifo, nero come la scritta (§9.316: niente piu' ombra ne' riflesso)
     if (g.k > 0) {
       const n = Math.floor(Math.max(0, t) * 1000 / f.frameMs);
       const sc = (L.size / 512) * g.scale;
-      d.spriteExt(f.glyph, n, L.gx, L.gy + 3 * L.k, sc * 1.01, sc * 1.01, 0, rgb(0x4a3005), g.k * 0.45);
       d.spriteExt(f.glyph, n, L.gx, L.gy, sc, sc, 0, g.colour, g.k);
-      const shine = Math.max(0, 1 - since / 0.8) * 0.5 + kick * 0.35;
-      if (shine > 0) { d.setBlend("add"); d.spriteExt(f.glyph, n, L.gx, L.gy, sc, sc, 0, rgb(0xfff0c0), Math.min(1, shine) * g.k * pw); d.setBlend("normal"); }
     }
   }
 }

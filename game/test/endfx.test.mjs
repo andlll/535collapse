@@ -1,6 +1,7 @@
 // [§9.297] Gli effetti della sconfitta a tempo col suono (endfx.js): la
 // lettura dell'inviluppo (tools/18_audio.py), il momento in cui compare il
 // glifo, il glifo che si raffredda, il fuoco che resta acceso a suono finito.
+import { c } from "../src/colours.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -43,6 +44,8 @@ test("§9.297 il glifo: rovente quando compare, scuro a coolUntil", () => {
     assert.equal(fx.glyphAt(fx.appear + DEFEAT_FX.appearIn).k, 1);
     assert.equal(fx.glyphAt(DEFEAT_FX.coolUntil).colour, DEFEAT_FX.cold);
     assert.equal(fx.glyphAt(10).colour, DEFEAT_FX.cold);
+    // [§9.316] il glifo bianco come la scritta "SCONFITTA", sempre
+    for (const t of [fx.appear, 1.5, DEFEAT_FX.coolUntil, 10]) assert.equal(fx.glyphAt(t).colour, c.white);
     // il fuoco: il volume finche' c'e' il suono, poi resta a rest
     assert.equal(fx.level(0.2), 1);
     assert.equal(fx.level(10), DEFEAT_FX.rest);
@@ -98,6 +101,7 @@ test("§9.298 la vittoria a tempo col suono", () => {
     assert.equal(fx.appear, 0.767);
     assert.equal(fx.glyphAt(fx.appear).colour, VICTORY_FX.hot);
     assert.equal(fx.glyphAt(VICTORY_FX.coolUntil).colour, VICTORY_FX.cold);
+    for (const t of [fx.appear, 1.5, VICTORY_FX.coolUntil, 10]) assert.equal(fx.glyphAt(t).colour, c.black); // §9.316: nero come "VITTORIA"
     const L = EndFx.layout(1280, 720, 20, "vittoria");
     const count = (kind) => fx.parts.filter((p) => p.kind === kind).length;
     const glints = [], rings = [], seen = new Set();
