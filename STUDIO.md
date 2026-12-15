@@ -19135,3 +19135,31 @@ altri loop ma mai per primo".
   livello 6 ne' per primo); nel browser due schermaglie su Padus con ordini
   diversi (5, 3, 1, 2 e 3, 5, 1, 2) e il livello 7 (2, 5), le parti del 5
   caricate, senza errori.
+
+### 9.329 La CI: mountains.mjs afferrava la montagna fuori dalla sagoma
+
+La CI della PR (commit di §9.328) e' fallita in `mountains.mjs`: "Sposta: la
+montagna trascinata in blocco" `[0,0,[null,null,null]]` (niente spostato),
+poi "Ctrl+Z: la montagna torna dov'era" e un errore (`tops` di una montagna
+che non c'era piu'). In locale passava sempre (cinque volte, anche con la
+CPU 4 e 8 volte piu' lenta), e sulla CI era passata ai commit prima.
+
+*Causa:* la prova afferrava la montagna 60 px sotto la prima cima
+(`tops[0]`), ma la forma della montagna viene da un seme a caso (newSeed,
+`vrand`): per alcuni semi la sagoma sotto la cima e' frastagliata e quel
+punto cade in un intaglio, fuori dalla sagoma e dalla base. Lo strumento
+Sposta allora non trova la montagna (mountainAt) e il trascinamento diventa
+un riquadro di selezione: niente si sposta, e il Ctrl+Z che segue annulla
+invece il passo prima (la montagna e la gemella rimesse), da cui l'errore.
+Sulla montagna con la base a mano della prova, su 400 semi: 3 mancati (151,
+199, 361; la cima ha la sua altezza, 249-272 px: non e' un difetto delle
+montagne), 0 col centro della base.
+
+*Correzione* (solo la prova): `grabAt(k)`, il punto da afferrare e' uno che
+mountainAt da' proprio a quella montagna: il centro della base, o se no il
+primo del suo riquadro a passi di 20 px. Anche per il secondo trascinamento
+(la montagna con la base automatica), che usava 60 px sotto `tops[1]`.
+
+*Verifiche:* `mountains.mjs` in locale, due volte: tutto bene (la montagna
+spostata di 300, 150 con la gemella a specchio; la base automatica di -240,
+40).
