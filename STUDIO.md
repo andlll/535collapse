@@ -18844,3 +18844,34 @@ La favicon (e le icone PWA) restano da rifare: le genera
 del logo), Cinzel caricato e usato da testo e pulsante, sull'iPhone il
 logo arriva in posa (`dvLoad.settled`), il testo italiano e' quello nuovo;
 tutto il resto come sopra: tutto bene. `npm test` 212.
+
+### 9.321 La favicon e le icone: il logo DV
+
+*Richiesta:* (un disegno: "DV" bordeaux, la V che parte dentro la D,
+staccata da un filo) "nuovo disegno per favicon ecc, come ti sembra?", poi,
+proposta la tessera color carta, "per color carta intendi il beige giusto?
+si va bene".
+
+*Il parere, provato alle misure vere:* elegante e in tono con il Cinzel;
+da 180 px in su perfetto. Tre cose: trasparente, sulle schede scure del
+browser il bordeaux sparisce (da qui la tessera arrotondata color carta,
+#e8e2d0, lo stesso sfondo delle icone di prima); a 16 px il filo tra D e V
+si chiude e la gamba sottile della V diventa un grigio (a 32 px si legge;
+una versione semplificata per i 16 px, se mai, va ridisegnata); e' largo
+circa 3:2, quindi in un quadrato occupa due terzi dell'altezza. Il PNG ha
+un alone quasi invisibile dello scontorno (alpha 1..7, fino ai bordi del
+quadrato).
+
+*Fatto:* il disegno in `nuovi/logo/dv.png`; `tools/09_icons.py` lo usa al
+posto dello sprite `logo535` (e non ha piu' bisogno di gmx/): toglie
+l'alone (alpha < 8), ritaglia, e fa `favicon-16.png` e `favicon-32.png`
+(nuova la 16: sugli schermi normali la scheda usa quella) sulla tessera
+arrotondata con gli angoli trasparenti, `icon-192/512.png` e
+`apple-touch-icon.png` a sfondo pieno con il logo all'82% della
+larghezza, `icon-512-maskable.png` al 62% (la diagonale del logo resta
+nel cerchio dell'80%). index.html: anche il `<link>` della 16.
+
+*Verifiche:* le icone a 16, 32 (ingrandite) su una scheda chiara e una
+scura, le 192/512/180 e la maskable con il cerchio della zona sicura: a
+posto; nel browser favicon, apple-touch-icon, manifest e le sue tre icone
+tutte 200, nessun 404.
