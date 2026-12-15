@@ -52,10 +52,10 @@ export const BRANI = {
   // il suo turno comincia; audio.js, sul volume della musica)
   loop4: { parts: ["musica4_organ", "musica4_string1", "musica4_evil", "musica4_sub", "musica4_string2", "musica4_drums"], cycle: 16 * 16.41028125, fadeIn: 3 },
   // [§9.324] il brano 5 ("Camomille", in 5/4, battute da 2,5 s): i violini e
-  // "around the head" da 22,5 s (9 battute), il fagotto a tre altezze, da
-  // 12,5 s (5 battute) e due da 15 (6); la sequenza: SEQ5
+  // "around the head" da 20 s (8 battute), il fagotto a tre altezze da 12,5 s
+  // (5 battute; [§9.326] tagliati dove finisce il pezzo); la sequenza: SEQ5
   // ([§9.325] hits: i colpi secchi, che non girano: SEQ5_HITS)
-  loop5: { parts: ["musica5_violin", "musica5_head", "musica5_fag1", "musica5_fag2", "musica5_fag3"], cycle: 22.5,
+  loop5: { parts: ["musica5_violin", "musica5_head", "musica5_fag1", "musica5_fag2", "musica5_fag3"], cycle: 20,
            hits: ["musica5_horn", "musica5_bell", "musica5_creepy"] },
 };
 // con quale costante di tempo (s) una parte segue il suo volume, in salita e
@@ -76,13 +76,15 @@ export const PART_TAU = {
   musica3_2: [2, 2],
   musica3_3: [2, 2],
   // ([§9.324] il brano 5: around the head segue da vicino la sua salita
-  // lenta; il fagotto entra sul primo campione del suo giro, con un attacco
-  // di qualche decimo, ed esce sulla coda del suo ultimo giro: SEQ5)
+  // lenta; il fagotto entra sul primo campione del suo giro ed esce sulla
+  // fine del suo ultimo giro: SEQ5. [§9.326] L'attacco in 0,35 s copre la
+  // coda ripiegata sull'inizio del file (il riverbero della frase prima,
+  // tools/18 `coda_ms`); l'uscita in 0,25 s lascia sentire la propria)
   musica5_violin: [0.5, 2],
   musica5_head: [0.5, 2],
-  musica5_fag1: [0.15, 0.12],
-  musica5_fag2: [0.15, 0.12],
-  musica5_fag3: [0.15, 0.12],
+  musica5_fag1: [0.35, 0.25],
+  musica5_fag2: [0.35, 0.25],
+  musica5_fag3: [0.35, 0.25],
   musica2_piano: [0.6, 2.5],
   musica2_bass: [0.25, 2.5],   // (insegue la rampa da vicino)
   musica2_dr1: [0.5, 2.5],
@@ -218,29 +220,28 @@ export function seq4Next(t) {
 // - i violini sempre;
 // - around the head dal secondo giro dei violini (headAt), su in un giro
 //   intero (headRamp, smoothstep), poi resta;
-// - il fagotto dal terzo giro (fagAt, 45 s: battuta 18, l'inizio di un giro
-//   delle altezze da 6 battute), la prima volta su piano in un suo giro
-//   (fagRamp); suona un'altezza sola alla volta, per 2-4 giri interi
-//   (phrases), poi passa a un'altra delle tre. L'altezza nuova entra
-//   sull'inizio di un suo giro: subito, se i due giri hanno la stessa
-//   misura (2 e 3, 15 s), se no al primo inizio dopo la fine della vecchia
-//   (1 e 2-3 si sfasano: fino a 5 battute di respiro, senza fagotto). La
-//   vecchia esce exitLead s prima della fine del suo ultimo giro (le 2 e 3
-//   finiscono con una battuta di coda; senza, ripartirebbe il loro primo
-//   attacco). Quante volte e quale altezza: un generatore con un seme fisso
+// - il fagotto da 50 s (fagAt, battuta 20: l'inizio di un giro da 5
+//   battute, dopo la salita di around the head), la prima volta su piano in
+//   un suo giro (fagRamp); suona un'altezza sola alla volta, per 2-4 giri
+//   interi (phrases), poi passa a un'altra delle tre, sull'inizio di un suo
+//   giro dopo la fine della vecchia (generale: con giri di misure diverse
+//   resterebbe un respiro; [§9.326] ora i tre sono da 12,5 s, il cambio e'
+//   subito). La vecchia esce exitLead s prima della fine del suo ultimo
+//   giro ([§9.326] 0: sulla fine, i file non hanno piu' la battuta di coda).
+//   Quante volte e quale altezza: un generatore con un seme fisso
 //   (mulberry32), la stessa sequenza a ogni ascolto, che non si ripete.
 // Le parti partono tutte insieme (audio.js), quindi ogni giro del fagotto
 // comincia su una battuta. Le entrate e le uscite si programmano sul
 // campione (seq5Next, come il brano 4).
 export const SEQ5 = {
   bar: 2.5,          // s: una battuta in 5/4
-  headAt: 22.5, headRamp: 22.5,
-  fagAt: 45, fagFirst: "musica5_fag2", fagRamp: 15,
+  headAt: 20, headRamp: 20,
+  fagAt: 50, fagFirst: "musica5_fag2", fagRamp: 12.5,
   phrases: [2, 4],   // giri di un'altezza, da .. a
-  exitLead: 0.5,     // s: l'uscita prima della fine dell'ultimo giro
+  exitLead: 0,       // s: l'uscita prima della fine dell'ultimo giro
   seed: 5,
 };
-export const SEQ5_FAG = { musica5_fag1: 12.5, musica5_fag2: 15, musica5_fag3: 15 }; // s: il giro di ogni altezza
+export const SEQ5_FAG = { musica5_fag1: 12.5, musica5_fag2: 12.5, musica5_fag3: 12.5 }; // s: il giro di ogni altezza (§9.326: erano 12,5, 15, 15)
 export const SEQ5_LEAD = 0.2;
 const mulberry32 = (a) => () => {
   a = (a + 0x6d2b79f5) | 0;

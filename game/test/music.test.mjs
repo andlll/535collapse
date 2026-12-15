@@ -286,18 +286,20 @@ test("§9.324 la sequenza del brano 5", async () => {
   for (let t = SEQ5.fagAt; t < 1200; t += 0.37) assert.ok(fags(t).length <= 1, String(t));
   // le entrate sul primo campione del giro, le uscite exitLead prima della fine
   const p = L[1], q = L[0];
+  assert.equal(p.start, q.end); // §9.326
   assert.deepEqual(seq5Next(p.start - SEQ5_LEAD * 2), {});
-  assert.deepEqual(fags(p.start - 0.01), []);
+  assert.deepEqual(fags(p.start - 0.01), [q.name]); // (§9.326: giri tutti da 12,5 s, il cambio e' subito)
   const nx = seq5Next(p.start - 0.05);
   assert.equal(nx[p.name][0], 1);
   assert.ok(Math.abs(nx[p.name][1] - 0.05) < 1e-9);
   assert.deepEqual(fags(p.start + 0.01), [p.name]);
+  assert.equal(nx[q.name][0], 0); // la vecchia esce nello stesso istante
   const out = seq5Next(q.end - SEQ5.exitLead - 0.1);
   assert.equal(out[q.name][0], 0);
   assert.ok(Math.abs(out[q.name][1] - 0.1) < 1e-9);
   assert.deepEqual(seq5Next(SEQ5.fagAt - 0.05), {}); // la prima entrata sale da sola
   // dal manager
-  const M = musicLevels({ al: { get: () => -1 }, dayLen: 4000 }, { night: 0, pop: 0 }, { brano: "loop5", elapsed: 60 }, null);
+  const M = musicLevels({ al: { get: () => -1 }, dayLen: 4000 }, { night: 0, pop: 0 }, { brano: "loop5", elapsed: SEQ5.fagAt + SEQ5.fagRamp + 1 }, null);
   assert.equal(M.musica5_violin, 1);
   assert.equal(M.musica5_head, 1);
   assert.equal(M[SEQ5.fagFirst], 1);

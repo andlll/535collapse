@@ -91,8 +91,22 @@ def main():
             elif loop and not loop.get("incrocio_ms", 1000):
                 # [§9.143] un loop gia' pronto (le parti della musica, esportate
                 # da Ableton): solo il taglio, al campione (ms con decimali)
-                ffmpeg("-i", src, "-af", "atrim=start=%.6f:end=%.6f,asetpts=PTS-STARTPTS%s"
-                       % (a / 1000, b / 1000, ("," + mono[:-1]) if mono else ""), "-c:a", "pcm_f32le", tmp)
+                if loop.get("coda_ms"):
+                    # [§9.326] la coda dopo la fine del loop (l'esportazione
+                    # con battute vuote in fondo, il riverbero delle ultime
+                    # note): tagliata a b e sommata all'inizio, come il giro
+                    # dopo la sentirebbe (gli ultimi 20 ms della coda sfumati)
+                    co = loop["coda_ms"] / 1000
+                    ffmpeg("-i", src, "-i", src, "-filter_complex",
+                           "[0:a]atrim=start=%.6f:end=%.6f,asetpts=PTS-STARTPTS%s[m];"
+                           "[1:a]atrim=start=%.6f:end=%.6f,asetpts=PTS-STARTPTS%s,afade=t=out:st=%.6f:d=0.02,apad[t];"
+                           "[m][t]amix=inputs=2:duration=first:normalize=0"
+                           % (a / 1000, b / 1000, ("," + mono[:-1]) if mono else "",
+                              b / 1000, b / 1000 + co, ("," + mono[:-1]) if mono else "", co - 0.02),
+                           "-c:a", "pcm_f32le", tmp)
+                else:
+                    ffmpeg("-i", src, "-af", "atrim=start=%.6f:end=%.6f,asetpts=PTS-STARTPTS%s"
+                           % (a / 1000, b / 1000, ("," + mono[:-1]) if mono else ""), "-c:a", "pcm_f32le", tmp)
                 if loop.get("raccordo_ms"):  # [§9.287] il salto al giro, raccordato
                     _seam(tmp, loop["raccordo_ms"])
             elif loop:

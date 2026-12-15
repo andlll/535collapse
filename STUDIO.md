@@ -19058,3 +19058,36 @@ dargli maggiore movimento e sensazione di incertezza").
   decodificati, il creepy a 35 s e il bell a 52,5, ognuno una volta, senza
   errori. L'anteprima per l'autore rifatta coi colpi (-21,1 LUFS, picco
   -7,3 dB).
+
+### 9.326 Il brano 5: i loop tagliati dove finisce il pezzo
+
+Segnalazione dell'autore (15 dicembre 2026, stessa PR, 0.2624), dopo
+l'anteprima di §9.325: "su alcuni loop a sentire il pezzo sembrano che ci
+siano dei pezzi vuoti, forse ho esportato male, tagliarli dove finisce il
+pezzo, sicuramente e' cosi' su around the head e quello dei violini".
+
+- **Dove finisce.** I violini e around the head suonano fino a 20,0 s (8
+  battute), poi 2,5 s di sola coda (da -35 a -96 dB): una battuta vuota a
+  ogni giro. Lo stesso per i fagotti 2 e 3: il pezzo finisce a 12,5 s (5
+  battute, come il fagotto 1), poi la battuta di coda. Il fagotto 1 era gia'
+  giusto (suona fino all'ultimo campione).
+- **Il taglio** (audio.json `tagli` a 20000 e 12500 ms; tools/18
+  `coda_ms`, nuovo): tagliati li', e i 2,5 s di coda (il riverbero delle
+  ultime note) sommati all'inizio del file, come il giro dopo li
+  sentirebbe; troncati, le ultime note si sarebbero spente di colpo. Negli
+  MP3 decodificati il giro e' continuo: nessun calo attorno al punto di
+  ritorno, salti al giro fra 0,0005 e 0,0026 (come i passi vicini).
+- **La sequenza** (SEQ5): i violini girano su 20 s (BRANI.loop5.cycle);
+  around the head dal secondo giro (20 s), su in un giro; il fagotto da 50
+  s (battuta 20, l'inizio di un giro da 5 battute, dopo la salita di
+  around the head), la prima volta su in 12,5 s. Con i tre giri uguali il
+  cambio d'altezza e' subito, senza respiri (2, 3, 2, 3, 1, 2, 3, 1...); la
+  vecchia esce sulla fine del suo ultimo giro (exitLead 0). L'attacco del
+  fagotto in 0,35 s copre la coda ripiegata sull'inizio del file (il
+  riverbero della frase prima: sotto di ~15 dB rispetto alla nota, coperta
+  dai violini), l'uscita in 0,25 s lascia sentire la propria. I colpi
+  secchi come prima.
+- Prove: i test di unita' del brano 5 aggiornati (il cambio subito, la
+  vecchia esce nello stesso istante in cui entra la nuova); nel browser le
+  parti decodificate a 20 e 12,5 s, senza errori. Anteprima rifatta dagli
+  MP3 del gioco (-20,8 LUFS, picco -6,9 dB).
