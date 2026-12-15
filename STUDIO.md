@@ -18539,3 +18539,17 @@ e basta.
   riscrive senza pannello; annullato il pannello resta; la mappa si
   riapre dal browser e dal file. Le foto del pannello a 1920 x 1080 e
   1280 x 720.
+
+### 9.313 Editor: le frecce della tavolozza col "play"
+
+*Richiesta:* in "Inserisci oggetto" le frecce per scorrere gli oggetti
+(ancora i triangoli vettoriali) diventano il simbolo "play" scalato.
+
+- `editor.js` drawPalette: le due frecce sono `ico_ed_test` (il "play"
+  dell'autore, lo stesso di "Prova la mappa" nella colonna) a meta'
+  scala (32 px di disegno per 64 di sprite: ~25 x 27 px, quanto le caselle
+  ne lasciano), tinto di nero, specchiato per quella a sinistra; la
+  trasparenza di prima (0,6, 0,95 col puntatore sopra). Il triangolo resta
+  solo se lo sprite mancasse. Dove compaiono e cosa fanno non cambia.
+- *Verifica.* La foto a 1920 x 1080 sulla scheda Speciali (21 oggetti,
+  12 per fila) scorsa a meta', con tutte e due le frecce.
