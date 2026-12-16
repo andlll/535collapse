@@ -239,22 +239,29 @@ check("Ctrl+Z: la montagna torna dov'era", (await E(() => JSON.stringify(window.
 await E(() => { const E2 = window.__editor; E2.ed.sym.select = "none"; E2.view.centre(1200, 700); });
 await settle(200);
 const am0 = await E(() => ({ base: window.__editor.scene.world.mountains[0].base }));
+let amDown = null;
 {
-  const [ax, ay] = await toScreen(await grabAt(0)), sc = await E(() => window.__editor.view.scale);
+  const g0 = await grabAt(0), [ax, ay] = await toScreen(g0), sc = await E(() => window.__editor.view.scale);
   await page.mouse.move(ax, ay); await settle(); await page.mouse.down(); await settle();
+  // ([§9.331] lo stato dell'editor al clic, nel dettaglio della prova: e'
+  // fallita due volte in locale, la montagna ferma, senza una causa trovata)
+  amDown = await E((g0) => { const E2 = window.__editor, ed = E2.ed; return { at: g0.map(Math.round), mmove: !!ed.mmove, move: !!ed.move, box: !!ed.box, tool: ed.tool, reads: E2.reads }; }, g0);
   for (let k = 1; k <= 6; k++) { await page.mouse.move(ax - (240 / sc) * k / 6, ay + (40 / sc) * k / 6); await settle(40); }
   await settle(200);
   await page.mouse.up(); await settle(400);
 }
 const am1 = await E(() => ({ base: window.__editor.scene.world.mountains[0].base, crest: window.__editor.scene.map.mountains[0].crest, off: window.__editor.scene.map.mountains[0].off }));
-check("la base automatica spostata e' la stessa", !!am1.off && shifted(am0.base, am1.base, am1.off[0], am1.off[1]), JSON.stringify(am1.off));
+check("la base automatica spostata e' la stessa", !!am1.off && shifted(am0.base, am1.base, am1.off[0], am1.off[1]), JSON.stringify([am1.off, amDown]));
 await page.keyboard.down("Control"); await page.keyboard.press("KeyZ"); await page.keyboard.up("Control"); await settle(300);
 // [§9.239] Sposta: un clic sceglie la montagna, Canc la toglie (con la gemella se la simmetria e' accesa); Ctrl+Z la rimette
 {
   await E(() => { const E2 = window.__editor; E2.ed.sym.select = "diagonal"; E2.view.centre(1200, 2100); });
   await settle(200);
-  const t = await E(() => window.__editor.scene.world.mountains[1].tops[0]);
-  await page.mouse.click(...(await toScreen([t.x, t.y + 60]))); await settle(200);
+  // ([§9.331] dove cliccare: come per i trascinamenti di §9.329, grabAt.
+  // Qui era rimasto "60 px sotto la prima cima", fuori dalla sagoma per
+  // circa un seme su 110: il clic non sceglieva niente, Canc non toglieva
+  // niente e Ctrl+Z annullava un passo di prima; la CI lo ha preso)
+  await page.mouse.click(...(await toScreen(await grabAt(1)))); await settle(200);
   const picked = await E(() => window.__editor.ed.mpick === window.__editor.scene.map.mountains[1]);
   await page.keyboard.press("Delete"); await settle(300);
   const n = await E(() => window.__editor.scene.map.mountains.length);

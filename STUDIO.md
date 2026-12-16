@@ -19188,3 +19188,46 @@ Versione 0.2625 (la PR nuova).
 
 *Verifiche:* `startgate.mjs` in locale due volte: tutto bene; 215 test di
 unita'.
+
+### 9.331 La CI della PR: mountains.mjs, il clic di §9.239 sotto la cima
+
+La CI della PR di §9.330 e' fallita in `mountains.mjs`: "Sposta: clic
+sceglie la montagna, Canc la toglie con la gemella" `[false,3]`, e a
+cascata "Ctrl+Z: tornano tutte e due" e "nel gioco: le montagne" (`n` 1).
+
+*Causa:* la stessa di §9.329, in un punto che allora non avevo cambiato.
+Il clic di §9.239 cadeva ancora 60 px sotto la prima cima della montagna
+1, e la forma viene da un seme a caso. Per alcuni semi quel punto e' fuori
+dalla sagoma e dalla base: il clic non sceglie niente, Canc non toglie
+niente e il Ctrl+Z dopo annulla un passo di prima (la gemella), da cui le
+altre due. Provati 1000 semi sulla montagna 1: il punto vecchio cade fuori
+9 volte, quello di `grabAt` mai. Forzato il seme 102947 (uno dei nove), la
+prova vecchia da' `[false,3]` come la CI, quella nuova `[true,1]`.
+
+*Correzione* (solo la prova): il clic usa `grabAt(1)` come i
+trascinamenti. Nessun altro punto della prova usa ancora le cime per
+cliccare sulla montagna.
+
+*Un'altra, non trovata.* In locale e' fallito due volte, su circa 35
+prove, anche "la base automatica spostata e' la stessa": la montagna 0 non
+si era mossa (`off` vuoto). E' successo nella prima prova dopo l'avvio e in
+una delle due girate insieme. La CI non l'ha mai preso. Le ipotesi
+scartate:
+- un oggetto sotto il puntatore (con Sposta, `scene.pick` viene prima
+  della montagna): su 400 semi il punto di `grabAt` non cade mai su un
+  oggetto, per nessuna delle due montagne;
+- la montagna spostata che tocca le altre (`mCommit` la rifiuterebbe): su
+  300 coppie di semi, mai;
+- il riquadro dei messaggi sopra il punto: e' in alto e non prende il
+  mouse (`pointer-events: none`).
+
+Con la diagnostica (lo stato dell'editor subito dopo il clic) 15 prove,
+tre alla volta, sono passate tutte: al clic `mmove` c'e' sempre. Il
+dettaglio della prova ora riporta quello stato (`amDown`: il punto,
+`mmove`, `move`, `box`, lo strumento), cosi' se torna si sapra' se il clic
+non ha preso la montagna o se e' stato lo spostamento a non andare.
+
+*Verifiche:* con la prova vecchia e il seme 102947 forzato `[false,3]`
+(come la CI), con la nuova `[true,1]`. `mountains.mjs` vero: 4 volte di
+fila, poi 4 volte a coppie (un fallimento, quello sopra), poi una con il
+dettaglio nuovo: tutto bene.
