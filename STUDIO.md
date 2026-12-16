@@ -19231,3 +19231,40 @@ Lo stato del clic resta nel dettaglio della prova.
 (come la CI), con la nuova `[true,1]`; con il seme 197975 sulla montagna 0
 la vecchia `mmove:false`, la nuova bene. `mountains.mjs` con `grabAt`
 nuovo: 4 volte, a coppie per caricare la CPU, tutto bene.
+
+### 9.332 La CI della PR: editorbridge.mjs, le linee che non nascono (di nuovo)
+
+Con `mountains.mjs` a posto (§9.331), la CI della PR e' caduta in
+`editorbridge.mjs`. Il primo fiume nasce; tutte le linee dopo (due
+sentieri, tre strade, il secondo fiume) no: "linea ... non creata:
+{tool: line, drawing: null, lsel: false, catalog: ready}", e i ponti
+mancanti a seguire. La PR non tocca ne' la prova ne' l'editor; la prova era
+passata su main (stesso codice del gioco) e nelle corse di prima del ramo.
+E' gia' successo una volta (§9.256: allora la prova aspetta la tavolozza
+pronta, causa "probabile, non provata").
+
+*Cosa so.* Ogni tentativo dura circa 2 s: l'editor gira e legge l'input
+(`reads` sale, altrimenti `syncInput` aspetterebbe fino a 15 s per azione).
+Ma i clic non diventano punti, e non e' un clic perso a caso: si perdono
+tutti, a ogni linea, dopo il primo fiume. Quindi dopo quel fiume qualcosa
+resta acceso e fa saltare i clic. In locale non si riproduce: 6 prove, tre
+insieme per caricare la CPU, tutte bene. Leggendo il codice: il riquadro in
+basso (da y 634) non copre i punti; il riquadro dei messaggi non prende il
+mouse. Un candidato trovato: `step()` chiama `input.beginStep()` (che
+conta `reads`) e poi esce se l'editor e' occupato (`ed.loading`, `ed.dom`;
+poi `ed.settings`, la conferma, il pannello "Apri"), e in quel caso i clic
+del passo si buttano. Simulato (con `ed.loading` acceso prima del
+sentiero) si ha proprio la firma della CI. Ma niente dice che in CI fosse
+acceso uno di questi.
+
+*Cosa cambia* (solo la prova): dopo ogni clic la prova si segna lo stato
+dell'editor (il punto, dove l'input vede il puntatore, `inside`, quanti
+punti ha la linea, se il punto e' su un riquadro o sulla colonna, la linea
+scelta, il trascinamento di un punto, gli stati che fermano `step()`,
+`reads`) e lo stampa se la linea non nasce. Alla prossima volta la causa
+si vedra', come per il riquadro delle montagne (§9.331). Non e' una
+correzione: se ricapita, la prova fallisce ancora.
+
+*Verifiche:* `editorbridge.mjs` in locale: tutto bene; con il guasto
+simulato il messaggio nuovo dice `"pts":null,"busy":["loading"]` a ogni
+clic.
