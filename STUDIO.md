@@ -19163,3 +19163,28 @@ primo del suo riquadro a passi di 20 px. Anche per il secondo trascinamento
 *Verifiche:* `mountains.mjs` in locale, due volte: tutto bene (la montagna
 spostata di 300, 150 con la gemella a specchio; la base automatica di -240,
 40).
+
+### 9.330 La CI di main: startgate.mjs, il riquadro su un'unita' che cammina
+
+Dopo l'unione della PR di §9.320-§9.329 (16 dicembre 2026) la CI di main e'
+fallita in `startgate.mjs` (§9.291): "controprova: a livello partito lo
+stesso riquadro sceglie" falso; il deploy su Pages non e' partito. Il codice
+di main e' quello del ramo, su cui la prova era passata; in locale passa.
+
+*Causa:* la controprova legge la posizione di un'unita' sullo schermo subito
+dopo la partenza del livello 2 (passo ~31) e poi trascina un riquadro di
++-40 px attorno a quel punto. Ma nei primi ~100 passi le unita' del livello
+2 camminano ancora (fino a 80 px di room, ~60 sullo schermo): su una
+macchina lenta, fra la lettura e il riquadro l'unita' ne esce e non c'e'
+niente da scegliere. In locale, letta al passo 39 e trascinato il riquadro
+1,5 s dopo, l'unita' si era gia' spostata di 38 px (al limite dei 40).
+
+*Correzione* (solo la prova): `unitsOnScreen`, due letture a 300 ms; la
+controprova usa la prima unita' sullo schermo che non si e' mossa (fino a 20
+s). La prima prova del riquadro (durante l'attesa, mondo fermo al passo 0)
+resta com'era.
+
+Versione 0.2625 (la PR nuova).
+
+*Verifiche:* `startgate.mjs` in locale due volte: tutto bene; 215 test di
+unita'.

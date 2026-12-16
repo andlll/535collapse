@@ -71,6 +71,15 @@ const unitOnScreen = () => page.evaluate(() => {
   }
   return null;
 });
+// [§9.330] le unita' del giocatore sullo schermo, con l'id (come unitOnScreen)
+const unitsOnScreen = () => page.evaluate(() => {
+  const G = window.__game, cam = G.cam, W = cam.cssW, H = cam.cssH, out = [];
+  for (const u of G.world.all("ally_unit")) {
+    const x = ((u.x - cam.x) * W) / cam.w, y = ((u.y - cam.y) * H) / cam.h;
+    if (x > 300 && x < W - 200 && y > 120 && y < H - 60) out.push({ id: u.id, x, y });
+  }
+  return out;
+});
 const box = async (u) => {
   await page.mouse.move(u.x - 40, u.y - 50); await page.waitForTimeout(150);
   await page.mouse.down(); await page.mouse.move(u.x + 40, u.y + 20, { steps: 5 }); await page.mouse.up();
@@ -87,7 +96,19 @@ if (at) {
   const s2 = await state();
   const dlg = await page.evaluate(() => window.__game.world.number("dialogo_2_0"));
   check("clic: parte, nessuna unita' scelta, il dialogo resta", s2.step > 30 && !s2.gate && (await chosen()) === 0 && dlg === 1);
-  const at2 = await unitOnScreen();
+  // ([§9.330] un'unita' ferma: a livello appena partito quelle del livello 2
+  // camminano ancora (fino a ~60 px sullo schermo nei primi 100 passi); letta
+  // la posizione al passo ~31 e trascinato il riquadro (+-40 px) piu' tardi,
+  // su una macchina lenta l'unita' ne era gia' uscita: la CI di main lo ha
+  // preso una volta. Ora due letture a 300 ms: la prima unita' sullo schermo
+  // che non si e' mossa, fino a 20 s)
+  let at2 = null;
+  for (let k = 0; k < 40 && !at2; k++) {
+    const a = await unitsOnScreen();
+    await page.waitForTimeout(300);
+    const b = await unitsOnScreen();
+    at2 = a.find((u) => b.some((v) => v.id === u.id && Math.abs(v.x - u.x) < 2 && Math.abs(v.y - u.y) < 2)) || null;
+  }
   if (at2) await box(at2);
   await page.waitForFunction(() => [...window.__game.world.all("ally_unit")].some((u) => u.selected === 1), null, { timeout: 15000 }).catch(() => {});
   check("controprova: a livello partito lo stesso riquadro sceglie", !!at2 && (await chosen()) > 0);
