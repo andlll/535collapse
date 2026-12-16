@@ -211,12 +211,25 @@ await settle(200);
 // Prima 60 px sotto la prima cima: la forma viene da un seme a caso, e per
 // circa un seme su 130 la cima e' il punto della cresta e 60 px sotto si e'
 // fuori dalla sagoma e dalla base: il trascinamento diventava un riquadro
-// di selezione, niente si spostava; la CI lo ha preso una volta)
+// di selezione, niente si spostava; la CI lo ha preso una volta.
+// [§9.331] E sullo schermo libero: con una montagna scelta in basso c'e' il
+// riquadro (da y 634 a 880, a 1600 x 900), e per alcune forme il centro
+// della base ci cade sotto; il clic andava al riquadro, la montagna restava
+// ferma. Il punto si cerca solo fuori dai riquadri, dalla colonna e dai
+// pulsanti dell'editor)
 const grabAt = (k) => E((k) => {
-  const s = window.__editor.scene, g = s.world.mountains[k], e = s.map.mountains[k];
+  const E2 = window.__editor, s = E2.scene, v = E2.view, L = E2.layout(), g = s.world.mountains[k], e = s.map.mountains[k];
+  const inR = (x, y, R) => !!R && x >= R[0] && x <= R[2] && y >= R[1] && y <= R[3];
+  const free = (x, y) => {
+    const sx = (x - v.x) / v.scale, sy = (y - v.y) / v.scale;
+    return sx > 8 && sy > 8 && sx < v.cssW - 8 && sy < v.cssH - 8 && !inR(sx, sy, L.panel) && !inR(sx, sy, L.col)
+      && !(L.extra || []).some((R) => inR(sx, sy, R)) && Math.hypot(sx - L.back[0], sy - L.back[1]) > L.back[2] + 4
+      && !L.buttons.some((b) => !b.hidden && Math.hypot(sx - b.x, sy - b.y) <= b.r + 4);
+  };
+  const ok = (x, y) => s.mountainAt(x, y) === e && free(x, y);
   const c = [g.base.reduce((a, p) => a + p[0], 0) / g.base.length, g.base.reduce((a, p) => a + p[1], 0) / g.base.length];
-  if (s.mountainAt(c[0], c[1]) === e) return c;
-  for (let y = g.bbox[1]; y <= g.bbox[3]; y += 20) for (let x = g.bbox[0]; x <= g.bbox[2]; x += 20) if (s.mountainAt(x, y) === e) return [x, y];
+  if (ok(c[0], c[1])) return c;
+  for (let y = g.bbox[1]; y <= g.bbox[3]; y += 20) for (let x = g.bbox[0]; x <= g.bbox[2]; x += 20) if (ok(x, y)) return [x, y];
   return null;
 }, k);
 const mv0 = await E(() => { const s = window.__editor.scene, m = s.map.mountains; return { crest: m.map((e) => e.crest), base: s.world.mountains.map((g) => g.base) }; });
@@ -239,22 +252,29 @@ check("Ctrl+Z: la montagna torna dov'era", (await E(() => JSON.stringify(window.
 await E(() => { const E2 = window.__editor; E2.ed.sym.select = "none"; E2.view.centre(1200, 700); });
 await settle(200);
 const am0 = await E(() => ({ base: window.__editor.scene.world.mountains[0].base }));
+let amDown = null;
 {
-  const [ax, ay] = await toScreen(await grabAt(0)), sc = await E(() => window.__editor.view.scale);
+  const g0 = await grabAt(0), [ax, ay] = await toScreen(g0), sc = await E(() => window.__editor.view.scale);
   await page.mouse.move(ax, ay); await settle(); await page.mouse.down(); await settle();
+  // ([§9.331] lo stato dell'editor al clic, nel dettaglio della prova: e'
+  // cosi' che si e' visto il clic finito sul riquadro in basso)
+  amDown = await E((g0) => { const E2 = window.__editor, ed = E2.ed; return { at: g0.map(Math.round), mmove: !!ed.mmove, move: !!ed.move, box: !!ed.box, tool: ed.tool, reads: E2.reads }; }, g0);
   for (let k = 1; k <= 6; k++) { await page.mouse.move(ax - (240 / sc) * k / 6, ay + (40 / sc) * k / 6); await settle(40); }
   await settle(200);
   await page.mouse.up(); await settle(400);
 }
 const am1 = await E(() => ({ base: window.__editor.scene.world.mountains[0].base, crest: window.__editor.scene.map.mountains[0].crest, off: window.__editor.scene.map.mountains[0].off }));
-check("la base automatica spostata e' la stessa", !!am1.off && shifted(am0.base, am1.base, am1.off[0], am1.off[1]), JSON.stringify(am1.off));
+check("la base automatica spostata e' la stessa", !!am1.off && shifted(am0.base, am1.base, am1.off[0], am1.off[1]), JSON.stringify([am1.off, amDown]));
 await page.keyboard.down("Control"); await page.keyboard.press("KeyZ"); await page.keyboard.up("Control"); await settle(300);
 // [§9.239] Sposta: un clic sceglie la montagna, Canc la toglie (con la gemella se la simmetria e' accesa); Ctrl+Z la rimette
 {
   await E(() => { const E2 = window.__editor; E2.ed.sym.select = "diagonal"; E2.view.centre(1200, 2100); });
   await settle(200);
-  const t = await E(() => window.__editor.scene.world.mountains[1].tops[0]);
-  await page.mouse.click(...(await toScreen([t.x, t.y + 60]))); await settle(200);
+  // ([§9.331] dove cliccare: come per i trascinamenti di §9.329, grabAt.
+  // Qui era rimasto "60 px sotto la prima cima", fuori dalla sagoma per
+  // circa un seme su 110: il clic non sceglieva niente, Canc non toglieva
+  // niente e Ctrl+Z annullava un passo di prima; la CI lo ha preso)
+  await page.mouse.click(...(await toScreen(await grabAt(1)))); await settle(200);
   const picked = await E(() => window.__editor.ed.mpick === window.__editor.scene.map.mountains[1]);
   await page.keyboard.press("Delete"); await settle(300);
   const n = await E(() => window.__editor.scene.map.mountains.length);

@@ -84,10 +84,23 @@ const lineCount = () => E(() => { const m = window.__editor.scene.map; return (m
 const line = async (kind, pts) => {
   const n0 = await lineCount();
   await E((kind) => { window.__editor.ed.line.kind = kind; window.__editor.ed.lsel = null; }, kind);
-  for (const p of pts) await page.mouse.click(...(await toScreen(p)));
+  // ([§9.332] lo stato dell'editor dopo ogni clic, detto solo se la linea
+  // non nasce: in CI e' successo di nuovo, a tutte le linee dopo il primo
+  // fiume, senza che si riproducesse in locale)
+  const seen = [];
+  for (const p of pts) {
+    const at = await toScreen(p);
+    await page.mouse.click(...at);
+    seen.push(await E((at) => { const E2 = window.__editor, ed = E2.ed, I = E2.input, L = E2.layout();
+      const inR = (R) => !!R && at[0] >= R[0] && at[0] <= R[2] && at[1] >= R[1] && at[1] <= R[3];
+      return { at: at.map(Math.round), xy: [Math.round(I.x), Math.round(I.y)], inside: I.inside, pts: ed.drawing ? ed.drawing.pts.length : null,
+               panel: inR(L.panel), col: inR(L.col), extra: (L.extra || []).some(inR), lsel: !!ed.lsel, ldrag: !!ed.ldrag, hover: ed.hover && ed.hover.key,
+               busy: [ed.loading && "loading", ed.dom && "dom", ed.settings && "settings", ed.confirm && "confirm", ed.open && "open", ed.stroke && "stroke", ed.erasing && "erasing", ed.pdrag && "pdrag"].filter(Boolean),
+               reads: E2.reads }; }, at));
+  }
   await key("Enter");
   // (se la linea non c'e' lo si dice qui: i ponti mancanti dopo sarebbero solo la conseguenza)
-  if ((await lineCount()) === n0) console.log("     (linea " + kind + " non creata: " + JSON.stringify(await E(() => { const ed = window.__editor.ed; return { tool: ed.tool, drawing: ed.drawing && ed.drawing.pts.length, lsel: !!ed.lsel, catalog: window.__editor.catalog() }; })) + ")");
+  if ((await lineCount()) === n0) console.log("     (linea " + kind + " non creata: " + JSON.stringify(await E(() => { const ed = window.__editor.ed; return { tool: ed.tool, drawing: ed.drawing && ed.drawing.pts.length, lsel: !!ed.lsel, catalog: window.__editor.catalog() }; })) + " dopo i clic: " + JSON.stringify(seen) + ")");
   if (await E(() => !!window.__editor.ed.lsel)) await key("Escape"); // (la linea finita resta scelta: Esc la lascia)
   if (process.env.DEBUG) console.log("dopo", kind, JSON.stringify(await E(() => { const m = window.__editor.scene.map, ed = window.__editor.ed; return { rivers: m.rivers.map((r) => r.pts.length), roads: m.roads.map((r) => [r.kind, r.pts.length]), drawing: ed.drawing && ed.drawing.pts.length, lsel: !!ed.lsel, br: m.instances.filter((e) => /^ponte_m/.test(e.object)).length }; })));
 };

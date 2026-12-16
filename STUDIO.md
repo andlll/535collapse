@@ -19163,3 +19163,108 @@ primo del suo riquadro a passi di 20 px. Anche per il secondo trascinamento
 *Verifiche:* `mountains.mjs` in locale, due volte: tutto bene (la montagna
 spostata di 300, 150 con la gemella a specchio; la base automatica di -240,
 40).
+
+### 9.330 La CI di main: startgate.mjs, il riquadro su un'unita' che cammina
+
+Dopo l'unione della PR di §9.320-§9.329 (16 dicembre 2026) la CI di main e'
+fallita in `startgate.mjs` (§9.291): "controprova: a livello partito lo
+stesso riquadro sceglie" falso; il deploy su Pages non e' partito. Il codice
+di main e' quello del ramo, su cui la prova era passata; in locale passa.
+
+*Causa:* la controprova legge la posizione di un'unita' sullo schermo subito
+dopo la partenza del livello 2 (passo ~31) e poi trascina un riquadro di
++-40 px attorno a quel punto. Ma nei primi ~100 passi le unita' del livello
+2 camminano ancora (fino a 80 px di room, ~60 sullo schermo): su una
+macchina lenta, fra la lettura e il riquadro l'unita' ne esce e non c'e'
+niente da scegliere. In locale, letta al passo 39 e trascinato il riquadro
+1,5 s dopo, l'unita' si era gia' spostata di 38 px (al limite dei 40).
+
+*Correzione* (solo la prova): `unitsOnScreen`, due letture a 300 ms; la
+controprova usa la prima unita' sullo schermo che non si e' mossa (fino a 20
+s). La prima prova del riquadro (durante l'attesa, mondo fermo al passo 0)
+resta com'era.
+
+Versione 0.2625 (la PR nuova).
+
+*Verifiche:* `startgate.mjs` in locale due volte: tutto bene; 215 test di
+unita'.
+
+### 9.331 La CI della PR: mountains.mjs, il clic sotto la cima e sul riquadro
+
+La CI della PR di §9.330 e' fallita in `mountains.mjs`: "Sposta: clic
+sceglie la montagna, Canc la toglie con la gemella" `[false,3]`, e a
+cascata "Ctrl+Z: tornano tutte e due" e "nel gioco: le montagne" (`n` 1).
+
+*Causa:* la stessa di §9.329, in un punto che allora non avevo cambiato.
+Il clic di §9.239 cadeva ancora 60 px sotto la prima cima della montagna
+1, e la forma viene da un seme a caso. Per alcuni semi quel punto e' fuori
+dalla sagoma e dalla base: il clic non sceglie niente, Canc non toglie
+niente e il Ctrl+Z dopo annulla un passo di prima (la gemella), da cui le
+altre due. Provati 1000 semi sulla montagna 1: il punto vecchio cade fuori
+9 volte, quello di `grabAt` mai. Forzato il seme 102947 (uno dei nove), la
+prova vecchia da' `[false,3]` come la CI, quella nuova `[true,1]`.
+
+*Correzione* (solo la prova): il clic usa `grabAt(1)` come i
+trascinamenti. Nessun altro punto della prova usa ancora le cime per
+cliccare sulla montagna.
+
+*E il secondo punto: il clic sul riquadro.* In locale e' fallito due
+volte, su circa 35 prove, anche "la base automatica spostata e' la stessa":
+la montagna 0 non si era mossa. Scartate prima tre ipotesi (un oggetto
+sotto il puntatore, la montagna spostata che tocca le altre, il riquadro
+dei messaggi). Con lo stato dell'editor al clic nel dettaglio della prova
+(primo push di questa voce) la CI lo ha preso: `[null,{"at":[1210,908],
+"mmove":false,"move":false,"box":false}]`, cioe' il clic non era arrivato
+alla mappa. Con una montagna scelta, in basso c'e' il riquadro dell'editor
+(a 1600 x 900 da y 634 a 880): (1210, 908) sullo schermo e' a y ~658,
+dentro. Per alcune forme il centro della base cade li' sotto: 23 semi su
+400 (circa 6%). Forzato uno di quei semi (197975), la prova di prima da'
+lo stesso `mmove:false` della CI; quella nuova `[[-240,40],...]`.
+
+*Correzione* (solo la prova): `grabAt` cerca il punto, sulla montagna, solo
+dove lo schermo e' libero: fuori dal riquadro, dalla colonna, dai riquadri
+in piu', da "Indietro" e dai pulsanti (la disposizione dell'editor,
+`__editor.layout()`). Lo usano i due trascinamenti e il clic di §9.239.
+Lo stato del clic resta nel dettaglio della prova.
+
+*Verifiche:* con la prova vecchia e il seme 102947 forzato `[false,3]`
+(come la CI), con la nuova `[true,1]`; con il seme 197975 sulla montagna 0
+la vecchia `mmove:false`, la nuova bene. `mountains.mjs` con `grabAt`
+nuovo: 4 volte, a coppie per caricare la CPU, tutto bene.
+
+### 9.332 La CI della PR: editorbridge.mjs, le linee che non nascono (di nuovo)
+
+Con `mountains.mjs` a posto (§9.331), la CI della PR e' caduta in
+`editorbridge.mjs`. Il primo fiume nasce; tutte le linee dopo (due
+sentieri, tre strade, il secondo fiume) no: "linea ... non creata:
+{tool: line, drawing: null, lsel: false, catalog: ready}", e i ponti
+mancanti a seguire. La PR non tocca ne' la prova ne' l'editor; la prova era
+passata su main (stesso codice del gioco) e nelle corse di prima del ramo.
+E' gia' successo una volta (§9.256: allora la prova aspetta la tavolozza
+pronta, causa "probabile, non provata").
+
+*Cosa so.* Ogni tentativo dura circa 2 s: l'editor gira e legge l'input
+(`reads` sale, altrimenti `syncInput` aspetterebbe fino a 15 s per azione).
+Ma i clic non diventano punti, e non e' un clic perso a caso: si perdono
+tutti, a ogni linea, dopo il primo fiume. Quindi dopo quel fiume qualcosa
+resta acceso e fa saltare i clic. In locale non si riproduce: 6 prove, tre
+insieme per caricare la CPU, tutte bene. Leggendo il codice: il riquadro in
+basso (da y 634) non copre i punti; il riquadro dei messaggi non prende il
+mouse. Un candidato trovato: `step()` chiama `input.beginStep()` (che
+conta `reads`) e poi esce se l'editor e' occupato (`ed.loading`, `ed.dom`;
+poi `ed.settings`, la conferma, il pannello "Apri"), e in quel caso i clic
+del passo si buttano. Simulato (con `ed.loading` acceso prima del
+sentiero) si ha proprio la firma della CI. Ma niente dice che in CI fosse
+acceso uno di questi.
+
+*Cosa cambia* (solo la prova): dopo ogni clic la prova si segna lo stato
+dell'editor (il punto, dove l'input vede il puntatore, `inside`, quanti
+punti ha la linea, se il punto e' su un riquadro o sulla colonna, la linea
+scelta, il trascinamento di un punto, gli stati che fermano `step()`,
+`reads`) e lo stampa se la linea non nasce. Alla prossima volta la causa
+si vedra', come per il riquadro delle montagne (§9.331). Non e' una
+correzione: se ricapita, la prova fallisce ancora.
+
+*Verifiche:* `editorbridge.mjs` in locale: tutto bene; con il guasto
+simulato il messaggio nuovo dice `"pts":null,"busy":["loading"]` a ogni
+clic.
