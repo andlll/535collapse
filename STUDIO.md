@@ -19189,7 +19189,7 @@ Versione 0.2625 (la PR nuova).
 *Verifiche:* `startgate.mjs` in locale due volte: tutto bene; 215 test di
 unita'.
 
-### 9.331 La CI della PR: mountains.mjs, il clic di §9.239 sotto la cima
+### 9.331 La CI della PR: mountains.mjs, il clic sotto la cima e sul riquadro
 
 La CI della PR di §9.330 e' fallita in `mountains.mjs`: "Sposta: clic
 sceglie la montagna, Canc la toglie con la gemella" `[false,3]`, e a
@@ -19208,26 +19208,26 @@ prova vecchia da' `[false,3]` come la CI, quella nuova `[true,1]`.
 trascinamenti. Nessun altro punto della prova usa ancora le cime per
 cliccare sulla montagna.
 
-*Un'altra, non trovata.* In locale e' fallito due volte, su circa 35
-prove, anche "la base automatica spostata e' la stessa": la montagna 0 non
-si era mossa (`off` vuoto). E' successo nella prima prova dopo l'avvio e in
-una delle due girate insieme. La CI non l'ha mai preso. Le ipotesi
-scartate:
-- un oggetto sotto il puntatore (con Sposta, `scene.pick` viene prima
-  della montagna): su 400 semi il punto di `grabAt` non cade mai su un
-  oggetto, per nessuna delle due montagne;
-- la montagna spostata che tocca le altre (`mCommit` la rifiuterebbe): su
-  300 coppie di semi, mai;
-- il riquadro dei messaggi sopra il punto: e' in alto e non prende il
-  mouse (`pointer-events: none`).
+*E il secondo punto: il clic sul riquadro.* In locale e' fallito due
+volte, su circa 35 prove, anche "la base automatica spostata e' la stessa":
+la montagna 0 non si era mossa. Scartate prima tre ipotesi (un oggetto
+sotto il puntatore, la montagna spostata che tocca le altre, il riquadro
+dei messaggi). Con lo stato dell'editor al clic nel dettaglio della prova
+(primo push di questa voce) la CI lo ha preso: `[null,{"at":[1210,908],
+"mmove":false,"move":false,"box":false}]`, cioe' il clic non era arrivato
+alla mappa. Con una montagna scelta, in basso c'e' il riquadro dell'editor
+(a 1600 x 900 da y 634 a 880): (1210, 908) sullo schermo e' a y ~658,
+dentro. Per alcune forme il centro della base cade li' sotto: 23 semi su
+400 (circa 6%). Forzato uno di quei semi (197975), la prova di prima da'
+lo stesso `mmove:false` della CI; quella nuova `[[-240,40],...]`.
 
-Con la diagnostica (lo stato dell'editor subito dopo il clic) 15 prove,
-tre alla volta, sono passate tutte: al clic `mmove` c'e' sempre. Il
-dettaglio della prova ora riporta quello stato (`amDown`: il punto,
-`mmove`, `move`, `box`, lo strumento), cosi' se torna si sapra' se il clic
-non ha preso la montagna o se e' stato lo spostamento a non andare.
+*Correzione* (solo la prova): `grabAt` cerca il punto, sulla montagna, solo
+dove lo schermo e' libero: fuori dal riquadro, dalla colonna, dai riquadri
+in piu', da "Indietro" e dai pulsanti (la disposizione dell'editor,
+`__editor.layout()`). Lo usano i due trascinamenti e il clic di §9.239.
+Lo stato del clic resta nel dettaglio della prova.
 
 *Verifiche:* con la prova vecchia e il seme 102947 forzato `[false,3]`
-(come la CI), con la nuova `[true,1]`. `mountains.mjs` vero: 4 volte di
-fila, poi 4 volte a coppie (un fallimento, quello sopra), poi una con il
-dettaglio nuovo: tutto bene.
+(come la CI), con la nuova `[true,1]`; con il seme 197975 sulla montagna 0
+la vecchia `mmove:false`, la nuova bene. `mountains.mjs` con `grabAt`
+nuovo: 4 volte, a coppie per caricare la CPU, tutto bene.
