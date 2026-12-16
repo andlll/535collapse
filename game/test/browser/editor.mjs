@@ -68,13 +68,10 @@ const res = {};
 const slAt = (G, n, i) => [G.track[0] + ((G.track[1] - G.track[0]) * i) / (n - 1), G.track[2]];
 // [§9.263] gli slider senza passi: il punto della guida del valore v (fra min e max)
 const slTo = (G, min, max, v) => [G.track[0] + ((G.track[1] - G.track[0]) * (v - min)) / (max - min), G.track[2]];
-// [§9.188] il pannello "Salva mappa": dove (nel browser, su file), poi Salva
-const saveIn = async ({ browser: inBrowser, file }) => {
+// [§9.188] il pannello "Salva mappa": Salva ([§9.311] su file, e la copia
+// nel browser: niente piu' scelta del posto)
+const saveIn = async () => {
   await page.waitForSelector('.net-panel [data-net="save"]');
-  for (const [k, want] of [["browser", inBrowser], ["file", file]]) {
-    const b = page.locator(`.net-panel [data-net="where-${k}"]`);
-    if ((await b.evaluate((el) => el.classList.contains("primary"))) !== want) await b.click();
-  }
   await page.locator('.net-panel [data-net="save"]').click();
 };
 let ok = true;
@@ -234,7 +231,7 @@ await click(L2.back[0], L2.back[1]);
 await click(...at(C.buttons[0]));
 await page.waitForSelector('.net-panel [data-net="save"]');
 await page.fill(".net-panel input", "Uscita");
-await saveIn({ browser: true, file: false });
+await saveIn();
 await page.waitForURL(/room=menu/, { timeout: 20000 });
 await page.waitForFunction(() => window.__game && window.__game.ready, null, { timeout: 120000 });
 check("Salva: salvata, poi il menu", true);
@@ -257,15 +254,19 @@ await page.goto(`${base}/index.html?room=editor`);
 await page.waitForFunction(() => window.__editor && window.__editor.ready, null, { timeout: 120000 });
 const L3 = await page.evaluate(() => window.__editor.layout()), btn3 = (k) => L3.buttons.find((b) => b.key === k);
 await click(btn3("settings").x, btn3("settings").y);
-await page.waitForSelector(".net-panel input");
-await page.fill(".net-panel input", "Prova editor");
-// [§9.186] la CPU: "a scelta del giocatore" di partenza; qui la statica
-check("CPU a scelta del giocatore", await page.locator('.net-panel [data-net="difficulty-choice"].primary').count() === 1
-      && await page.locator('.net-panel [data-net="style-choice"].primary').count() === 1);
-await page.locator('.net-panel [data-net="style-static"]').click();
-await page.locator('.net-panel [data-net="apply"]').click();
+await page.waitForSelector('.ed-settings [data-net="name"]');
+await page.fill('.ed-settings [data-net="name"]', "Prova editor");
+// [§9.186, §9.311] le opzioni come nella schermaglia, tutte "a scelta del
+// giocatore" di partenza; qui la CPU statica e la notte (un clic a sinistra
+// su stile e giorno e notte: da "a scelta" all'ultimo valore, static e night)
+const SL = await page.evaluate(() => window.__editor.settingsLayout());
+const half = (key, dir) => { const R = SL.cards.find((q) => q.key === key).card; return [dir < 0 ? R[0] + 20 : R[2] - 20, (R[1] + R[3]) / 2]; };
+check("tutte a scelta del giocatore", await page.evaluate(() => Object.values(window.__editor.ed.settings.v).filter((x) => x === "choice").length === 9));
+await click(...half("style", -1));
+await click(...half("daynight", -1));
+await click(...at(SL.apply));
 await page.waitForTimeout(300);
-check("impostazioni applicate", await page.evaluate(() => { const m = window.__editor.scene.map; return m.name === "Prova editor" && m.cpu.style === "static" && m.cpu.difficulty === "choice" && !window.__editor.ed.dom; }));
+check("impostazioni applicate", await page.evaluate(() => { const m = window.__editor.scene.map; return m.name === "Prova editor" && m.cpu.style === "static" && m.cpu.daynight === "night" && m.cpu.difficulty === "choice" && m.cpu.rain === "choice" && !window.__editor.ed.settings && !document.querySelector(".ed-settings"); }));
 await click(btn3("insert").x, btn3("insert").y);
 await page.waitForFunction(() => window.__editor.catalog() === "ready", null, { timeout: 120000 });
 // [§9.186] la simmetria e' dello strumento: la riga in fondo al riquadro
@@ -292,30 +293,30 @@ await page.keyboard.press("Delete"); await page.waitForTimeout(150);
 check("Canc toglie anche la gemella", (await page.evaluate(() => window.__editor.scene.map.instances.length)) === 0);
 await page.keyboard.down("Control"); await page.keyboard.press("KeyZ"); await page.keyboard.up("Control"); await page.waitForTimeout(150);
 check("annulla le rimette tutte e due", (await page.evaluate(() => window.__editor.scene.map.instances.length)) === 2);
-// Ctrl+S: la prima volta il pannello, solo nel browser
+// Ctrl+S: la prima volta il pannello ([§9.311] il nome, Salva e Annulla:
+// niente scelta del posto); [§9.188] dove "Salva con nome" e' rifiutata
+// (l'iframe di un portale) il file si scarica, e la copia va nel browser
+await page.evaluate(() => { window.__fs.mode = "deny"; });
 await page.mouse.move(700, 300);
 await page.keyboard.down("Control"); await page.keyboard.press("KeyS"); await page.keyboard.up("Control");
-check("il pannello: nel browser e su file, di partenza", await page.waitForSelector('.net-panel [data-net="save"]').then(() => page.evaluate(() =>
-  ["browser", "file"].every((k) => document.querySelector(`.net-panel [data-net="where-${k}"]`).classList.contains("primary")))));
-await saveIn({ browser: true, file: false });
+check("il pannello: il nome e Salva, senza scegliere dove", await page.waitForSelector('.net-panel [data-net="save"]').then(() => page.evaluate(() =>
+  !document.querySelector('.net-panel [data-net^="where-"]') && document.querySelectorAll(".net-panel input").length === 1)));
+const [dl] = await Promise.all([page.waitForEvent("download"), saveIn()]);
 await page.waitForFunction(() => window.__editor.ed.mapId && !window.__editor.ed.dom && !window.__editor.dirty(), null, { timeout: 10000 });
-check("salvata nel browser", true);
-// [§9.188] su file dove "Salva con nome" e' rifiutata (l'iframe di un portale): il download
-await page.evaluate(() => { window.__fs.mode = "deny"; });
-await click(btn3("save").x, btn3("save").y);
-await page.waitForSelector('.net-panel [data-net="save"]');
-const [dl] = await Promise.all([page.waitForEvent("download"), saveIn({ browser: false, file: true })]);
+check("salvata: la copia nel browser", true);
 const { tmpdir } = await import("node:os"), { join } = await import("node:path"), fs = await import("node:fs"), zlib = await import("node:zlib");
 const file = join(tmpdir(), "editor-prova-" + process.pid + ".dvmap");
 await dl.saveAs(file);
 const json = JSON.parse(zlib.gunzipSync(fs.readFileSync(file)).toString("utf8"));
 check("file .dvmap", dl.suggestedFilename() === "dustveil-Prova-editor.dvmap" && json.format === "535-scenario" && json.instances.length === 2 && json.symmetry === undefined && json.cpu.style === "static");
 check("scaricato: non collegato", await page.evaluate(() => !window.__editor.ed.file));
-// [§9.188] "Salva con nome": il file resta collegato; Ctrl+S lo riscrive (e il
-// browser), senza pannello; il file si riapre collegato
+// [§9.188] "Salva con nome": il file resta collegato; Ctrl+S lo riscrive (e la
+// copia nel browser), senza pannello; il file si riapre collegato. ([§9.311]
+// senza un file collegato Ctrl+S apre di nuovo il pannello)
 await page.evaluate(() => { window.__fs.mode = "ok"; });
-await click(btn3("save").x, btn3("save").y);
-await saveIn({ browser: true, file: true });
+await page.mouse.move(700, 300);
+await page.keyboard.down("Control"); await page.keyboard.press("KeyS"); await page.keyboard.up("Control");
+await saveIn();
 await page.waitForFunction(() => window.__editor.ed.file && !window.__editor.ed.dom && !window.__editor.dirty(), null, { timeout: 20000 });
 check("Salva con nome: collegato", await page.evaluate(() => window.__editor.ed.file.name === "dustveil-Prova-editor.dvmap" && window.__fs.writes === 1));
 await page.evaluate(() => window.__editor.scene.add([{ object: "miniera_oro", x: 3000, y: 1000, scale_x: 1, scale_y: 1, rotation: 0 }]));
@@ -331,7 +332,7 @@ const written = await page.evaluate(async () => {
 check("Ctrl+S riscrive il file collegato", written.n === 3 && !written.panel);
 await page.evaluate(() => { window.__fs.mode = "abort"; window.__editor.ed.file = null; });
 await click(btn3("save").x, btn3("save").y);
-await saveIn({ browser: false, file: true });
+await saveIn();
 await page.waitForTimeout(300);
 check("Salva con nome annullata: il pannello resta", await page.evaluate(() => !!window.__editor.ed.dom && window.__fs.writes === 2));
 await page.keyboard.press("Escape"); await page.waitForTimeout(150);
@@ -430,6 +431,17 @@ const patch = await page.evaluate(() => { const m = window.__editor.scene.map; r
 check("una pennellata di selciato: una macchia", patch.n === 1 && patch.bg === "city2" && patch.pts >= 6 && patch.geo === 1);
 await page.mouse.move(700, 380); await page.mouse.down({ button: "right" }); await page.waitForTimeout(80); await page.mouse.up({ button: "right" }); await page.waitForTimeout(200);
 check("la gomma toglie la macchia", (await page.evaluate(() => window.__editor.scene.map.patches.length)) === 0);
+// [§9.311] lo sfondo della mappa dal pennello: "Riempi tutta la mappa" sul
+// lastricato (la scheda scelta), poi di nuovo il prato
+await click(...at(BL.fill));
+await page.waitForFunction(() => window.__editor.scene.map.background === "city2" && window.__editor.scene.world && !window.__editor.ed.loading, null, { timeout: 60000 }).catch(() => {});
+await page.waitForTimeout(500);
+const bg1 = await page.evaluate(() => ({ bg: window.__editor.scene.map.background, meta: window.__editor.ed.meta }));
+await click((BL.tabs[3].x1 + BL.tabs[3].x2) / 2, (BL.tabs[3].y1 + BL.tabs[3].y2) / 2); // il prato
+await click(...at(BL.fill));
+await page.waitForFunction(() => window.__editor.scene.map.background === "green1" && !window.__editor.ed.loading, null, { timeout: 60000 }).catch(() => {});
+await page.waitForTimeout(500);
+check("il pennello: riempi tutta la mappa (lastricato, poi prato)", bg1.bg === "city2" && bg1.meta && (await page.evaluate(() => window.__editor.scene.map.background)) === "green1");
 
 // [§9.185] la copertina: un'immagine 1200 x 600 caricata nelle impostazioni,
 // ritagliata a 720 x 480; salvata e riaperta resta
@@ -439,19 +451,20 @@ const png = await page.evaluate(() => {
   return c.toDataURL("image/png").split(",")[1];
 });
 await click(btn3("settings").x, btn3("settings").y);
-await page.waitForSelector(".net-panel input");
-await page.fill(".net-panel input", "Con copertina");
-const [chooser2] = await Promise.all([page.waitForEvent("filechooser"), page.locator('.net-panel [data-net="cover-load"]').click()]);
+await page.waitForSelector('.ed-settings [data-net="name"]');
+await page.fill('.ed-settings [data-net="name"]', "Con copertina");
+const SL2 = await page.evaluate(() => window.__editor.settingsLayout());
+const [chooser2] = await Promise.all([page.waitForEvent("filechooser"), click(SL2.cover[0], SL2.cover[1])]);
 await chooser2.setFiles({ name: "prova.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
-await page.waitForFunction(() => { const i = document.querySelector('.net-panel img[data-net="cover"]'); return i && !i.hidden && i.naturalWidth > 0; }, null, { timeout: 10000 });
-const coverDims = await page.evaluate(() => { const i = document.querySelector('.net-panel img[data-net="cover"]'); return [i.naturalWidth, i.naturalHeight]; });
-await page.locator('.net-panel [data-net="apply"]').click();
+await page.waitForFunction(() => { const S = window.__editor.ed.settings; return S && S.v.cover && S.coverSprite; }, null, { timeout: 10000 });
+const coverDims = await page.evaluate(() => new Promise((ok) => { const i = new Image(); i.onload = () => ok([i.naturalWidth, i.naturalHeight]); i.src = window.__editor.ed.settings.v.cover; }));
+await click(...at(SL2.apply));
 await page.waitForTimeout(200);
 const cover = await page.evaluate(() => (window.__editor.scene.map.cover || "").slice(0, 30));
 check("la copertina 720 x 480", coverDims[0] === 720 && coverDims[1] === 480 && /^data:image\/(webp|jpeg);base64,/.test(cover));
 await page.mouse.move(700, 300);
 await page.keyboard.down("Control"); await page.keyboard.press("KeyS"); await page.keyboard.up("Control");
-await saveIn({ browser: true, file: false });
+await saveIn();
 await page.waitForFunction(() => window.__editor.ed.mapId && !window.__editor.ed.dom, null, { timeout: 10000 });
 const id4 = await page.evaluate(() => window.__editor.ed.mapId);
 await page.goto(`${base}/index.html?room=editor`);
@@ -790,6 +803,40 @@ await click(...slAt(fg("speed"), 4, 3)); // (1 -> 2)
 check("Sposta: la velocita' del banco scelto", JSON.stringify(await banks()) === JSON.stringify([{ density: 0.5, speed: 2, range: 900 }]));
 await page.keyboard.down("Control"); await page.keyboard.press("KeyZ"); await page.keyboard.up("Control"); await page.waitForTimeout(150);
 check("Ctrl+Z: la velocita' di prima", JSON.stringify(await banks()) === JSON.stringify([{ density: 0.5, range: 900 }]));
+
+// [§9.314] il riquadro dello strumento si trascina dove non ci sono comandi:
+// la mano sul titolo, la freccia su una scheda; trascinato in alto, le schede
+// funzionano li'; il posto resta nel browser; in alto a destra non copre
+// "Indietro"; premuto su una scheda non si sposta
+await click(b6("insert").x, b6("insert").y);
+const lay = () => page.evaluate(() => window.__editor.layout());
+const cur = () => page.evaluate(() => document.querySelector("canvas").style.cursor);
+let PL = await lay();
+const P0 = PL.panel, gx = (P0[0] + P0[2]) / 2, gy = P0[1] + 30;
+await page.mouse.move(gx, gy); await page.waitForTimeout(150);
+const grabHere = (await cur()) === "grab";
+P = await page.evaluate(() => window.__editor.palette());
+await page.mouse.move(...mid(P.tabs[1])); await page.waitForTimeout(150);
+check("la mano solo dove non ci sono comandi", grabHere && (await cur()) !== "grab");
+const dragFrom = async (x, y, ddx, ddy) => {
+  await page.mouse.move(x, y); await page.waitForTimeout(100); await page.mouse.down();
+  for (let k = 1; k <= 8; k++) { await page.mouse.move(x + (ddx * k) / 8, y + (ddy * k) / 8); await page.waitForTimeout(40); }
+  await page.mouse.up(); await page.waitForTimeout(200);
+};
+await dragFrom(gx, gy, 120, -400);
+PL = await lay();
+check("trascinato: il riquadro segue", Math.abs(PL.panel[0] - P0[0] - 120) < 2 && Math.abs(PL.panel[1] - P0[1] + 400) < 2);
+check("il posto nel browser", await page.evaluate(() => { const v = JSON.parse(localStorage.getItem("535.editor.panel")); return Math.abs(v.dx - 120) < 2 && Math.abs(v.dy + 400) < 2; }));
+P = await page.evaluate(() => window.__editor.palette());
+await click(...mid(P.tabs[TAB.resources]));
+check("le schede nel posto nuovo", (await page.evaluate(() => window.__editor.ed.cat)) === TAB.resources);
+const PB = (await lay()).panel;
+await dragFrom(...mid(P.tabs[TAB.units]), 200, 200);
+check("da una scheda non si trascina", JSON.stringify((await lay()).panel) === JSON.stringify(PB));
+await dragFrom((PB[0] + PB[2]) / 2, PB[1] + 30, 3000, -3000);
+PL = await lay();
+check("in alto a destra: dentro, Indietro scoperto", PL.panel[1] >= 9 && PL.panel[2] <= W - 89);
+if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/riquadro.png" });
 
 console.log(JSON.stringify(res));
 if (errs.length) console.log(errs.slice(0, 5));

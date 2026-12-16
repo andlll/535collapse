@@ -404,7 +404,9 @@ export function mplus(name) {
 
 // muraplacer_* Step [C]: secondo la direzione del puntatore (settori di
 // gradi, estremi come nell'originale) mostra l'anteprima giusta e toglie le
-// altre. Ogni riga: [test, anteprima da creare o null, dx, dy, da togliere].
+// altre. ([§9.317] tranne lo 0 esatto, dritto a destra, che nell'originale
+// non era in nessun settore: niente anteprima e il clic non faceva nulla,
+// proprio spingendo il puntatore al bordo sulla riga del muro) Ogni riga: [test, anteprima da creare o null, dx, dy, da togliere].
 const A = (lo, hi, loIn, hiIn) => (d) => (loIn ? d >= lo : d > lo) && (hiIn ? d <= hi : d < hi);
 const SECTORS = {
   muraplacer_os: [
@@ -417,21 +419,21 @@ const SECTORS = {
   muraplacer_od: [
     [A(120, 240, true, false), null, 0, 0, ["oosl", "ovbl", "oval"]],
     [A(60, 120, false, true), "ovbl", 0, 0, ["oval", "oosl"]],
-    [A(0, 60, false, true), "oosl", 217, 0, ["ovbl", "oval"]],
+    [A(0, 60, true, true), "oosl", 217, 0, ["ovbl", "oval"]], // (§9.317: anche a 0 gradi, dritto a destra)
     [(d) => d >= 310, "oosl", 217, 0, ["ovbl", "oval"]],
     [A(240, 310, false, false), "oval", 0, 246, ["ovbl", "oosl"]],
   ],
   muraplacer_va: [
     [A(120, 240, true, false), "oodl", -208, 54, ["ovbl", "oosl"]],
     [A(60, 120, false, true), "ovbl", 0, 54, ["oodl", "oosl"]],
-    [A(0, 60, false, true), "oosl", 218, 54, ["ovbl", "oodl"]],
+    [A(0, 60, true, true), "oosl", 218, 54, ["ovbl", "oodl"]], // (§9.317: anche a 0 gradi)
     [(d) => d >= 310, "oosl", 218, 54, ["ovbl", "oodl"]],
     [A(240, 310, false, false), null, 0, 0, ["oosl", "ovbl", "oodl"]],
   ],
   muraplacer_vb: [
     [A(120, 240, true, false), "oodl", -208, 0, ["oval", "oosl"]],
     [A(60, 120, false, true), null, 0, 0, ["oosl", "oval", "oodl"]],
-    [A(0, 60, false, true), "oosl", 218, 0, ["oval", "oodl"]],
+    [A(0, 60, true, true), "oosl", 218, 0, ["oval", "oodl"]], // (§9.317: anche a 0 gradi)
     [(d) => d >= 310, "oosl", 218, 0, ["oval", "oodl"]],
     [A(240, 310, false, false), "oval", 0, 246, ["oodl", "oosl"]],
   ],
@@ -522,9 +524,21 @@ export function wallPreview(name) {
 // pero' non sono mai selezionate.
 // [§9.154] dal pulsante: il comando "porta" coi tratti selezionati (e, per
 // chi clicca, il lampeggio dell'oro che manca); gateAction lo esegue
+// [§9.317, richiesta dell'autore] un tratto di mura puo' uscire dalla mappa
+// (prolungandolo verso il bordo, che se no lasciava un varco), ma allora non
+// diventa porta: la porta sta tutta dentro (2 px di tolleranza: il tratto
+// a filo del bordo)
+export const EDGE_TOL = 2;
+export function wallOffMap(w, m) {
+  const bb = w.bbox(m, m.x, m.y);
+  return !bb || bb[0] < -EDGE_TOL || bb[1] < -EDGE_TOL || bb[2] > w.roomW + EDGE_TOL || bb[3] > w.roomH + EDGE_TOL;
+}
+const GATE_OUT = "A wall that goes off the map can't become a gate.";
 function makeGate(w) {
-  const sel = [];
-  for (const wallName of ["mura_vert", "mura_ori"]) for (const m of w.all(wallName)) if (m.selected === 1) sel.push(m);
+  const all = [];
+  for (const wallName of ["mura_vert", "mura_ori"]) for (const m of w.all(wallName)) if (m.selected === 1) all.push(m);
+  const sel = all.filter((m) => !wallOffMap(w, m)); // §9.317
+  if (sel.length < all.length && w.hooks.toast) w.hooks.toast(tr(GATE_OUT), "warning");
   if (!sel.length) return;
   if (w.g.gold < 100 * sel.length) { w.create("gold_blink", 0, 0); audio.ui("risorse"); } // §9.171
   if (w.g.gold >= 100) destroyAll(w, "gate_clicker");
@@ -534,7 +548,7 @@ export function gateAction(w, c) {
   const g = w.g;
   for (const [wallName, gateName] of [["mura_vert", "porta_vert"], ["mura_ori", "porta_ori"]]) {
     for (const m of w.byIds(c.ids, wallName)) {
-      if (g.gold < 100) continue;
+      if (g.gold < 100 || wallOffMap(w, m)) continue; // §9.317
       g.gold -= 100;
       w.create(gateName, m.x, m.y);
       m.selected = 0;

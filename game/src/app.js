@@ -61,8 +61,9 @@ import { SK_MAPS, SK_ROOMS, isSkirmish, loadSkirmish, skirmishPrepare, skirmishS
 import { setupMultiplayer, pvpVisibility, baseOf } from "./multiplayer.js"; // §9.155, §9.174
 import { netParams, startNet, hostGame, joinMenu, netEarly, checkMap, NET_MAP } from "./netgame.js"; // §9.156, §9.157, §9.192
 import { p2SpriteMap } from "./p2sprites.js";
+import { RETIRED_OBJECTS } from "./mapfile.js"; // §9.310
 import { saveSlot, loadSlot, loadSlotIndex, takePending, setPending, saveFile, openFile } from "./save.js";
-import { toggleFullscreen } from "./fullscreen.js";
+import { toggleFullscreen, onFullscreenChange, shellSync } from "./fullscreen.js";
 import { loadDomFont, setDomText } from "./domtext.js";
 import { audio } from "./audio.js"; // §9.137
 import { musicPlan, musicParts } from "./music.js"; // §9.161, §9.290
@@ -196,6 +197,7 @@ async function main() {
     for (const k of [...params.keys()]) params.delete(k); // niente salvataggio, campagna, rete...
     params.set("room", "menu");
     history.replaceState(null, "", location.pathname + "?room=menu");
+    shellSync(); // §9.307
   }
   // [§9.180] l'editor di mappe: un ciclo suo, senza partita (editor.js, in
   // un pezzo a parte del bundle: si scarica solo quando lo si apre)
@@ -276,7 +278,7 @@ async function main() {
   // [§9.290, proposta dell'autore] nella barra anche la musica della room
   // (le parti dei suoi brani, scaricate e decodificate: la musica parte col
   // livello); la barra somma le due cose
-  const plan = musicPlan(roomName, params.get("musica"));
+  const plan = musicPlan(roomName, params.get("musica"), { skirmish: !!(play || netMap) }); // §9.328: la schermaglia su una mappa dell'editor
   const bar = { a: [0, 1], m: [0, 0] };
   const barPart = (k) => (d, n) => { bar[k] = [d, n]; progress(bar.a[0] + bar.m[0], bar.a[1] + bar.m[1]); };
   const musicReady = audio.loadMusic(musicParts(plan), barPart("m"));
@@ -301,6 +303,9 @@ async function main() {
   // finestra (sopra i 32 px) mostrando la freccia.
   canvas.style.cursor = "none";
   const cam = new Camera(room.width, room.height, room.views[0]);
+  // [§9.323] il menu non scorre col puntatore (come la sua room di prima,
+  // senza "follow"): la .dvmap da' a tutte le mappe la vista che segue mouser
+  if (roomName === "menu") cam.follow = null;
   audio.cam = cam; // §9.137: il volume secondo la distanza dalla vista
   audio.world = roomName !== "menu"; // §9.139: la battaglia di sfondo del menu e' muta
   audio.musicRoom = true; // §9.143: la musica in partita; [§9.280] anche nel menu principale (il brano 3)
@@ -563,7 +568,8 @@ async function main() {
   const DROPPED = { lvl02: ["hint_legna"], menu: ["hint_iniziale"], match: ["ally_catapulta"] };
   // [§9.36] l'animazione del fiume dell'originale: al suo posto i riflessi,
   // le increspature e la schiuma su tutta l'acqua (effects.js, waterLife)
-  const DROPPED_ALL = ["fiume_animazione"];
+  // ([§9.310] e le montagne e i fiumi dipinti, nelle mappe di prima)
+  const DROPPED_ALL = ["fiume_animazione", ...RETIRED_OBJECTS];
   // [§9.116, richiesta dell'autore] nel menu la bandierina rossa a sinistra
   // (1308, 1035) sventolava da sola: e' quella del castello del tutorial
   // (match, castello a 1310, 1140), che nel menu e' altrove
@@ -611,6 +617,7 @@ async function main() {
     saved = early || (loadMode === "slot" ? await loadSlot(roomName) : await takePending()); // §9.190: early, la mappa dell'editor
     params.delete("load");
     history.replaceState(null, "", location.pathname + "?" + params.toString());
+    shellSync(); // §9.307
     if (!saved || saved.room !== roomName) { saved = null; toast(tr("Not a valid save file"), "warning"); }
   }
   if (saved) {
@@ -712,7 +719,7 @@ async function main() {
     cam.resize(w, h);
   };
   window.addEventListener("resize", resize);
-  for (const ev of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(ev, () => { pause.dirty = true; });
+  onFullscreenChange(() => { pause.dirty = true; }); // §9.307: anche nella cornice
   resize();
   // [§9.118] schermaglia: la vista sulla propria base, a misura nota
   // ([§9.155] chi gioca blu sulla base blu)

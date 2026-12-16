@@ -18267,3 +18267,899 @@ bello leggero. Fai una prova mettendolo in alto a destra".
   passano. Nel browser, il menu a densita' 1 e 2 col vetro (lo stesso
   aspetto dei pulsanti) e col vetro spento; nessun errore. Atlas gui: 11,7
   MB di GPU (+0,9).
+
+### 9.307 Lo schermo intero resta cambiando room: la cornice
+
+Richiesta dell'autore (14 dicembre 2026, 0.2624): "se nel menu principale
+vado in fullscreen con l'apposito tasto, quando inizio un livello cambia url
+e torna in finestra, come possiamo fare in modo che rimanga in fullscreen?"
+
+- *Perche' usciva.* Ogni room e' una pagina nuova (`location.search =
+  ...`: menu, livelli, editor, "Ricomincia" con `location.reload()`), e il
+  browser esce dallo schermo intero quando la pagina che lo ha chiesto se ne
+  va; rientrarci da soli non si puo' (serve un gesto del giocatore).
+  Rifare il cambio di room senza ricaricare la pagina vorrebbe dire
+  smontare tutto il gioco (moduli, WebGL, audio, rete) a ogni cambio.
+- *La cornice* (`index.html`). Dove lo schermo intero si puo' chiedere, la
+  pagina in cima fa solo da cornice (`window.dvShell`): niente gioco, un
+  iframe a tutta pagina con lo stesso indirizzo, dove gira il gioco. Le room
+  cambiano dentro l'iframe; la cornice resta, e con lei lo schermo intero,
+  che `src/fullscreen.js` chiede per la cornice (il clic nell'iframe vale
+  anche per lei). La cornice tiene l'indirizzo e il titolo uguali a quelli
+  del gioco (a ogni pagina caricata e dopo i `history.replaceState` del
+  gioco, `shellSync`: ricaricare o copiare l'indirizzo va come prima), da'
+  la tastiera all'iframe a ogni pagina (e tornando sulla scheda) e gli
+  inoltra entrata e uscita dallo schermo intero (`dvfullscreenchange`, per
+  la voce della pausa: un ascoltatore dell'iframe sul documento della
+  cornice terrebbe in vita la pagina vecchia del gioco). I browser lasciano
+  caricare in un iframe lo stesso indirizzo della pagina sopra, per un
+  livello solo (provato in Chromium; Firefox e WebKit da provare).
+- *Senza cornice*, come prima: dove lo schermo intero non c'e' (Safari su
+  iPhone, un portale senza allowfullscreen), con `?shell=0` e nelle prove
+  automatiche (`navigator.webdriver`, se non chiedono `?shell=1`), che
+  leggono il gioco dalla pagina. I due moduli del gioco li aggiunge lo
+  script della cornice (nell'ordine, `async = false`), al posto dei due
+  `<script type="module">`.
+- *Verifica.* `test/browser/fullscreen.mjs` (in CI): con `?shell=1` la
+  cornice ha solo l'iframe; il pulsante del menu accende lo schermo intero,
+  che resta aprendo il livello 2 e tornando al menu; l'indirizzo della
+  cornice segue il gioco; la tastiera al gioco; l'uscita arriva al gioco;
+  senza `?shell=1` niente cornice. A mano, nella cornice col cartello
+  d'avvio (`?attesa=1`), un tasto avvia il livello. `startgate.mjs`,
+  `portal.mjs`, `soak.mjs` (menu, lvl01) e i test di unita' passano. Solo
+  Chromium provato qui (la prova di base, cornice e iframe con lo stesso
+  indirizzo, anche fuori dal gioco).
+
+### 9.308 L'icona della caserma: l'elmo al centro
+
+Richiesta dell'autore (14 dicembre 2026, stessa PR di §9.307, 0.2624):
+"l'icona della caserma e' decentrata/scalata male, prova a verificare".
+
+- *La causa.* Nel disegno dell'elmo (`nuovi/sprites/ico_caserma_autore.png`,
+  §9.268) c'erano 32 puntini quasi trasparenti (alpha fino a 8/255, quattro
+  gruppetti) a sinistra dell'elmo, fino a 128 px dal disegno: il ritaglio
+  sull'alpha (`tools/nuovi.py` derived) li teneva, e la tela ritagliata era
+  467 x 416 invece di 341 x 416. Ridotto a 60 px di lato, l'elmo veniva
+  alto 53 px invece di 60 e spostato di ~7 px a destra nella tela 63 x 65.
+- *La correzione.* Nel disegno resta solo l'elmo (la macchia piu' grande,
+  98934 pixel; via i quattro gruppetti), ritagliato e riportato a 512 px
+  (420 x 512). Ora l'icona e' 49 x 60 al centro della tela (da 7 a 56, da 2
+  a 62), come le altre; la sagoma della minimappa `mm_caserma` viene da li'.
+- *Verifica.* Prima e dopo ingranditi con gli assi della tela, accanto a
+  castello e casa; nel gioco la barra di costruzione (livello 5): l'elmo al
+  centro del suo cerchio, grande come il ferro di cavallo della stalla.
+
+### 9.309 Foresta Umbra: meno erba alla partenza
+
+Richiesta dell'autore (14 dicembre 2026, stessa PR di §9.307, 0.2624):
+"foresta umbra: ci sono troppe particelle nella posizione di partenza, ho
+fps molto bassi su gpu di fascia alta. Fai test poi eliminiamone un po'".
+
+- *Le misure* (Chromium senza GPU, swiftshader: i tempi sono di una
+  scheda software, contano i rapporti). Alla partenza di `sk_silva` erano
+  in vista 8190 quadratini d'erba (la categoria "grass": `erba_chiara` dei
+  `burst_erba1` e le macchie di fiori), contro 5154 alla partenza di
+  Padania (`sk_padus`). Un fotogramma: 77 ms con l'erba, 46 ms senza, cioe'
+  ~31 ms per l'erba; in Padania ~66 contro ~47 (~19 ms). Il profilo dice
+  che il tempo e' nel disegno (il riempimento dei quadratini: due terzi in
+  "(program)", la GL software), non nel passo delle particelle in
+  JavaScript: conta quanta erba si vede.
+- *La causa.* Due `burst_erba1` (ognuno 2600 particelle in un'ellisse di
+  1000 x 600, effects.js DECOR: 1100 + 1000 + 500) proprio sulle due
+  partenze, a (1938, 1576) e (5062, 5424) (la mappa e' simmetrica), sopra le
+  macchie d'erba che c'erano gia'.
+- *La correzione.* Tolta la coppia (mappe/sk_silva.dvmap, poi
+  `tools/24_dvmap.mjs --all`): alla partenza 5569 quadratini, 69 ms contro
+  50 senza erba (~19 ms, come Padania). Il resto dell'erba della mappa
+  resta com'era.
+
+### 9.310 Montagne e fiumi dipinti -> generatore, in tutte le mappe
+
+Richiesta dell'autore (14 dicembre 2026, stessa PR di §9.307, 0.2624):
+"in tutte le mappe di campagna + tutorial sostituiamo fiumi e montagne
+legacy con quelle nuove procedurali in modo da eliminare gli sprite vecchi
+dal set", e poi "anche la room nel menu principale, fai fuori anche li'
+fiumi e montagne vecchie e rimpiazzali con le nuove".
+
+- *Cosa c'era.* Gli oggetti `montagna_1`..`montagna_10` e `fiume_1`..`fiume_4`,
+  `fiume_21`..`fiume_23` (sprite `montagna1`..`10`, `fiume1`..`4`,
+  `fiume_2_1`, `fiume2_2`, `fiume2_3`): 95 istanze nel tutorial (`match`),
+  nei livelli 1-7 e nel menu. Ostacolo di tutto lo sprite: per pixel
+  (`montagna1`, 4, 5, 9, 10 e i fiumi) o l'ellisse del riquadro (2, 3, 6,
+  7, 8). Gli sprite dei fiumi `fiume1` e `fiume2_3` hanno dentro anche la
+  roccia.
+- *Il menu* era ancora la room di GameMaker (`data/rooms/menu.json`): ora e'
+  una mappa dell'editor (`mappe/menu.dvmap`, stessi oggetti, stesso ordine,
+  stessa vista; i nemici come oggetti alleati della parte blu, come nelle
+  altre mappe), e `tools/07_scene.py` mette `scenari/menu.json` al posto
+  della room. I due cantieri del menu (`castello_fond`, `caserma_fond`) si
+  aprono nell'editor come gli oggetti di prima (OLD_OBJECTS), senza potersi
+  inserire.
+- *La conversione* (`tools/27_legacy.py`: le maschere a celle di 8 px di
+  ogni sprite, roccia e acqua separate dal colore, le linee d'inchiostro
+  tolte con un'apertura; `tools/27_legacy.mjs`: le montagne e i fiumi):
+  - una montagna per ogni pezzo di roccia: la base e' il contorno del pezzo
+    (l'ostacolo resta dov'era il disegno), la cresta le cime della linea
+    del cielo. Fra piu' varianti (tutte le cime, solo le colonne piene, le
+    tre o la sola piu' alta; la cima alta 0,35 / 0,5 / 0,65 del disegno
+    sotto; due rugosita') vince quella che esce meno dal disegno di prima
+    (pesato 3) e ne lascia meno scoperto. Lo specchio e la scala
+    dell'istanza (nel menu `montagna_3` e' a -1,05 x 0,98) si portano
+    dietro; ogni montagna passa `cleanMountain` come quelle dell'editor;
+  - un fiume per ogni nastro d'acqua: l'acqua dipinta, spezzata in pezzi
+    dall'inchiostro e dai riflessi, si chiude (3 celle) prima di cercarne
+    la linea di mezzo (il cammino fra i capi piu' lontani che sta lontano
+    dalle rive). Gli sprite vicini si sovrapponevano (lo stesso tratto
+    dipinto due volte, nel tutorial e nel menu): il tratto di un pezzo che
+    corre sopra uno gia' preso si toglie, e i capi a meno di 130 px (220
+    dove si e' tagliato) diventano un fiume solo, senza i ritorni e i
+    cappi delle giunture. La larghezza: l'acqua dipinta dentro la mappa,
+    ogni cella al fiume piu' vicino, quanta ne copre il fiume nuovo
+    (riverCells, che conta anche lui solo dentro la mappa: prima, contando
+    anche l'acqua dello sprite fuori dalla mappa, il fiume in alto nel
+    livello 2 veniva largo il doppio). Se i pezzi ai due capi erano dipinti
+    di larghezza diversa il fiume va dall'una all'altra (`widthEnd`, fino a
+    2 volte: nel tutorial il fiume in basso si allarga verso destra come
+    `fiume2_3`). I capi a meno di 200 px dal bordo escono dalla mappa
+    (niente punta); un capo vicino a un altro fiume vi sbocca;
+  - gli alberi e i fiori finiti sull'ostacolo nuovo (fuori dal disegno e
+    dall'ostacolo di prima) si tolgono: 9 in tutto (un albero lassu' non si
+    raggiunge per il legno).
+- *Il rapporto* (ostacolo prima, per le maschere del gioco, e dopo, per la
+  geometria del gioco): menu 6 montagne e 1 fiume, 2733 -> 2240 mila px²;
+  tutorial 14 e 2, 7860 -> 7128; livello 1: 2 e 0, 953 -> 1007; livello 2:
+  8 e 2, 4218 -> 4142; livello 3: 12 e 2, 5342 -> 4840; livello 4: 5 e 0,
+  1009 -> 864; livello 5: 14 e 2, 6056 -> 5072; livello 6: 7 e 0, 3591 ->
+  3316; livello 7: 13 e 1, 7245 -> 6431. L'ostacolo cala soprattutto dove
+  prima c'era l'ellisse del riquadro (piu' grande del disegno) e dove gli
+  sprite avevano bordi e ritagli dritti.
+- *Raggiungibilita'* (gli ostacoli allargati di 16 px, le regioni libere,
+  i punti chiave: centri, edifici, unita', miniere, pietra, ponti): nessuno
+  cambia regione, tranne la torre nemica del livello 7 a (4808, 3888), che
+  era chiusa fra due montagne e ora si raggiunge.
+- *Gli sprite tolti.* Fuori dall'atlas (`tools/05_atlas.py`
+  RETIRED_SPRITES) e dalle maschere (`tools/06_masks.py`). Gli oggetti
+  restano definiti (data/objects.json e' generato), ma nelle mappe e nei
+  salvataggi di prima si tolgono: `mapfile.js` RETIRED_OBJECTS, che
+  `validateMap` salta (una mappa dell'editor di prima si apre senza di
+  loro, invece di essere rifiutata), `app.js` DROPPED_ALL e `restoreGame`.
+  Nell'editor non sono piu' fra gli oggetti di prima (OLD_OBJECTS,
+  PAINTED_LINES). Restano il fiume grande del livello 4-5 col ponte da
+  riparare (`fiume_grande`, disegno nuovo dell'autore, §9.40) e le strade
+  e i sentieri dipinti (`strada_*`, `traccia*`), che la richiesta non
+  nomina.
+- *Verifica.* Le foto di ogni mappa intera, prima e dopo, confrontate a
+  coppie; i test unitari (§6.6 con una montagna del generatore; §9.195 e
+  §9.271 con il menu); `tools/24_dvmap.mjs --all --check`; nel browser le
+  prove dei livelli e del menu.
+- *Dopo (le prove nel browser).* Il match ha ora montagne del generatore:
+  la prova della nebbia (`stealth.js` provaNebbia, `?prova=nebbia`) metteva
+  la torre sul fianco di una di loro, che le copriva il tiro; ora la torre
+  va nel primo posto fuori dalle montagne e con la zona della prova in
+  vista. La prova della minimappa disegna su un disegnatore finto, che ora
+  da' il renderer vero alle texture delle montagne (`minimap.mjs`).
+
+### 9.311 Editor: le impostazioni della mappa come la schermaglia
+
+*Richiesta:* nelle impostazioni della mappa anche giorno e notte (con la
+scelta lasciata al giocatore), la pioggia e in generale tutte le opzioni
+della schermaglia; la scheda, ora un muro di testo, disposta come quella
+della schermaglia.
+
+- *Le opzioni.* La mappa fissa (o lascia al giocatore) tutte le opzioni
+  della schermaglia, non piu' solo difficolta' e stile della CPU:
+  `mapfile.js` MAP_RULES (vittoria, risorse, popolazione, tregua,
+  visibilita', giorno e notte, pioggia: gli stessi valori di
+  `skirmish.js` SK_OPTIONS, un test lo controlla) e MAP_OPTIONS (piu'
+  difficolta' e stile, ognuna con "choice" davanti). `newMap` parte con
+  tutto "a scelta" (`allChoice`); `validateMap` tiene i valori buoni e
+  mette "a scelta" gli altri (le mappe di prima: tutto il resto a scelta,
+  come giocavano). Nella schermaglia (`skuser.js` skForMap, `isFixed`,
+  fixedBy) ogni opzione fissata dalla mappa vale e il suo riquadro ha il
+  lucchetto (`menu.js` locked); anche la tregua 0, che prima con `||` si
+  perdeva.
+- *La schermata.* Non piu' il pannello HTML con le righe di pulsanti
+  (`ed.dom`), ma una schermata disegnata nel canvas come la schermaglia:
+  il titolo in alto; a destra la griglia 3 x 3 delle opzioni, nello stesso
+  ordine e coi riquadri della schermaglia (`menu.js` drawOptCard: titolo,
+  frecce, icona, valore; "a scelta del giocatore" e' l'omino con
+  l'ingranaggio dell'autore, nuovi/sprites/ed_scelta_giocatore, 256 px
+  ripulito e ritagliato, nuovi.json ico_choice, tinto di scuro: prima un
+  "?" del font ingrandito, sgranato e che diceva piu' "a caso" che "a
+  scelta"; la pioggia cade nel suo riquadro con le particelle della
+  schermaglia, `menu.js` rainCardStep e rainCardDraw, le stesse di
+  skRainStep: prima qui gocce ferme disegnate); a sinistra tutta la
+  mappa in colonna: la copertina coi suoi pulsanti sopra, il nome, la
+  descrizione, le misure (due caselle da un bordo all'altro, la "x" in
+  mezzo, senza "px") e la password (una casella; il
+  cestino accanto se la mappa ha gia' il lucchetto). I pulsanti sono
+  tondi, con le due icone dell'autore (nuovi/sprites/ed_carica_immagine e
+  ed_cestino, 128 px ripuliti e ritagliati; nuovi.json ico_ed_image_add e
+  ico_ed_trash, 64 px, bianche e tinte): senza copertina "carica" in mezzo
+  alla foto (un clic sul posto vuoto fa lo stesso), con la copertina
+  "carica" e il cestino in basso, al centro; il cestino passa dal grigio
+  scuro al rosso col puntatore sopra in ~150 ms (S.fade, mergeColour), e
+  torna. Col puntatore sopra il suggerimento ("Carica un'immagine...",
+  "Togli"). Senza scritte (decisione dell'autore, alla terza foto: si
+  capisce da se'): niente "Nessuna copertina", niente etichette davanti a
+  misure e password, le cui caselle sono larghe quanto il riquadro; la
+  spiegazione della password e' il suggerimento della sua casella.
+  "Applica" sotto la colonna di mezzo, "Indietro" (annulla) in basso a
+  destra come nella schermaglia; Esc annulla, Invio in una casella
+  applica. Le caselle di testo sono HTML vere sopra il canvas
+  (`.ed-settings`), rimesse al loro posto se cambia la finestra. Con la
+  schermata aperta l'editor disegna solo la mappa velata sotto (non la
+  colonna e il riquadro). `editor.js` settingsLayout, settingsHit (provati
+  per 1280 x 720, 1920 x 1080, 2560 x 1440, con e senza copertina e
+  lucchetto: niente fuori dalla finestra, niente sovrapposizioni, la
+  colonna in ordine).
+- *Lo sfondo nel pennello* (decisione dell'autore, dopo la prima foto: la
+  griglia sarebbe stata 9 + 1). Lo sfondo della mappa (prato, lastricato,
+  pietra) sono le stesse texture delle schede del pennello: sulla scheda
+  scelta, a destra della larghezza, "Riempi tutta la mappa" ne fa lo
+  sfondo (la scena rifatta, come prima dalle impostazioni: fuori da
+  annulla, si torna indietro riempiendo con l'altra); sulla scheda dello
+  sfondo di adesso la scritta "E' lo sfondo della mappa". La sabbia, il
+  bosco e il mazzo non sono sfondi.
+- *Verifica.* Test unitari (le opzioni uguali a quelle della schermaglia,
+  la convalida, skForMap con giorno e notte, pioggia, tregua 0 e
+  popolazione fissati, la disposizione); nel browser `editor.mjs` (stile
+  statico e notte coi clic sulle meta' dei riquadri, Applica, la
+  copertina dal pulsante sulla foto, "Riempi tutta la mappa" col
+  lastricato e di nuovo col prato) e `skcustom.mjs`; le foto della
+  schermata a 1280 x 720 e 1920 x 1080, con e senza copertina.
+
+### 9.312 Editor: "Salva mappa" solo su file
+
+*Richiesta:* nel pannello "Salva mappa" il titolo al centro, "Nome"
+allineato a sinistra, via "Dove" coi suoi due pulsanti (nel browser, su
+file): la mappa e' fatta per essere passata in giro, Salva salva su file
+e basta.
+
+- *Il pannello* (`editor.js` openSave): il titolo al centro (`netui.js`
+  heading, `center`), il nome con l'etichetta a sinistra larga quanto il
+  suo testo (`line`, `left`), Salva e Annulla. Niente piu' scelta del
+  posto ("Dove", "Nel browser", "Su un file", "Scegli almeno un posto":
+  tolti anche dai testi).
+- *Salva* scrive il file: riscritto se la mappa ne ha uno collegato, se
+  no "Salva con nome" (che lo collega) o il download dove non si puo'.
+  Annullato, non si salva niente e il pannello resta.
+- *La copia nel browser* (decisione dell'autore, fra "solo file" e "file
+  e una copia"): ogni salvataggio ne lascia una nel browser, senza
+  chiederlo, perche' e' da li' che le mappe compaiono nell'elenco della
+  schermaglia e in "Apri mappa" (Le tue mappe); senza, una mappa nuova ci
+  arriverebbe solo con "Apri un file" ogni volta.
+- *Ctrl+S* riscrive il file collegato (e la copia) senza pannello; senza un
+  file collegato (una mappa nuova, una scaricata, una aperta dall'elenco
+  del browser) apre il pannello.
+- *Verifica.* Nel browser `editor.mjs`: il pannello senza scelta del
+  posto; il primo salvataggio dove "Salva con nome" e' rifiutata scarica
+  il file (giusto, non collegato) e lascia la copia nel browser; Ctrl+S
+  riapre il pannello, "Salva con nome" collega il file, Ctrl+S lo
+  riscrive senza pannello; annullato il pannello resta; la mappa si
+  riapre dal browser e dal file. Le foto del pannello a 1920 x 1080 e
+  1280 x 720.
+
+### 9.313 Editor: le frecce della tavolozza come quelle delle schede
+
+*Richiesta:* in "Inserisci oggetto" le frecce per scorrere gli oggetti
+(ancora i triangoli vettoriali) diventano il simbolo "play" scalato; poi,
+"ancora meglio", la freccia "<" delle schede delle opzioni (impostazioni
+della mappa, schermaglia).
+
+- `editor.js` drawPalette: le due frecce sono `ico_sk_freccia` (il disegno
+  dell'autore delle schede, `menu.js` arrow, §9.131) grande quanto sulle
+  schede (r 14: scala 14 x 0,45 x 2,6 / 24), specchiata per quella a
+  destra, con la stessa trasparenza (0,55, 0,95 col puntatore sopra). Il
+  triangolo resta solo se lo sprite mancasse. Dove compaiono e cosa fanno
+  non cambia. (Provato prima il "play" della colonna, `ico_ed_test` a
+  meta' scala: sostituito dalla freccia su richiesta, prima di chiudere.)
+- *Altrove nell'editor* (domanda dell'autore: le frecce tolte erano usate
+  altrove?): no. Quel triangolo era solo nella tavolozza; le frecce della
+  colonna che scorre hanno gia' `ico_sk_freccia` (§9.203); "Apri mappa"
+  scorre con la rotella, senza frecce. Gli altri triangoli di `editor.js`
+  sono pezzi dei disegni a linee delle icone (larghezza, altezza,
+  densita', simmetria), che si vedono solo se manca il disegno dell'autore.
+- *Verifica.* La foto a 1920 x 1080 sulla scheda Speciali (21 oggetti,
+  12 per fila) scorsa a meta', con tutte e due le frecce.
+
+### 9.314 Editor: il riquadro dello strumento si sposta trascinandolo
+
+*Richiesta:* il riquadro in basso (Inserisci, Pennello, Montagna, tutti gli
+strumenti) a volte sta in un posto scomodo: spostabile col drag and drop
+nella parte senza pulsanti.
+
+- *Dove si prende.* Premuto col sinistro sul riquadro dove non c'e' un
+  comando, il riquadro segue il puntatore fino al rilascio. I comandi
+  restano comandi (`panelControl`): gli slider, la riga della simmetria, le
+  schede, la fila degli oggetti con le sue frecce (tutta la fila, anche fra
+  le caselle: li' la rotella scorre), il dado, l'interruttore rosso / blu, i
+  pulsanti della montagna, "Riempi tutta la mappa". Sopra la parte libera il
+  puntatore e' la mano ("grab", "grabbing" trascinando), altrove la freccia
+  di sempre.
+- *Tutto il resto lo segue da se'*: schede, slider, tavolozza, simmetria e i
+  riquadri in piu' sopra (nebbia, stile del ponte, particelle dell'erba) si
+  calcolano dal rettangolo del riquadro (`editorLayout` .panel), che ora ha
+  lo spostamento `off` ({dx, dy} dal suo posto in basso).
+- *I limiti* (`editorLayout`): dentro la finestra a 10 px dai bordi, a
+  destra della colonna; il riquadro in piu' sopra sta anch'esso nella
+  finestra (`above`: se uscirebbe in alto il riquadro scende quanto serve,
+  solo finche' c'e': il posto scelto resta quello). "Indietro" non si copre
+  mai: in alto a destra il riquadro gli gira intorno, a sinistra o in giu',
+  dove si sposta meno. Il riquadro vince su cio' che copre (hitTest:
+  prima del cerchio "Indietro", che comunque resta scoperto).
+- *Il posto resta* nel browser (localStorage "535.editor.panel"), anche
+  ricaricando; con la finestra cambiata il limite lo riporta dentro.
+- *Verifica.* `editor.test.mjs` §9.314: a quattro misure di finestra e
+  spostamenti fino a 5000 px, con e senza il riquadro sopra: misura uguale,
+  dentro la finestra, a destra della colonna, "Indietro" scoperto e
+  toccabile, il centro del riquadro e' "ui", lo spostamento restituito e'
+  gia' nel limite; fermo al suo posto. Nel browser (`editor.mjs`): la mano
+  sul titolo e non su una scheda; trascinato di 120, -400 px il riquadro
+  segue e il posto e' nel browser; una scheda nel posto nuovo funziona;
+  premuto su una scheda non si sposta; spinto oltre l'angolo in alto a
+  destra resta dentro e lascia "Indietro". A mano (1920 x 1080): Inserisci
+  spostato a meta' schermo; il pennello con le particelle dell'erba in alto
+  a destra, il riquadro dell'erba sopra, dentro, a sinistra di "Indietro";
+  il posto dopo il ricaricamento.
+
+### 9.315 Vittoria e sconfitta: effetti molto piu' leggeri
+
+*Richiesta:* "smorziamo un po' l'animazione gialla e quella [rossa], sono
+troppo tamarre, lasciamole molto molto leggere" (la vittoria, raggi e luce
+d'oro, §9.298; la sconfitta, il fuoco rosso, §9.297).
+
+- *Una manopola per effetto* (`endfx.js`): `power`, quanto si vedono gli
+  effetti attorno al glifo, moltiplica la trasparenza di tutti: vittoria
+  0,3 (la luce dietro, i raggi, i bagliori dei tre squilli, l'alone, le
+  onde ad anello, le scintille, i granelli, il lampo, il riflesso sul
+  glifo), sconfitta 0,35 (fumo, il calore in fondo e sotto il glifo, le
+  fiamme, l'alone, il lampo, le faville, il riflesso rovente). Il glifo e
+  la sua ombra restano come sono.
+- *Meno particelle*: vittoria 12 raggi (erano 20), 12 granelli al secondo
+  (34), 10 scintille (30); sconfitta 45 fiamme al secondo dietro il glifo
+  (120), 40 in fondo allo schermo (110), 6 faville a colpo (16). E
+  `reach` 0,7: i raggi e le onde della vittoria piu' corti.
+- I tempi non cambiano (tutto resta a tempo col suono: i tre squilli, il
+  glifo sull'accordo, le onde sui bassi; il fuoco col volume).
+- *Verifica.* `endfx.test.mjs` (i tempi, invariati) e tutti i test
+  passano. Nel browser (livello 1, 1600 x 900, foto a 0,5/1/1,5/2,5/4,5 s
+  prima e dopo): la vittoria col glifo d'oro, un alone e raggi appena
+  accennati, l'anello quasi trasparente; la sconfitta con la bandiera scura
+  su un rosso tenue e un fuoco in fondo appena visibile. Nessun errore.
+
+### 9.316 I glifi della fine del colore della loro scritta
+
+*Richiesta:* il glifo della sconfitta bianco come la scritta "SCONFITTA";
+quello della vittoria (la spada nell'alloro) nero come "VITTORIA".
+
+- `endfx.js`: `DEFEAT_FX.hot` e `cold` sono `c.white`, `VICTORY_FX` `c.black`
+  (i colori delle due scritte in endgame.js): il glifo resta di quel colore
+  dall'inizio alla fine, niente piu' rovente che si raffredda (sconfitta,
+  §9.297) ne' bianco caldo che diventa oro (vittoria, §9.298). Tolti anche
+  i riflessi additivi sul glifo (arancio nella sconfitta, chiaro nella
+  vittoria) e l'ombra bruna sotto quello della vittoria, che l'avrebbero
+  tinto. Gli effetti attorno (§9.315) restano, dietro.
+- *Verifica.* `endfx.test.mjs`: il glifo bianco (sconfitta) e nero
+  (vittoria) quando compare, a 1,5 s, a `coolUntil` e a 10 s; tutti i test
+  passano. Nel browser (livello 1, 1600 x 900, a 1 e 4,5 s, prima e dopo):
+  la bandiera col corvo bianca sul suo alone rosso tenue, la spada
+  nell'alloro nera sulla luce d'oro leggera.
+
+### 9.317 Le mura oltre il bordo della mappa
+
+*Richiesta:* "al comando mura, sia nell'editor che in partita: se un pezzo
+del muro finisce fuori mappa si puo' comunque costruire, altrimenti salvo
+rarissimi casi di precisione millimetrica rimane sempre un gap da cui il
+nemico passa. Ovviamente se va mezzo fuori il muro non puo' essere
+convertito in porta".
+
+- *Cosa c'era.* Nell'*editor* il tratto nuovo dal "+" entrava solo con
+  l'origine dentro la mappa (`inMap(x, y)`; il fantasma blu se no): verso
+  il bordo l'ultimo tratto restava corto di un pezzo. In *partita* nessun
+  controllo fermava un tratto oltre il bordo (provato: anteprima bianca, il
+  cantiere a x -60 costruito dai lavoratori prima di quello gemello
+  dentro); fermava invece una stranezza dell'originale: col puntatore
+  *esattamente* dritto a destra del "+" (0 gradi) nessun settore era
+  scelto, niente anteprima e il clic non faceva nulla, proprio spingendo il
+  puntatore al bordo dello schermo sulla riga del muro.
+- *Editor* (`editor.js`, `editmap.js`): il tratto dal "+" entra se il suo
+  ingombro *tocca* la mappa (`EditScene.maskBox`, `boxTouches`); il
+  fantasma resta blu solo se e' tutto fuori. Un tratto che esce dalla
+  mappa non ha il pulsante muro/porta, e "porta" lo rifiuta con un avviso
+  (con la simmetria cambia solo il gemello che sta dentro; le porte tornano
+  sempre muro).
+- *Partita* (`walls.js`): il comando "porta" salta i tratti che escono
+  dalla mappa (`wallOffMap`: l'ingombro oltre il bordo, con 2 px di
+  tolleranza per quello a filo; niente oro speso per loro), e chi preme
+  il pulsante (o Q) vede l'avviso. I settori del prolungamento includono
+  lo 0 esatto (muraplacer_od, _va, _vb: `A(0, 60, true, true)`).
+- Testo nuovo "A wall that goes off the map can't become a gate." in tutte
+  le lingue (editor e partita).
+- *Verifica.* Test di unita': `editor.test.mjs` §9.317 (l'ingombro di un
+  tratto vero, centrato come maskOffset; il tratto dopo l'ultimo "+" a 100
+  px dal bordo esce, tocca la mappa e non diventa porta; in alto, tutto
+  fuori a sinistra e in basso; a filo del bordo ancora porta) e
+  `walls.test.mjs` (wallOffMap; il comando "porta" converte e fa pagare
+  solo il tratto dentro; l'anteprima a 0 gradi dei tre placer); 208 test,
+  tutti passano. Nel browser: editor, tratto a 100 px dal bordo destro, clic
+  sul suo "+", puntatore fuori: il tratto nuovo entra mezzo fuori, solo
+  l'altro ha il pulsante porta; partita (Padus), due tratti scelti, uno
+  dentro e uno mezzo fuori, Q: porta solo il primo (100 oro), l'avviso in
+  alto; prima, il cantiere oltre il bordo costruito e il prolungamento
+  vero col mouse fino al cantiere a x 7094 su 7000.
+
+### 9.318 Il riquadro delle particelle del Bouquet si chiude
+
+*Richiesta:* "Editor nel pennello bouquet rendiamo collassabile/espandibile
+la parte sopra con la scelta delle particelle altrimenti sugli schermi
+piccoli occupa troppo spazio. Di default è aperta".
+
+*Fatto (game/src/editor.js):* `meadowLayout(panel, open = true)`. La riga
+del titolo ("Particles every 100 x 100 px", alta `MEADOW_HEAD` = 44 px) e'
+il pulsante: un clic chiude il riquadro, un altro lo riapre. A destra c'e'
+la freccia delle schede delle opzioni (`ico_sk_freccia`, come la
+tavolozza e la colonna). Punta in giu' da aperto (si chiude verso il
+pannello) e in su da chiuso, piu' chiara col puntatore sopra. Chiuso,
+resta la sola riga del titolo, attaccata al pannello; non ci sono slider e
+il clic li' non dipinge. Lo stato e' `ed.meadowOpen`, aperto di partenza
+a ogni apertura dell'editor, e resta com'e' cambiando scheda o strumento.
+Lo usano tutte le chiamate (slider, puntatore, disegno, riquadri sopra il
+pannello per lo spostamento del §9.314, l'aggancio `__editor.meadowLayout`).
+Il pannello spostato si riadatta da solo all'altezza nuova.
+
+*Verifiche:* `npm test` 209 (una prova nuova: chiuso, la sola riga del
+titolo, stessa base, niente particelle; la riga e la freccia in cima).
+`test/browser/meadows.mjs` ha una parte nuova: aperto di partenza; clic sul
+titolo, chiuso e niente chiazze nuove; resta chiuso passando a un'altra
+scheda e tornando; riaperto, il riquadro di prima. Le foto aperto/chiuso
+sono state guardate.
+
+### 9.319 Le icone nitide
+
+*Richiesta:* "C'e' l'icona del lucchetto che mi sembra sgranata rispetto ad
+altre: ti fai un giro per il codice e mi segnali quelle a risoluzione troppo
+bassa? cosi' le riesporto tutte", poi "mi riesci a fare un pacchetto zip con
+queste icone?" e "questo e' il pacchetto con le icone nitide: verificale e
+sostituiscile".
+
+*La misura.* Una build di prova (non nel repository) ha segnato in
+`drawSprite` la scala vera di ogni sprite dell'interfaccia (scala x
+`pixelScale()`, pixel del canvas per unita' dello sprite), passando per
+tutte le schermate di `ui.mjs` (menu, campagna, partita, schede, pausa,
+fine), l'editor (ogni strumento e scheda, i pulsanti col puntatore, un muro
+scelto, impostazioni, Apri) e la schermaglia (ogni opzione girata); le
+poche rimaste dal codice. L'interfaccia non cresce con la finestra (solo la
+colonna dell'editor, da 0,43 a 0,47): conta lo schermo. Il lucchetto, le
+icone del pannello di unita' ed edifici, pausa e minimappa, i premi, sono
+disegnati 1:1 (le risorse e la freccia delle schede anche a 1,2 e 1,07):
+su uno schermo al 200% ogni pixel dell'immagine diventa due. Le icone della
+colonna dell'editor (0,43) erano gia' nitide. Elenco in tre fasce (sopra
+1, 0,65-0,95, 0,54-0,62) e il pacchetto per l'autore: 47 immagini (le
+versioni piu' grandi del repository, col nome dello sprite) e LEGGIMI con
+la misura a schermo e i pixel che servono; 21 icone restavano fuori perche'
+i loro disegni (`nuovi/sprites`, 94-512 px) bastavano gia'.
+
+*Le icone dell'autore.* 47 PNG 256 x 256 RGBA: la stessa cornice
+(riempimento e proporzioni come prima, a meno del 2%), gli stessi colori,
+la stessa alpha (179, 168... come le icone dell'originale); i derivati
+(sk_*, tiro_*, vol_sfx) neri pieni come i loro disegni, il colore e l'alpha
+li mette la pipeline. Confronto a occhio: lo stesso disegno, pulito. In
+`nuovi/nitide/`.
+
+*Come.* (tools/05_atlas.py `nitide`, nuovi.json "nitide") Lo sprite resta
+della stessa misura logica (width, height, origin): il renderer prende la
+geometria da `trim` e le coordinate della texture da `rect`, quindi basta
+che il ritaglio nell'atlas abbia piu' pixel. Il disegno nuovo si adatta al
+riquadro del vecchio (stesso centro, stesso lato lungo; spostamento 0,00,
+misura entro un'unita'); colore e alpha quelli dell'icona di prima se era
+di un colore solo (i premi restano a colori). Densita': 2,2 x la scala
+massima misurata, al piu' quella dell'immagine (luna, colomba, cestino,
+carica immagine un po' meno: i disegni sono piu' piccoli). Il gioco non
+aveva mipmap (`textureLod(..., 0.0)`): un'icona con piu' pixel, disegnata
+piccola (le costruzioni del lavoratore a 0,5, il lucchetto della
+campagna a 0,5) a 100% si sarebbe rimpicciolita 4 volte col solo filtro
+lineare, seghettata. Quindi un gruppo di atlas a parte, `nitide` (core,
+senza perdita, una pagina 2048 x 596, 6,5 MB in GPU con le mipmap), che
+assets.js carica con `generateMipmap` e LINEAR_MIPMAP_LINEAR; fra uno
+sprite e l'altro 16 px trasparenti (non il bordo ripetuto: intorno al
+ritaglio c'e' il trasparente, e i livelli piccoli non prendono il vicino).
+Lo shader degli sprite calcola il livello dalle derivate delle coordinate
+(fuori dai rami) per la misura della texture e lo passa a textureLod: per
+le altre texture, col filtro LINEAR senza mipmap, il livello non conta e i
+pixel sono quelli di prima. `gui` resta com'era (font compresi).
+
+*Verifiche:* `npm test` 212 (nitide.test.mjs: 68 icone e i loro file;
+nell'atlas gruppo nitide con mipmap, gui senza, ogni sprite nella sua tela,
+densita' >= 1,15 e >= min(2,2 x scala, 1,5); renderer). Prima e dopo
+nel browser (l'atlas di prima rifatto a parte, la stessa build) a 100% e
+200%: lucchetto della campagna, risorse, pannello del lavoratore e le sue
+costruzioni (0,5, dalle mipmap), castello scelto, schermaglia (risorse,
+bilancia, sole e luna): a 200% nitide, a 100% uguali (niente seghettature);
+nessun errore nella pagina. `ui.mjs` en 1280 x 720: le stesse 220
+segnalazioni con l'atlas di prima e con questo (gia' tutte di prima).
+`editor.mjs`: tutto bene.
+
+### 9.320 L'avviso sui telefoni
+
+*Richiesta:* "se qualche utente aprisse il gioco da cellulare possiamo
+semplicemente fargli comparire un messaggio che dice che il gioco funziona
+solo su sistemi desktop? abbiamo modo di capire dalle info del browser se
+sta accedendo uno smartphone?", poi "no su tablet non metterlo per ora, si
+metti il tasto prova comunque just for fun, tanto noi li abbiamo avvertiti
+che li gira male".
+
+*Fatto (game/index.html, lo script iniziale):* prima di caricare qualunque
+cosa (la cornice, loadlogo.js e app.js: 13 MB di atlas e ~320 MB di
+texture, che su molti telefoni chiudono la pagina), se e' un telefono, al
+posto del gioco un riquadro (`#phone`): l'icona del gioco, "Dust Veil:
+Collapse e' fatto per i computer, con mouse e tastiera. Su un telefono
+funziona male, o non funziona affatto." e il pulsante "Prova comunque", che
+carica il gioco e se lo ricorda (localStorage `535.phone`). Sei lingue,
+scritte nello script (i testi del gioco a quel punto non ci sono ancora):
+quella scelta nel gioco (`535.settings`), se no quella del browser, se no
+l'inglese. Telefono: la stringa del browser (iPhone/iPod, Android con
+"Mobile", che Chrome tiene anche nella stringa ridotta, Windows Phone,
+"Mobi"), se non dice niente `userAgentData.mobile`; i tablet no (iPad,
+"Tablet", Android senza "Mobile"). `userAgentData.mobile` non viene prima
+della stringa: Playwright lo mette vero anche sul Galaxy Tab emulato
+(Chrome vero su un tablet lo da' falso), e la stringa basta. Un iPhone che
+chiede "sito desktop" si presenta come un Mac: passa, come chi ha scelto
+di provare. Nell'iframe della cornice (§9.307) non si controlla di nuovo.
+?phone=1 lo mostra anche sul computer (per vederlo), ?phone=0 mai.
+
+*Verifiche:* `test/browser/phone.mjs` (nuova): iPhone 13, Pixel 7, Galaxy
+S9+: l'avviso, app.js non scaricato; iPad, Galaxy Tab S4, computer: il
+gioco, senza avviso; italiano dal browser, tedesco dalle impostazioni del
+gioco; "Prova comunque": il gioco parte, ricordato, la volta dopo niente
+avviso, nessun errore; ?phone=1 sul computer, ?phone=0 sul telefono.
+`fullscreen.mjs` (la cornice, ora dentro `boot()`): tutto bene. `npm test`
+212.
+
+*Poi:* "due modifichette: invece che la favicon (che tra l'altro devo
+aggiornare visto che c'e' scritto 535) metti il logo mount fuji software
+con l'animazione che abbiamo fatto. Il font usa quello che usiamo nel
+gioco, sia per il testo che per il pulsante. Il testo correggilo in "Dust
+Veil: Collapse e' un gioco pensato per mouse e tastiera. Ti consigliamo di
+giocarci da un PC, Mac o sistema desktop in generale", mi sembra meno
+aggressiva di come l'hai scritta tu".
+
+*Fatto:* al posto dell'icona il logo animato del caricamento (`#loading`,
+`dist/loadlogo.js`, §9.305): l'avviso va dentro `#loading` (classe
+`phone`: la barra e lo stato nascosti), lo script del logo viene caricato
+da solo e al suo `onload` `dvLoad.gate()`: fa l'entrata (uno dei cinque
+effetti, a caso) e si ferma nella posa. "Prova comunque" toglie l'avviso,
+`dvLoad.show()` e il caricamento normale riparte con il logo gia' li'.
+Font: Cinzel, quello del gioco (nel gioco esiste solo come bitmap negli
+atlas), ora anche come web font: `tools/05_atlas.py` (`web_fonts()`)
+copia `nuovi/font/Cinzel[wght].ttf` in `game/assets/fonts/Cinzel.ttf`
+con la licenza OFL; `@font-face` in index.html, peso 500 il testo, 700 il
+pulsante (come GUI_1). Testi: quello chiesto, con il punto finale, e lo
+stesso tono nelle altre cinque lingue ("We recommend playing it on a PC, a
+Mac or any desktop system."; "Prova comunque" e traduzioni invariate).
+La favicon (e le icone PWA) restano da rifare: le genera
+`tools/09_icons.py` dallo sprite `logo535`.
+
+*Verifiche (seconda passata):* `phone.mjs` estesa: il logo c'e' (gli svg
+del logo), Cinzel caricato e usato da testo e pulsante, sull'iPhone il
+logo arriva in posa (`dvLoad.settled`), il testo italiano e' quello nuovo;
+tutto il resto come sopra: tutto bene. `npm test` 212.
+
+### 9.321 La favicon e le icone: il logo DV
+
+*Richiesta:* (un disegno: "DV" bordeaux, la V che parte dentro la D,
+staccata da un filo) "nuovo disegno per favicon ecc, come ti sembra?", poi,
+proposta la tessera color carta, "per color carta intendi il beige giusto?
+si va bene".
+
+*Il parere, provato alle misure vere:* elegante e in tono con il Cinzel;
+da 180 px in su perfetto. Tre cose: trasparente, sulle schede scure del
+browser il bordeaux sparisce (da qui la tessera arrotondata color carta,
+#e8e2d0, lo stesso sfondo delle icone di prima); a 16 px il filo tra D e V
+si chiude e la gamba sottile della V diventa un grigio (a 32 px si legge;
+una versione semplificata per i 16 px, se mai, va ridisegnata); e' largo
+circa 3:2, quindi in un quadrato occupa due terzi dell'altezza. Il PNG ha
+un alone quasi invisibile dello scontorno (alpha 1..7, fino ai bordi del
+quadrato).
+
+*Fatto:* il disegno in `nuovi/logo/dv.png`; `tools/09_icons.py` lo usa al
+posto dello sprite `logo535` (e non ha piu' bisogno di gmx/): toglie
+l'alone (alpha < 8), ritaglia, e fa `favicon-16.png` e `favicon-32.png`
+(nuova la 16: sugli schermi normali la scheda usa quella) sulla tessera
+arrotondata con gli angoli trasparenti, `icon-192/512.png` e
+`apple-touch-icon.png` a sfondo pieno con il logo all'82% della
+larghezza, `icon-512-maskable.png` al 62% (la diagonale del logo resta
+nel cerchio dell'80%). index.html: anche il `<link>` della 16.
+
+*Verifiche:* le icone a 16, 32 (ingrandite) su una scheda chiara e una
+scura, le 192/512/180 e la maskable con il cerchio della zona sicura: a
+posto; nel browser favicon, apple-touch-icon, manifest e le sue tre icone
+tutte 200, nessun 404.
+
+### 9.322 La CI della PR: la prova dell'attacco di gruppo e le montagne nuove
+
+*Richiesta:* aperta la PR (andlll/dustveil#34), "vai seguila".
+
+*Il guasto:* dal secondo commit del branch (§9.309/§9.310) la CI falliva
+sempre nello stesso punto, con gli stessi numeri: `attackorder.mjs`
+("NON ATTACCA" / "ASPETTA" in near, vert, defensive, formation). Il gioco
+non c'entra: la prova sceglie nella "match" il posto piu' libero (il
+quadrato di +-28 celle con meno ostacoli) e mette li' gruppo e nemici. Con
+le montagne del generatore (§9.310) un quadrato cosi' libero non c'e' piu':
+il meno peggio era sul bordo sinistro (gx 30, 31 celle bloccate), con una
+montagna sotto il gruppo, e lo spostamento in formazione ci finiva dentro.
+E siccome il passo della CI si ferma al primo errore, le ~60 prove dopo
+`attackorder.mjs` non giravano da allora.
+
+*Fatto:* la ricerca guarda solo la zona che le prove usano davvero (da 12
+celle a sinistra a 36 a destra, da 14 sopra a 16 sotto: gruppo, formazione
+a -150 px, nemici fino a +980 px, -300 / +390 px in verticale), a passi di
+2 celle: nella "match" c'e' un posto del tutto libero (gx 40, gy 176).
+
+Lo stesso, nelle prove che venivano dopo e che quindi non giravano:
+- `enemybuildings.mjs` (centro e castello non tiravano: l'edificio stava
+  sul bordo della montagna): la cella piu' lontana da ogni ostacolo
+  (distanza dai blocchi, raggio 21 celle nella "match"; la prova usa
+  +-350 px);
+- `enemydepots.mjs` (un secondo magazzino): la zona della prova (-40..+42
+  celle, -8..+12), e la vera causa: nella "match" nuova c'e' una miniera
+  d'oro a ~1900 px dal posto, un lavoratore ci andava e il nemico gli
+  costruiva un magazzino accanto. La prova toglieva gia' gli alberi della
+  mappa fino a 4500 px (le sole risorse sono le sue): ora anche le miniere
+  (`miniera_oro`, `stone_parent`).
+- `hunter.mjs` (livello 7, il tiro rapido: l'arciere faceva 220 px invece
+  di inseguire): la prova lasciava camminare la pattuglia 1000 passi e poi
+  faceva scappare il picchiere a sud (5300, 2250). Con le montagne dipinte
+  il picchiere si incastrava a (5216, 1279) verso il passo 550 e restava
+  li': la prova contava, senza saperlo, su una pattuglia bloccata. Con
+  quelle del generatore fa il suo giro e dopo 1000 passi e' gia' a (5000,
+  2100), sul punto di fuga: niente inseguimento. Ora la pattuglia cammina
+  finche' non arriva a y 1250 (dove la si trovava prima), al massimo 1000
+  passi: furtivo 1334 px, rapido 1142 px di inseguimento (main: 1277,
+  1084).
+Controprova: il codice di main con la "match" di main passa entrambe, il
+codice di main con la "match" nuova le fallisce come questo branch: e' la
+mappa, non il gioco.
+
+*Verifiche:* `attackorder.mjs`: tutti i soldati in mischia arrivano a
+colpire, nessuno aspetta piu' di 3 passi in media. `enemybuildings.mjs`,
+`enemydepots.mjs`, `hunter.mjs`: ok (e con il codice, le mappe e le
+maschere di main passano tutte e quattro: anche la controprova vale; la
+prima controprova, con le maschere di questo branch, non valeva: le
+montagne dipinte delle mappe di main ci sono senza maschera). Le altre 58
+prove della CI dopo `attackorder.mjs`, in locale una dopo l'altra come
+nella CI (zip dei portali compreso): tutte bene, comprese editor,
+montagne, multiplayer in rete, replay e la cornice. Il determinismo fra
+Chromium, Firefox e WebKit (il passo dopo, che su questo branch non era
+mai stato raggiunto) resta alla CI.
+
+*Poi (la CI sul commit dopo):* tutte le prove fino in fondo, tranne
+`fullscreen.mjs` (§9.307, mai raggiunta prima nella CI): "livello:
+l'indirizzo della cornice segue il gioco" falso. La corsa e' nella prova:
+dopo `location.search` nell'iframe, `ready()` aspettava solo un gioco
+"ready", e il gioco di prima lo resta finche' la navigazione non parte;
+poi mezzo secondo fisso e la lettura degli indirizzi. Nella CI, carica, la
+navigazione non era ancora partita: la prova leggeva il menu. Ora `ready()`
+aspetta anche la room giusta nell'iframe (`?room=lvl02`, `?room=menu`), e
+l'uscita riporta i due indirizzi letti. In locale non si riproduce
+(neanche con la CPU 6 volte piu' lenta: la vecchia passa); la nuova passa,
+anche rallentata.
+
+### 9.323 Il menu principale che resta solo erba
+
+*Richiesta:* "nel menù principale dopo un po' sparisce tutto tranne lo
+sfondo verde" (sul sito pubblicato, 0.2623, tornando dalla schermata della
+schermaglia): l'interfaccia resta, la scena sparisce.
+
+*Causa:* la minimappa. Nel menu non si disegna (`draw.js`), ma il suo
+input restava: la zona in basso a sinistra (da 20 px dal bordo, 233 x 100
+px per la mappa del menu, 7000 x 3000 a 1/30) era viva e invisibile, e un
+clic li' (nel menu, o nella schermata della schermaglia, che ha i suoi
+controlli in quell'angolo) portava la vista sul punto corrispondente della
+mappa: quasi sempre un angolo vuoto, solo erba. Riprodotto su main con un
+clic in (60, 690): la vista da (1176, 374) a (336, 2028), lo schermo tutto
+verde coi pulsanti sopra. Ora nel menu `hoverMinimap` (manager.js) non
+vede ne' la minimappa ne' i suoi pulsanti: niente trascinamento, niente
+clic mangiati.
+
+*Trovati per strada:*
+- Su questo branch il menu scorreva anche col puntatore sui bordi (o
+  uscito dalla finestra, §6.1 n.82): la .dvmap (§9.270) da' a tutte le
+  mappe la vista che segue `mouser`, la vecchia room del menu non la
+  seguiva (l'unica: le altre 15 la seguono). Ora `cam.follow = null` per il
+  menu (app.js).
+- Dopo una perdita del contesto WebGL (ripristinato) il VAO dei pass
+  (`_passProg`, gl.js) era ancora quello del contesto morto: a ogni pass
+  "bindVertexArray: object does not belong to this context" e il pass non
+  disegnava. Ora il VAO si rifa' coi programmi, alla nuova generazione.
+
+*Verifiche:* nuova prova `menuview.mjs` (nella CI dopo `fullscreen.mjs`):
+tre clic in basso a sinistra, il puntatore sui quattro bordi, poi il
+contesto perso e ripristinato: la vista resta dov'era, niente errori di
+WebGL. Passa qui; col codice di main fallisce (la vista va a (336, 2028),
+gli errori del VAO). `minimap.mjs`, `zoom.mjs`, `skcustom.mjs`,
+`alarms.mjs`, soak di menu e match, 212 test unitari: bene.
+
+### 9.324 Il brano 5, "Camomille": i loop
+
+Richiesta dell'autore (15 dicembre 2026, stessa PR, 0.2624), con cinque WAV:
+"e' in 5/4 e si sviluppa attorno a dei violini picked che rimangono
+costanti per tutto il pezzo. Gli altri loop che ti allego si attivano piano
+piano, sia quello 'around the head' che quello del fagotto, a tre altezze
+diverse, in modo da variare ogni tanto l'altezza di quel suono (a livello di
+pitch)". Poi arriveranno dei suoni "secchi", da suonare a caso, non in loop
+(da fare).
+
+- **I file** (`nuovi/audio/loop5_*.wav`, Ableton, WAV 16 bit, 32 kHz
+  stereo): i violini e "around the head" da 22,5 s (720000 campioni), il
+  fagotto 1 da 12,5 s, il 2 e il 3 da 15 s. Tutti multipli di 2,5 s, una
+  battuta di 5/4 a 120 bpm: 9, 5 e 6 battute. Il 2 e il 3 hanno l'ultima
+  battuta di coda (-46 e -52 dB); il fagotto 1 suona fino all'ultimo
+  campione. Al giro nessun salto (il fagotto 1: 0,002, meno dei passi
+  vicini): niente `raccordo_ms`.
+- **La sequenza** (music.js SEQ5, seq5Levels, seq5Next): i violini sempre;
+  around the head dal secondo giro (22,5 s), su in un giro intero; il
+  fagotto dal terzo (45 s, battuta 18: l'inizio di un giro da 6 battute),
+  la prima volta su in un suo giro (15 s). Un'altezza alla volta, per 2-4
+  giri interi, poi un'altra delle tre, sull'inizio di un suo giro: subito
+  fra la 2 e la 3 (stessa misura), se no al primo inizio dopo la fine della
+  vecchia (fra 1 e 2-3 i giri si sfasano: da 0 a 5 battute senza fagotto,
+  un respiro). La vecchia esce 0,5 s prima della fine del suo ultimo giro
+  (sulla coda; se no si sentirebbe ripartire il suo primo attacco). Quale
+  altezza e per quanto: un generatore con un seme fisso, la stessa sequenza
+  a ogni ascolto, senza ripetizioni a vista (nei primi 5'30": 2, 3, 2, 3, 1,
+  2...; su un'ora le tre altezze per tempi simili, ~10% di respiri). Entrate
+  e uscite programmate sul campione (`_at`, come il brano 4, §9.289).
+- **I volumi** (audio.json, gain 2 per tutte e cinque, +6 dB): i file sono
+  bassi (-30 LUFS l'uno); il brano al pieno era a -26,5 LUFS, ora -20,5 come
+  gli altri, picco -7 dB. L'equilibrio fra le parti e' quello dell'autore (il
+  fagotto 3 e' 3,4 dB sotto gli altri due).
+- **Dove**: per ora in nessuna scaletta, si ascolta con `?musica=loop5` in
+  qualunque room (da decidere con l'autore). +2,8 MB di MP3 (256 kbit/s).
+- CREDITI.md, README (`?musica=loop5`).
+- Prove: test di unita' (violini sempre; la salita di around the head; la
+  prima entrata del fagotto; le frasi: 2-4 giri interi, un'altezza diversa
+  dalla precedente, sull'inizio di un suo giro, mai due insieme, tutte e
+  tre; entrate e uscite programmate; dal manager). Nel browser,
+  `?musica=loop5`: le cinque parti decodificate con la durata del taglio,
+  i violini al volume, le altre a zero, senza errori. Un'anteprima di 5'30"
+  mixata coi volumi e i tempi del gioco, per l'autore (-21,2 LUFS).
+
+### 9.325 Il brano 5: i colpi secchi
+
+Richiesta dell'autore (15 dicembre 2026, stessa PR, 0.2624), dopo §9.324,
+con tre WAV: "quelli a 'colpo secco' ora, integrali come ci siamo detti"
+(da §9.324: "riprodotti non in loop casualmente durante il pezzo per
+dargli maggiore movimento e sensazione di incertezza").
+
+- **I file** (`nuovi/audio/loop5_hit_*.wav`, WAV 16 bit, 32 kHz stereo): il
+  bass horn bang e l'harmony creepy da 22,5 s, il bell ting da 7,5 s:
+  battute intere, l'attacco nei primi 80 ms (il bell subito), poi la coda
+  fino al silenzio digitale (sotto -60 dB verso 5, 7 e 1,5 s). Interi, come
+  esportati: nessun taglio, dissolvenze di 1 ms. Gain 2 come i loop del
+  brano (l'equilibrio dell'autore). +1,7 MB di MP3.
+- **La sequenza** (music.js SEQ5_HITS, hit5List, seq5Hits): ognuno
+  sull'inizio di una battuta, dal secondo giro dei violini (il primo non
+  prima di 30 s), poi uno ogni 3-8 battute (7,5-20 s, piu' della coda
+  udibile dei due lunghi); quale, a caso col bell il doppio degli altri, mai
+  lo stesso due volte di fila. Un generatore col suo seme (la stessa
+  sequenza a ogni ascolto): nei primi 5'30" creepy a 35 s, bell a 52,5,
+  horn a 60...; in un'ora 264 colpi (in media uno ogni 13,6 s: bell 103,
+  horn 82, creepy 79). Da regolare a orecchio con l'autore.
+- **Il suono** (audio.js `_hits`): i colpi in arrivo entro 0,2 s si
+  programmano sul loro primo campione, una volta sola (la chiave del turno e
+  l'indice del colpo), al volume della musica (musicBus: il cursore, la
+  dissolvenza della vittoria); a fine turno o con la musica spenta sfumano.
+  Si caricano con le parti del brano (musicParts, BRANI.loop5.hits).
+- Prove: test di unita' (sulla battuta, 3-8 battute fra due colpi, mai due
+  uguali di fila, il bell piu' spesso, programmati in anticipo con
+  l'indice, dal manager; musicParts coi colpi). Nel browser
+  `?musica=loop5` con la sequenza fatta partire da 33 s: i tre file
+  decodificati, il creepy a 35 s e il bell a 52,5, ognuno una volta, senza
+  errori. L'anteprima per l'autore rifatta coi colpi (-21,1 LUFS, picco
+  -7,3 dB).
+
+### 9.326 Il brano 5: i loop tagliati dove finisce il pezzo
+
+Segnalazione dell'autore (15 dicembre 2026, stessa PR, 0.2624), dopo
+l'anteprima di §9.325: "su alcuni loop a sentire il pezzo sembrano che ci
+siano dei pezzi vuoti, forse ho esportato male, tagliarli dove finisce il
+pezzo, sicuramente e' cosi' su around the head e quello dei violini".
+
+- **Dove finisce.** I violini e around the head suonano fino a 20,0 s (8
+  battute), poi 2,5 s di sola coda (da -35 a -96 dB): una battuta vuota a
+  ogni giro. Lo stesso per i fagotti 2 e 3: il pezzo finisce a 12,5 s (5
+  battute, come il fagotto 1), poi la battuta di coda. Il fagotto 1 era gia'
+  giusto (suona fino all'ultimo campione).
+- **Il taglio** (audio.json `tagli` a 20000 e 12500 ms; tools/18
+  `coda_ms`, nuovo): tagliati li', e i 2,5 s di coda (il riverbero delle
+  ultime note) sommati all'inizio del file, come il giro dopo li
+  sentirebbe; troncati, le ultime note si sarebbero spente di colpo. Negli
+  MP3 decodificati il giro e' continuo: nessun calo attorno al punto di
+  ritorno, salti al giro fra 0,0005 e 0,0026 (come i passi vicini).
+- **La sequenza** (SEQ5): i violini girano su 20 s (BRANI.loop5.cycle);
+  around the head dal secondo giro (20 s), su in un giro; il fagotto da 50
+  s (battuta 20, l'inizio di un giro da 5 battute, dopo la salita di
+  around the head), la prima volta su in 12,5 s. Con i tre giri uguali il
+  cambio d'altezza e' subito, senza respiri (2, 3, 2, 3, 1, 2, 3, 1...); la
+  vecchia esce sulla fine del suo ultimo giro (exitLead 0). L'attacco del
+  fagotto in 0,35 s copre la coda ripiegata sull'inizio del file (il
+  riverbero della frase prima: sotto di ~15 dB rispetto alla nota, coperta
+  dai violini), l'uscita in 0,25 s lascia sentire la propria. I colpi
+  secchi come prima.
+- Prove: i test di unita' del brano 5 aggiornati (il cambio subito, la
+  vecchia esce nello stesso istante in cui entra la nuova); nel browser le
+  parti decodificate a 20 e 12,5 s, senza errori. Anteprima rifatta dagli
+  MP3 del gioco (-20,8 LUFS, picco -6,9 dB).
+
+### 9.327 Il brano 4: il sub bass 3 dB piu' basso
+
+Richiesta dell'autore (15 dicembre 2026, stessa PR, 0.2624), ascoltando
+l'MP3 del brano 4: "abbassa un po' il volume del sub bass che con le
+airpods spacca le orecchie".
+
+- audio.json `musica4_sub`: gain da 0,29 a 0,205 (-3 dB, come l'evil bass
+  in §9.288). Il sub da solo nel gioco da -21,5 a -24,5 LUFS.
+- Il sub e' quasi tutto il volume del brano (§9.287): il ciclo del menu,
+  mixato coi volumi del gioco (3'50" dall'avvio al ritorno all'organ), da
+  -21,3 a -23,6 LUFS, picco da -8,0 a -9,5 dB. Le altre parti restano dove
+  sono: il brano ora e' ~2-3 dB sotto gli altri. Da sentire con l'autore se
+  alzare le altre cinque.
+- MP3 del ciclo rifatto per l'autore.
+
+### 9.328 Il brano 5 nelle schermaglie e nei livelli dal 6
+
+Decisione dell'autore (15 dicembre 2026, stessa PR, 0.2624), alla domanda
+di §9.324 su dove usarlo: "mettilo nelle schermaglie tra i brani random che
+possono comparire e nella campagna dallo scenario 6 in poi in coda con gli
+altri loop ma mai per primo".
+
+- **Le schermaglie** (musicPlan, music.js): finora i brani 1, 2 e 3 a turno
+  sempre in quest'ordine (§9.277), non a caso come l'autore li ricordava.
+  Ora i brani 1, 2, 3 e 5 in un ordine a caso a ogni partita (Fisher-Yates
+  col caso degli effetti, `vrand` di rng.js: la musica non tocca la
+  partita, e Math.random resta solo in rng.js, §9.152), poi a turno in
+  quell'ordine (turni di giri interi verso i 5 minuti: il 5 esattamente 300
+  s, 15 giri). Il 5 puo' anche essere il primo. Anche la schermaglia su una
+  mappa dell'editor (room "custom" da "Inizia", e la partita in rete su una
+  mappa dell'editor), che prima aveva il solo brano 1; la prova dall'editor
+  resta col brano 1.
+- **La campagna**: il 5 in fondo alle scalette dei livelli 6 (3, 1, 5), 7
+  (2, 5: prima il solo 2), 8 (1, 2, 3, 5) e 9 (3, 1, 2, 5). Tutorial, menu e
+  livelli 1-5 come prima.
+- Il peso: le room con il 5 scaricano e decodificano anche le sue otto parti
+  nella barra di caricamento (§9.290).
+- Prove: test di unita' (le scalette dei livelli; nelle schermaglie i
+  quattro brani ognuno una volta, piu' di 20 ordini diversi su 200 partite,
+  ciascuno anche per primo; la mappa dell'editor; il 5 mai prima del
+  livello 6 ne' per primo); nel browser due schermaglie su Padus con ordini
+  diversi (5, 3, 1, 2 e 3, 5, 1, 2) e il livello 7 (2, 5), le parti del 5
+  caricate, senza errori.
+
+### 9.329 La CI: mountains.mjs afferrava la montagna fuori dalla sagoma
+
+La CI della PR (commit di §9.328) e' fallita in `mountains.mjs`: "Sposta: la
+montagna trascinata in blocco" `[0,0,[null,null,null]]` (niente spostato),
+poi "Ctrl+Z: la montagna torna dov'era" e un errore (`tops` di una montagna
+che non c'era piu'). In locale passava sempre (cinque volte, anche con la
+CPU 4 e 8 volte piu' lenta), e sulla CI era passata ai commit prima.
+
+*Causa:* la prova afferrava la montagna 60 px sotto la prima cima
+(`tops[0]`), ma la forma della montagna viene da un seme a caso (newSeed,
+`vrand`): per alcuni semi la sagoma sotto la cima e' frastagliata e quel
+punto cade in un intaglio, fuori dalla sagoma e dalla base. Lo strumento
+Sposta allora non trova la montagna (mountainAt) e il trascinamento diventa
+un riquadro di selezione: niente si sposta, e il Ctrl+Z che segue annulla
+invece il passo prima (la montagna e la gemella rimesse), da cui l'errore.
+Sulla montagna con la base a mano della prova, su 400 semi: 3 mancati (151,
+199, 361; la cima ha la sua altezza, 249-272 px: non e' un difetto delle
+montagne), 0 col centro della base.
+
+*Correzione* (solo la prova): `grabAt(k)`, il punto da afferrare e' uno che
+mountainAt da' proprio a quella montagna: il centro della base, o se no il
+primo del suo riquadro a passi di 20 px. Anche per il secondo trascinamento
+(la montagna con la base automatica), che usava 60 px sotto `tops[1]`.
+
+*Verifiche:* `mountains.mjs` in locale, due volte: tutto bene (la montagna
+spostata di 300, 150 con la gemella a specchio; la base automatica di -240,
+40).

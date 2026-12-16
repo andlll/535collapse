@@ -32,13 +32,16 @@ void main() {
 }`;
 
 // [§7.11 G2] La texture del vertice si sceglie con un albero di confronti
-// (log2(16) = 4 invece di fino a 16 if in catena) e si legge con textureLod
-// al livello 0: le texture non hanno mipmap, quindi i pixel sono identici a
-// texture(), ma una lettura senza derivate puo' stare dentro un ramo vero.
-// Con texture() ANGLE (WebGL su Direct3D, Chrome su Windows) tende ad
-// appiattire i rami e a leggere tutte le unita' a ogni pixel.
+// (log2(16) = 4 invece di fino a 16 if in catena) e si legge con textureLod:
+// una lettura senza derivate puo' stare dentro un ramo vero. Con texture()
+// ANGLE (WebGL su Direct3D, Chrome su Windows) tende ad appiattire i rami e
+// a leggere tutte le unita' a ogni pixel.
+// [§9.319] Il livello: dalle derivate delle coordinate (prese fuori dai
+// rami) per la misura della texture, come farebbe texture(). Conta solo per
+// le texture con le mipmap (le icone nitide, assets.js): le altre hanno il
+// filtro LINEAR senza mipmap e leggono sempre il livello 0, come prima.
 function pickTree(lo, hi) {
-  if (hi - lo === 1) return `t = textureLod(uTex[${lo}], vUv, 0.0);`;
+  if (hi - lo === 1) return `t = textureLod(uTex[${lo}], vUv, lod(vec2(textureSize(uTex[${lo}], 0))));`;
   const mid = (lo + hi) >> 1;
   return `if (vUnit < ${mid}) { ${pickTree(lo, mid)} } else { ${pickTree(mid, hi)} }`;
 }
@@ -51,8 +54,14 @@ in vec2 vUv;
 in vec4 vColor;
 flat in int vUnit;
 out vec4 outColor;
+highp vec2 dx, dy;
+float lod(highp vec2 size) {
+  highp vec2 a = dx * size, b = dy * size;
+  return max(0.0, 0.5 * log2(max(dot(a, a), dot(b, b))));
+}
 void main() {
   vec4 t;
+  dx = dFdx(vUv); dy = dFdy(vUv);
   ${pickTree(0, units)}
   outColor = t * vColor;
 }`;
@@ -169,14 +178,17 @@ export class Renderer {
   // sfondi ripetuti; le pagine d'atlas restano CLAMP.
   // ([§9.241] premul: la sorgente non e' premoltiplicata, come un canvas 2D:
   // la premoltiplica il caricamento)
-  createTexture(bitmap, repeat = false, premul = false) {
+  // ([§9.319] mipmap: i livelli piu' piccoli, letti quando la texture si
+  // rimpicciolisce, per le icone nitide disegnate piccole; un terzo in piu')
+  createTexture(bitmap, repeat = false, premul = false, mipmap = false) {
     const gl = this.gl;
-    const t = { tex: gl.createTexture(), width: bitmap.width, height: bitmap.height, bytes: bitmap.width * bitmap.height * 4 };
+    const t = { tex: gl.createTexture(), width: bitmap.width, height: bitmap.height, bytes: Math.round(bitmap.width * bitmap.height * 4 * (mipmap ? 4 / 3 : 1)) };
     this._bindForEdit(t);
     if (premul) gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bitmap);
     if (premul) gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    if (mipmap) gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mipmap ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     const wrap = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
@@ -652,7 +664,10 @@ export function gaussPairs(sigma) {
 Object.assign(Renderer.prototype, {
   _passProg(name) {
     const gl = this.gl;
-    this.passProgs = this.passGen === this.generation ? this.passProgs : {};
+    // ([§9.323] dopo una perdita del contesto anche il VAO e' del contesto
+    // morto: si rifa' coi programmi, se no ogni pass falliva, bindVertexArray
+    // "object does not belong to this context", e spariva quello che disegna)
+    if (this.passGen !== this.generation) { this.passProgs = {}; this.passVao = null; }
     this.passGen = this.generation;
     let p = this.passProgs[name];
     if (p) return p;

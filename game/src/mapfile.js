@@ -42,6 +42,22 @@ export const MAP_BACKGROUNDS = ["green1", "city2", "city1"];
 export const PATCH_BACKGROUNDS = [...MAP_BACKGROUNDS, "sabbia"];
 export const CPU_DIFFICULTY = ["choice", "easy", "normal", "hard", "rigged"];
 export const CPU_STYLE = ["choice", "balanced", "aggressive", "defensive", "economic", "raider", "random", "static"];
+// [§9.311, richiesta dell'autore: "nelle impostazioni della mappa devono
+// esserci anche controlli per giorno notte (anche li lasciando l'opzione per
+// far scegliere al giocatore), per la pioggia e in generale per tutte le
+// opzioni che si trovano nella schermaglia"] i valori delle altre opzioni
+// della schermaglia (skirmish.js SK_OPTIONS, gli stessi: test/skuser.test.mjs).
+// Nella mappa stanno in `cpu` con difficolta' e stile (il nome di prima: le
+// impostazioni della partita), "choice" se le sceglie il giocatore.
+export const MAP_RULES = {
+  victory: ["conquest", "townhall", "score20", "score40", "score60"], resources: ["low", "normal", "high"],
+  pop: [50, 75, 99], truce: [0, 5, 10], fog: ["normal", "explored", "none"], daynight: ["cycle", "day", "night"],
+  rain: ["normal", "frequent", "off"],
+};
+// tutte, nell'ordine della schermaglia, coi valori ammessi nella mappa
+export const MAP_OPTIONS = { difficulty: CPU_DIFFICULTY, style: CPU_STYLE,
+                             ...Object.fromEntries(Object.entries(MAP_RULES).map(([k, vs]) => [k, ["choice", ...vs]])) };
+export const allChoice = () => Object.fromEntries(Object.keys(MAP_OPTIONS).map((k) => [k, "choice"]));
 export const SYMMETRY = ["none", "diagonal", "horizontal", "vertical"];
 export const NAME_MAX = 40, DESC_MAX = 600;
 // [§9.191, richiesta dell'autore] Gli schieramenti: le partenze (il centro)
@@ -70,6 +86,14 @@ export const BLUE_OF = {
   ally_cavaliere: "enemy_cavaliere", ally_ariete: "enemy_ariete", ally_catapulta: "enemy_catapulta",
   mura_ori: "enemy_mura_ori", mura_vert: "enemy_mura_vert", porta_ori: "enemy_porta_ori", porta_vert: "enemy_porta_vert", // §9.194
 };
+// [§9.310, richiesta dell'autore: "sostituiamo fiumi e montagne legacy con
+// quelle nuove procedurali in modo da eliminare gli sprite vecchi dal set"]
+// le montagne e i fiumi dipinti dell'originale: nelle mappe del gioco sono
+// diventati montagne e fiumi del generatore (tools/27_legacy.mjs) e i loro
+// sprite non ci sono piu'. Nelle mappe e nei salvataggi di prima si tolgono
+// (validateMap, app.js, snapshot.js) invece di rifiutarli.
+export const RETIRED_OBJECTS = new Set([...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => "montagna_" + n),
+                                        "fiume_1", "fiume_2", "fiume_3", "fiume_4", "fiume_21", "fiume_22", "fiume_23"]);
 export const otherSide = (s) => (s === "red" ? "blue" : "red");
 // [§9.203, richiesta dell'autore] "l'edificio centro deve essere
 // posizionabile come gli altri edifici, al di la' del punto di partenza": un
@@ -175,7 +199,7 @@ export function newMap({ name = "", width = 6000, height = 6000, background = MA
   return { format: MAP_FORMAT, version: MAP_VERSION, name, width, height, background, colour: MAP_COLOUR,
            view: { x: 0, y: 0, w: 3000, h: 2000 },
            instances: [], roads: [], rivers: [], bridges: [], patches: [], mountains: [], meadows: [],
-           description: "", cpu: { difficulty: "choice", style: "choice" } };
+           description: "", cpu: allChoice() }; // §9.311
 }
 
 // [§9.184] La convalida di una mappa che arriva da fuori (un file, il
@@ -200,6 +224,7 @@ export function validateMap(data, allowed, objects) {
   const M = LIMITS.margin, inside = (x, y) => num(x) && num(y) && x >= -M && y >= -M && x <= W + M && y <= H + M;
   const instances = [];
   for (const e of data.instances) {
+    if (e && RETIRED_OBJECTS.has(e.object)) continue; // §9.310
     if (!e || !allowed.has(e.object) || !objects[e.object]) { bad("oggetto " + (e && e.object)); continue; }
     const i = { object: e.object, x: e.x, y: e.y, scale_x: e.scale_x ?? 1, scale_y: e.scale_y ?? 1, rotation: e.rotation ?? 0 };
     if (!inside(i.x, i.y) || ![i.scale_x, i.scale_y, i.rotation].every(num) || Math.abs(i.scale_x) > 8 || Math.abs(i.scale_y) > 8
@@ -294,8 +319,9 @@ export function validateMap(data, allowed, objects) {
       return l.map((f) => cleanMeadow(f, inPt) || (bad("meadows"), null)).filter(Boolean);
     })(),
     description: str(data.description, DESC_MAX) ? data.description : "",
-    cpu: { difficulty: CPU_DIFFICULTY.includes(data.cpu && data.cpu.difficulty) ? data.cpu.difficulty : "choice",
-           style: CPU_STYLE.includes(data.cpu && data.cpu.style) ? data.cpu.style : "choice" },
+    // ([§9.311] tutte le opzioni della schermaglia; quelle che mancano, nelle
+    // mappe di prima: a scelta del giocatore)
+    cpu: Object.fromEntries(Object.entries(MAP_OPTIONS).map(([k, vs]) => [k, data.cpu && vs.includes(data.cpu[k]) ? data.cpu[k] : "choice"])),
   };
   // [§9.198] la password per modificarla (solo l'impronta: lockOf)
   if (data.lock !== undefined) {

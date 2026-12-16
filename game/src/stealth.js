@@ -34,6 +34,7 @@
 import { pointDirection, pointDistance } from "./gm.js";
 import { tr } from "./i18n.js";
 import { dcos, dsin, dhypot } from "./dmath.js"; // §9.152
+import { mountainCells, mountainAt } from "./mountains.js"; // §9.310
 
 export const ST = {
   fogK: 0.5,             // dentro un banco la vista dei nemici si dimezza
@@ -380,9 +381,13 @@ export function provaNebbia() {
         const e = w.create(obj, CX + pt.x + j * 40, CY + pt.y0 + j * 30);
         Object.assign(e, { prova: { route: [[CX + pt.x, CY + pt.y0], [CX + pt.x, CY + pt.y1]], k: 1, off: j * 40 }, defender: 0, role: 32 });
       }));
-      // la torre: nel primo posto libero vicino al punto dato
+      // la torre: nel primo posto libero vicino al punto dato ([§9.310] fuori
+      // dalle montagne del generatore e con la zona in vista: nel match ora
+      // ce n'e' una a ridosso)
+      const mc = w.mountains && w.mountains.length ? mountainCells(w) : null;
       for (let r = 0, t = null; r < 600 && !t; r += 40) for (let a = 0; a < 360 && !t; a += 45) {
         const x = CX + PROVA.tower[0] + Math.round(dcos(a * Math.PI / 180) * r), y = CY + PROVA.tower[1] + Math.round(dsin(a * Math.PI / 180) * r);
+        if ((mc && mountainAt(mc, x, y)) || !w.shotClear(x, y, CX, CY)) continue;
         const o = w.create("enemy_torre", x, y);
         if (w.placeFree(o, x, y)) { t = o; p.markInstance(o, 1000); o.visible = true; } else w.destroy(o);
       }

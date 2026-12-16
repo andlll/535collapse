@@ -59,25 +59,25 @@
 // Un ciclo suo, senza partita (app.js passa qui prima di crearla):
 // renderer, atlas, input e ciclo sono quelli del gioco.
 
-import { c } from "./colours.js";
+import { c, mergeColour } from "./colours.js";
 import { tr, t } from "./i18n.js";
 import { Input } from "./input.js";
 import { Loop } from "./loop.js";
 import { Draw } from "./draw.js";
 import { lodFor } from "./ground.js";
 import { drawSprite } from "./sprites.js";
-import { SK_MAPS, SK_OPTIONS, loadSkirmish } from "./skirmish.js";
-import { skForMap } from "./skuser.js";
+import { SK_MAPS, SK_OPTIONS, loadSkirmish, optionLabel } from "./skirmish.js";
+import { skForMap, registerImage } from "./skuser.js";
 import { NetPanel } from "./netui.js";
 import { setDomText } from "./domtext.js";
-import { glowText } from "./menu.js";
+import { glowText, drawOptCard, rainCardStep, rainCardDraw } from "./menu.js"; // §9.311: i riquadri dei parametri
 import { glassBackdrop } from "./glass.js"; // §9.203
 import { dcos, dsin, dhypot } from "./dmath.js";
-import { newMap, roomToScenario, validateMap, MAP_SIZE, mapSizeOk, MAP_BACKGROUNDS, CPU_DIFFICULTY, CPU_STYLE, SYMMETRY, NAME_MAX, DESC_MAX,
+import { newMap, roomToScenario, validateMap, MAP_SIZE, mapSizeOk, MAP_BACKGROUNDS, MAP_OPTIONS, allChoice, SYMMETRY, NAME_MAX, DESC_MAX,
          testRoom, TEST_ROOM, sidesOk, SIDES, lockOf, lockOpens, isStart, FOG_SETTINGS, FOG_DEFAULTS, fogOf, fogDiff,
          GARRISON_SETTINGS, EDIT_SETTINGS, EDIT_DEFAULTS, settingsOf, settingsPatch } from "./mapfile.js"; // §9.243
 import { EditScene, CATALOG, START, STARTS, SYSTEM, groupsFor, tightBounds, paletteItems, stylesOf, catalogObjects, allowedObjects,
-         mirrorDelta, mirrorPoint, TREES, paletteCount, sideLook, freePluses, wallStep, GATE_SWAP, WALL_KIND, FLAG_SCALE, FAKE, fakeMark,
+         mirrorDelta, mirrorPoint, TREES, paletteCount, sideLook, freePluses, wallStep, GATE_SWAP, WALL_KIND, boxTouches, boxInside, FLAG_SCALE, FAKE, fakeMark,
          FOG_OBJECTS, fogLook, FOG_SPAN } from "./editmap.js";
 import { saveMap, listMaps, loadMap, deleteMap, openMapFile, makeCover, saveMapAs, writeMapFile, putService, takeService } from "./mapstore.js";
 import { ISO, riverGeometry, riverCells, riverIn } from "./rivers.js";
@@ -278,7 +278,7 @@ export const mtnValue = (k, v) => (k === "rough" || k === "detail" ? Math.round(
 export const BRIDGE_STYLE_LABEL = { ponte_m1: "Wooden bridge", ponte_m2: "Stone bridge", ponte_m3: "Truss bridge" };
 export const EDITOR_TEXTS = ["Map editor", "Coming soon", "Open map", "This map could not be opened", HELP, SELECT_HINTS,
                              "Skirmish maps, as templates for a new map", "New map from {map}", "{n} selected",
-                             "Click: place. Right click: stop.", "Choose an object", "S: style {i}/{n}", "Each side has one starting position.", "Red side (S: blue)", "Blue side (S: red)", "Units",
+                             "Click: place. Right click: stop.", "Choose an object", "S: style {i}/{n}", "Each side has one starting position.", "A wall that goes off the map can't become a gate.", "Red side (S: blue)", "Blue side (S: red)", "Units",
                              "Red side (S: horizontal / vertical)", "Blue side (S: horizontal / vertical)", "Left: erase. Shift + wheel: width.",
                              "Red side (S: style {i}/{n})", "Blue side (S: style {i}/{n})", // §9.203: la casa
                              "Trees removed from the river: {n}", // §9.204
@@ -296,14 +296,13 @@ export const EDITOR_TEXTS = ["Map editor", "Coming soon", "Open map", "This map 
                              "Saving failed", "Your maps", "Templates", "Open a file…", "No saved maps yet", "This map will be deleted.",
                              "Delete", "Player's choice", ...Object.values(BG_NAMES), ...Object.values(SYM_NAMES),
                              // [§9.185] il pennello, la copertina
-                             "Forest", "Density", "Left: paint. Right: erase.", "Cover", "No cover", "Load an image…", "Remove",
+                             "Forest", "Density", "Left: paint. Right: erase.", "Cover", "Load an image…", "Remove",
                              "This image could not be read.",
                              // [§9.187] la polilinea, l'avviso prima di uscire
                              "River", "Road", "Track", "End width", "Same", "Save the changes to this map?", "Save", "Don't save",
                              "Click: new line. Click on a line: select it.", "Click: add a point. Right click or Enter: finish. Esc: cancel.",
                              "Drag the points. Double click: new point. Del: delete the line. Backspace: delete the point.",
                              // [§9.188] i salvataggi su file, "Prova mappa"
-                             "Where", "In the browser", "To a file", "Choose at least one place.",
                              "A skirmish map needs a red and a blue starting position (Insert, Setup).",
                              "Width and height: whole numbers from {min} to {max}.", // §9.233
                              ...Object.values(TITLE), ...Object.values(LABEL), ...Object.values(DESC), ...CATALOG.map((k) => k.label)];
@@ -332,7 +331,20 @@ const COL_MIN = 0.75, COL_ARROW = 30; // (§9.199: 0,8 con Ripeti; §9.214: 0,75
 // (§9.203: la freccia della schermaglia, alta come quelle della mappa, menu.js
 // arrow con r 22, poi il 40% piu' piccola: richiesta dell'autore)
 const COL_ARROW_SCALE = ((22 * 0.45 * 2.6) / 24) * 0.6;
-export function editorLayout(W, H, scroll = 0) {
+const PANEL_KEY = "535.editor.panel";
+function loadPanelOff() {
+  try { const v = JSON.parse(localStorage.getItem(PANEL_KEY) || "null"); return v && Number.isFinite(v.dx) && Number.isFinite(v.dy) ? { dx: v.dx, dy: v.dy } : null; } catch (e) { return null; }
+}
+function savePanelOff(v) { try { localStorage.setItem(PANEL_KEY, JSON.stringify(v)); } catch (e) { /* (senza localStorage resta per la sessione) */ } }
+// [§9.314, richiesta dell'autore] il riquadro si sposta trascinandolo: off
+// ({dx, dy}, px dal suo posto in basso) e' dove l'ha lasciato l'autore,
+// tenuto dentro la finestra, a destra della colonna (off nel risultato: lo
+// spostamento dopo il limite)
+export const PANEL_EDGE = 10;
+// (above: quanto e' alto il riquadro in piu' sopra, la nebbia, l'erba, il
+// ponte, che sta anche lui nella finestra; "Indietro" non si copre mai: il
+// riquadro gli gira intorno, a sinistra o in giu', dove si sposta meno)
+export function editorLayout(W, H, scroll = 0, off = null, above = 0) {
   const n = TOOLS.length + EDITS.length + ACTIONS.length;
   const full = 2 * COL.pad + n * COL.btn + (n - 3) * COL.gap + 2 * COL.sep; // (§9.195: tre gruppi, due lineette)
   const room = H - 2 * COL.top;
@@ -358,8 +370,17 @@ export function editorLayout(W, H, scroll = 0) {
   // il riquadro: in basso, centrato nello spazio a destra della colonna
   const left = x2 + PANEL.margin, right = W - PANEL.margin, pw = Math.max(200, Math.min(PANEL.maxW, right - left));
   const px1 = left + Math.max(0, (right - left - pw) / 2);
-  const panel = [px1, H - PANEL.bottom - PANEL.h, px1 + pw, H - PANEL.bottom];
-  return { k, col, buttons, panel, back: [W - BACK_BTN[0], BACK_BTN[1], BACK_BTN[2]], scroll, maxScroll, up, down,
+  const py1 = H - PANEL.bottom - PANEL.h;
+  const clamp = (v, lo, hi) => Math.max(Math.min(lo, hi), Math.min(Math.max(lo, hi), v));
+  let dx = off ? clamp(off.dx || 0, x2 + PANEL_EDGE - px1, W - PANEL_EDGE - pw - px1) : 0;
+  let dy = off ? clamp(off.dy || 0, PANEL_EDGE + above - py1, H - PANEL_EDGE - PANEL.h - py1) : 0;
+  const backX = W - BACK_BTN[0] - BACK_BTN[2] - PANEL_EDGE, backY = BACK_BTN[1] + BACK_BTN[2] + PANEL_EDGE;
+  if (off && py1 + dy - above < backY && px1 + pw + dx > backX) {
+    const toLeft = px1 + pw + dx - backX, down = backY - (py1 + dy - above);
+    if (px1 + dx - toLeft >= x2 + PANEL_EDGE && toLeft <= down) dx -= toLeft; else dy += down;
+  }
+  const panel = [px1 + dx, py1 + dy, px1 + pw + dx, py1 + PANEL.h + dy];
+  return { k, col, buttons, panel, off: { dx, dy }, back: [W - BACK_BTN[0], BACK_BTN[1], BACK_BTN[2]], scroll, maxScroll, up, down,
            step: b + gap }; // (step: di quanto scorre uno scatto)
 }
 
@@ -372,9 +393,11 @@ export function hitTest(L, mx, my) {
   // [§9.196] le frecce della colonna che scorre
   if (L.up && L.scroll > 0 && dhypot(mx - L.up[0], my - L.up[1]) <= L.up[2] + 4) return { kind: "colscroll", key: "up", dir: -1 };
   if (L.down && L.scroll < L.maxScroll && dhypot(mx - L.down[0], my - L.down[1]) <= L.down[2] + 4) return { kind: "colscroll", key: "down", dir: 1 };
-  if (dhypot(mx - L.back[0], my - L.back[1]) <= L.back[2]) return { kind: "back", key: "back" };
-  if (inRect(mx, my, L.col) || inRect(mx, my, L.panel)) return { kind: "ui", key: null };
+  // (§9.314: il riquadro spostato sopra "Indietro" vince, e' disegnato sopra)
+  if (inRect(mx, my, L.panel)) return { kind: "ui", key: null };
   for (const R of L.extra || []) if (inRect(mx, my, R)) return { kind: "ui", key: null }; // §9.206: il riquadro della nebbia
+  if (dhypot(mx - L.back[0], my - L.back[1]) <= L.back[2]) return { kind: "back", key: "back" };
+  if (inRect(mx, my, L.col)) return { kind: "ui", key: null };
   return null;
 }
 
@@ -384,6 +407,7 @@ export function hitTest(L, mx, my) {
 // schermo intero (menu.js drawFullButton), in un riquadro di +-16 px a scala
 // 1. ink: il colore del segno.
 const DARK = 0x3c3c3c;
+const TRASH_RED = 0x2828c8; // (BGR) il cestino col puntatore sopra, §9.311
 // [§9.191] i colori dei due schieramenti (BGR, come Draw)
 export const SIDE_COLOUR = { red: 0x3830c8, blue: 0xe87030 };
 export const SIZE_RANGE = "Width and height: whole numbers from {min} to {max}."; // §9.233
@@ -531,6 +555,68 @@ export function openLayout(W, H, nMine = 0, scroll = 0) {
            heads: [[L + OPEN.w / 2, top - 30], [R + OPEN.w / 2, top - 30]], left: [L, top, L + OPEN.w, top + h] };
 }
 
+// [§9.311] Le impostazioni della mappa, come la schermata della schermaglia
+// (menu.js skLayout): il riquadro della mappa a sinistra, largo uguale, la
+// griglia dei parametri a destra, 3 colonne; le prime tre file nell'ordine
+// della schermaglia (SK_OPTIONS), la quarta della mappa (sfondo, misure,
+// password). La foto 3:2, rimpicciolita se nome e descrizione non ci stanno.
+export const SETTING_CARDS = Object.keys(MAP_OPTIONS);
+// ([§9.311, richiesta dell'autore] la griglia e' quella della schermaglia,
+// 3 x 3; la mappa tutta a sinistra: la copertina coi suoi pulsanti sopra,
+// il nome, la descrizione, le misure e la password in colonna. Lo sfondo
+// della mappa e' nel pennello, "Riempi tutta la mappa")
+export function settingsLayout(W, H, hasCover = false, hasLock = false) {
+  const top = 110, gap = 18;
+  const lx1 = Math.max(30, W * 0.05), LW = Math.min(440, W * 0.33);
+  const ch = Math.min(200, (H - top - 120 - 2 * gap) / 3);
+  const gx1 = lx1 + LW + 40, gx2 = W - 40, cw = (gx2 - gx1 - 2 * gap) / 3;
+  const cards = SETTING_CARDS.map((key, k) => {
+    const x = gx1 + (k % 3) * (cw + gap), y = top + Math.floor(k / 3) * (ch + gap);
+    return { key, card: [x, y, x + cw, y + ch] };
+  });
+  const card = [lx1, top, lx1 + LW, top + 3 * ch + 2 * gap];
+  const ix1 = lx1 + 20, ix2 = card[2] - 20, RH = 36;
+  // dal basso: la password e le misure, una riga ciascuna (le caselle
+  // larghe quanto il riquadro: senza etichette, si capisce da se')
+  const pwRow = [ix1, card[3] - 20 - RH, ix2, card[3] - 20];
+  const sizeRow = [ix1, pwRow[1] - 12 - RH, ix2, pwRow[1] - 12];
+  let pw = LW - 40, ph = Math.round(pw * 2 / 3);
+  const room = sizeRow[1] - 14 - 70 - 12 - 44 - 16 - (top + 20); // (almeno 70 px di descrizione)
+  if (ph > room) { ph = Math.max(80, Math.round(room)); pw = Math.round(ph * 1.5); }
+  const px = lx1 + (LW - pw) / 2, photo = [px, top + 20, px + pw, top + 20 + ph];
+  const name = [ix1, photo[3] + 16, ix2, photo[3] + 60];
+  const desc = [ix1, name[3] + 12, ix2, sizeRow[1] - 14];
+  // [§9.311, richiesta dell'autore] i pulsanti sulla copertina, tondi con
+  // le icone dell'autore ([x, y, r]): senza copertina "carica" in mezzo;
+  // con la copertina "carica" e il cestino in basso, al centro
+  const br = Math.round(Math.min(30, Math.max(20, ph / 7))), pcx = (photo[0] + photo[2]) / 2, pcy = (photo[1] + photo[3]) / 2;
+  const cover = hasCover ? [pcx - br - 6, photo[3] - 12 - br, br] : [pcx, pcy, br];
+  const uncover = hasCover ? [pcx + br + 6, photo[3] - 12 - br, br] : null;
+  const fx = ix1, zw = (ix2 - fx - 24) / 2; // (le due caselle da un bordo all'altro, la "x" in mezzo)
+  const sizeW = [fx, sizeRow[1], fx + zw, sizeRow[3]], sizeH = [fx + zw + 24, sizeRow[1], fx + 2 * zw + 24, sizeRow[3]];
+  // (il cestino della password, a destra della casella)
+  const ur = RH / 2 + 2, unlock = hasLock ? [ix2 - ur, (pwRow[1] + pwRow[3]) / 2, ur] : null;
+  const sx = gx1 + cw + gap;
+  return { cards, card, photo, name, desc, cover, uncover, sizeRow, pwRow, sizeW, sizeH, unlock,
+           pw: [fx, pwRow[1], hasLock ? ix2 - 2 * ur - 10 : ix2, pwRow[3]],
+           apply: [sx, H - 100, sx + cw, H - 45], back: [gx2 - 30, H - 72.5, 30], hasCover, hasLock };
+}
+// cosa c'e' sotto il puntatore nelle impostazioni: { kind, key?, dir?, card? }
+export function settingsHit(SL, mx, my) {
+  const inC = (C) => C && dhypot(mx - C[0], my - C[1]) <= C[2];
+  if (inC(SL.uncover)) return { kind: "uncover" };
+  if (inC(SL.cover)) return { kind: "cover" };
+  if (!SL.hasCover && inRect(mx, my, SL.photo)) return { kind: "photo" };
+  if (inC(SL.unlock)) return { kind: "unlock" };
+  if (inRect(mx, my, SL.apply)) return { kind: "apply" };
+  if (dhypot(mx - SL.back[0], my - SL.back[1]) <= SL.back[2]) return { kind: "back" };
+  for (const q of SL.cards) {
+    const [x1, , x2] = q.card;
+    if (inRect(mx, my, q.card)) return { kind: "opt", key: q.key, dir: mx < (x1 + x2) / 2 ? -1 : 1, card: q };
+  }
+  return null;
+}
+
 // [§9.182] La conferma: il testo e i pulsanti in fila, al centro. [§9.187]
 // n pulsanti (tre per "Salvare le modifiche?": Salva, Non salvare, Annulla)
 export function confirmLayout(W, H, n = 2) {
@@ -595,9 +681,16 @@ export const MEADOW_TITLE = "Particles every 100 x 100 px";
 // del nome, la particella: un ciuffo di particelle vere che ondeggiano come
 // nel gioco (`icon`: il piede del ciuffo; il nome nel suggerimento, col
 // puntatore sopra: `tip`); quattro per riga
-export function meadowLayout(panel) {
+// [§9.318, richiesta dell'autore: "sugli schermi piccoli occupa troppo
+// spazio"] il riquadro si chiude e si riapre (open; aperto di partenza):
+// chiuso resta la riga del titolo, senza particelle. head: la riga del
+// titolo, che si clicca; arrow: la freccia a destra (giu' aperto, su chiuso)
+export const MEADOW_HEAD = 44;
+export function meadowLayout(panel, open = true) {
   const [x1, y1, x2] = panel, per = 4, gw = (x2 - x1 - 40) / per;
-  const rows = Math.ceil(MEADOW_KEYS.length / per), h = 50 + rows * 60, box = [x1, y1 - 14 - h, x2, y1 - 14];
+  const rows = Math.ceil(MEADOW_KEYS.length / per), h = open ? 50 + rows * 60 : MEADOW_HEAD, box = [x1, y1 - 14 - h, x2, y1 - 14];
+  const head = [x1, box[1], x2, box[1] + MEADOW_HEAD], arrow = [x2 - 34, box[1] + MEADOW_HEAD / 2];
+  if (!open) return { box, groups: [], title: [x1 + 32, box[1] + 22], head, arrow, open };
   const groups = MEADOW_KEYS.map((key, k) => {
     const x = x1 + 20 + (k % per) * gw, cy = box[1] + 70 + Math.floor(k / per) * 60;
     // ([§9.276] il ciuffo e il suo mini slider, col valore a destra: come
@@ -605,7 +698,7 @@ export function meadowLayout(panel) {
     return { key, icon: [x + 40, cy + 16], tip: [x, cy - 22, x + 80, cy + 20], label: [x + 12, cy],
              track: [x + 92, x + 162, cy], value: [x + 190, cy], room: 40 };
   });
-  return { box, groups, title: [x1 + 32, box[1] + 22] };
+  return { box, groups, title: [x1 + 32, box[1] + 22], head, arrow, open };
 }
 // Il riquadro del pennello: le schede (come la tavolozza) e, sotto, gli
 // slider di larghezza e densita' (§9.237: erano "-" e "+") coi loro valori
@@ -614,7 +707,10 @@ export function brushLayout(panel) {
   const tabs = BRUSH_KINDS.map((kind, k) => ({ kind, x1: x1 + 20 + k * tw + 3, y1: y1 + 62, x2: x1 + 20 + (k + 1) * tw - 3, y2: y1 + 90 }));
   // ([§9.231] i gruppi compatti: l'etichetta e' un'icona)
   const cy = y1 + 128;
-  return { tabs, width: slAt(x1 + 30, cy), density: slAt(x1 + 30 + GROUP_STEP, cy) }; // (§9.237: slider)
+  // ([§9.311] sulle texture che possono fare da sfondo: "Riempi tutta la
+  // mappa", a destra sulla riga degli slider)
+  return { tabs, width: slAt(x1 + 30, cy), density: slAt(x1 + 30 + GROUP_STEP, cy), // (§9.237: slider)
+           fill: [Math.max(x1 + 30 + GROUP_STEP, x2 - 20 - 280), cy - 20, x2 - 20, cy + 20] };
 }
 
 // [§9.206, richiesta dell'autore] Le impostazioni della nebbia (mapfile.js
@@ -738,6 +834,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
                // [§9.185] il pennello: cosa, larghezza (px) e densita' (0..5, §9.263: coi decimali), la pennellata in corso
                brush: { kind: "forest", w: 600, d: 3, mix: { ...MEADOW_DEFAULT } }, stroke: null, // (§9.276: le densita', non i passi)
                mixTip: null, // [§9.218] l'icona sotto il puntatore (il suo nome)
+               meadowOpen: true, meadowHover: false, // [§9.318] il riquadro delle particelle aperto; la riga del titolo sotto il puntatore
                // [§9.186] la simmetria di ogni strumento (spenta di partenza)
                sym: { select: "none", insert: "none", brush: "none", line: "none", erase: "none", mountain: "none" }, symHover: null,
                // [§9.194] la gomma (larghezza in px, §9.263; cancellando); le mura:
@@ -746,6 +843,9 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
                // [§9.195] la parte che si vede in Unita' ed Edifici
                sideFilter: "red",
                colScroll: 0, // [§9.196] la colonna che scorre (schermi bassi)
+               // [§9.314] dove l'autore ha portato il riquadro ({dx, dy}, tenuto nel
+               // browser) e il trascinamento in corso
+               panelOff: loadPanelOff(), pdrag: null,
                // [§9.206] le impostazioni della nebbia nuova (Inserisci) e il "-" o "+" sotto il puntatore
                fogSet: Object.fromEntries(Object.entries(EDIT_DEFAULTS).map(([k, v]) => [k, { ...v }])), slHover: null, slide: null, // §9.237: lo slider sotto il puntatore, quello trascinato
                // [§9.187] la polilinea: il tipo e le larghezze di partenza (px, per tipo; §9.263),
@@ -772,6 +872,8 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   // (stile Mac, col bordo bianco) al posto della spada del gioco: un cursore
   // CSS (SVG), disegnato dal sistema; la punta e' il punto caldo
   canvas.style.cursor = ARROW_CURSOR;
+  let cursorNow = ARROW_CURSOR;
+  const setCursor = (v) => { if (v !== cursorNow) { cursorNow = v; canvas.style.cursor = v; } };
   const clear = [0x1b / 255, 0x1d / 255, 0x17 / 255]; // fuori dalla mappa: il colore della pagina (index.html)
   const OUTSIDE = 0x171d1b; // lo stesso, in BGR per Draw
 
@@ -891,6 +993,10 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
 
   // ---------------------------------------------------------- modifiche
   const inMap = (x, y) => x >= 0 && y >= 0 && x <= scene.map.width && y <= scene.map.height;
+  // [§9.317] un tratto di mura che tocca la mappa (anche mezzo fuori) e uno
+  // tutto dentro (il solo che puo' diventare porta)
+  const touchesMap = (e) => boxTouches(scene.maskBox(e), scene.map.width, scene.map.height);
+  const insideMap = (e) => boxInside(scene.maskBox(e), scene.map.width, scene.map.height);
   // [§9.191] una partenza per parte: si possono aggiungere le partenze di
   // `list` (voci), togliendo prima quelle di `minus`?
   const canStart = (list, minus = []) => SIDES.every((side) => {
@@ -1040,11 +1146,22 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   };
   // la disposizione, col riquadro della nebbia se c'e' (il puntatore li' non tocca la mappa)
   // ([§9.255] o con quello dello stile del ponte)
+  // ([§9.314] col riquadro dove l'ha portato l'autore; se il riquadro in piu',
+  // sopra, uscirebbe dalla finestra, il riquadro scende quanto serve)
   const layoutNow = () => {
-    const L = editorLayout(view.cssW, view.cssH, ed.colScroll), F = fogTarget();
-    if (F) L.extra = [fogLayout(L.panel, F.object).box];
-    else if (bridgeTarget()) L.extra = [bridgeLayout(L.panel).box];
-    if (ed.tool === "brush" && ed.brush.kind === "grass") L.extra = [meadowLayout(L.panel).box]; // §9.216
+    const extras = (L) => {
+      const F = fogTarget();
+      if (ed.tool === "brush" && ed.brush.kind === "grass") return [meadowLayout(L.panel, ed.meadowOpen).box]; // §9.216
+      if (F) return [fogLayout(L.panel, F.object).box];
+      if (bridgeTarget()) return [bridgeLayout(L.panel).box];
+      return null;
+    };
+    let L = editorLayout(view.cssW, view.cssH, ed.colScroll, ed.panelOff), X = extras(L);
+    if (X && ed.panelOff) { // (lo spazio per quello sopra; al suo posto in basso c'e' sempre)
+      L = editorLayout(view.cssW, view.cssH, ed.colScroll, ed.panelOff, L.panel[1] - X[0][1]);
+      X = extras(L);
+    }
+    if (X) L.extra = X;
     return L;
   };
   // un'impostazione al valore v (§9.263: senza passi): per le nebbie nuove, o
@@ -1056,6 +1173,31 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     if (nv === cur) return;
     if (!F.list) { ed.fogSet[F.object][key] = nv; return; }
     scene.modify(F.list, (e) => settingsPatch(e.object, { ...settingsOf(e), [key]: nv }));
+  };
+  // [§9.314] c'e' un comando del riquadro sotto il puntatore? (li' non si
+  // trascina il riquadro: gli slider, la simmetria, le schede, la fila degli
+  // oggetti con le frecce, il dado, l'interruttore rosso / blu, i pulsanti
+  // della montagna, "Riempi tutta la mappa")
+  const panelControl = (L, mx, my) => {
+    const P = L.panel, box = (q) => inRect(mx, my, [q.x1, q.y1, q.x2, q.y2]);
+    if (sliders(L).some((o) => onSlider(o.G, mx, my))) return true;
+    if (SYM_TOOLS.has(ed.tool) && symLayout(P).opts.some(box)) return true;
+    if (ed.tool === "insert") {
+      const Q = paletteNow(P);
+      if (inRect(mx, my, diceLayout(P)) || inRect(mx, my, Q.strip) || Q.tabs.some(box)) return true;
+      if ((Q.prev && inRect(mx, my, Q.prev)) || (Q.next && inRect(mx, my, Q.next))) return true;
+      if (Q.side && (inRect(mx, my, Q.side.box) || ["red", "blue"].some((k) => dhypot(mx - Q.side[k][0], my - Q.side[k][1]) <= Q.side[k][2] + 5))) return true;
+    }
+    if (ed.tool === "line" && lineLayout(P).tabs.some(box)) return true;
+    if (ed.tool === "mountain") {
+      const B = mountainLayout(P);
+      if (inRect(mx, my, B.seed) || inRect(mx, my, B.auto) || B.skins.some((q) => dhypot(mx - q.x, my - q.y) <= q.r + 4)) return true;
+    }
+    if (ed.tool === "brush") {
+      const B = brushLayout(P), k = ed.brush.kind;
+      if (B.tabs.some(box) || (MAP_BACKGROUNDS.includes(k) && k !== scene.map.background && inRect(mx, my, B.fill))) return true;
+    }
+    return false;
   };
   // [§9.237] gli slider dei riquadri di adesso: { id, G (la disposizione),
   // min, max, round, cur() il valore, set(v) lo cambia, group: cambia la
@@ -1097,7 +1239,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       if (ed.brush.kind === "forest") add("brush:d", B.density, 0, BRUSH_SPACING.length - 1, roundTo(0.01), () => ed.brush.d, (v) => { ed.brush.d = v; });
       // ([§9.276] le particelle dell'erba: un mini slider per una, al decimo)
       if (ed.brush.kind === "grass") {
-        for (const G of meadowLayout(L.panel).groups) add("mix:" + G.key, G, 0, MEADOW_MAX, roundTo(0.1), () => ed.brush.mix[G.key], (v) => { ed.brush.mix[G.key] = v; });
+        for (const G of meadowLayout(L.panel, ed.meadowOpen).groups) add("mix:" + G.key, G, 0, MEADOW_MAX, roundTo(0.1), () => ed.brush.mix[G.key], (v) => { ed.brush.mix[G.key] = v; });
       }
     }
     return out;
@@ -1258,11 +1400,13 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   // WALL_ZOOM px di mappa per pixel, niente pulsanti), il tratto che
   // prolunga dal "+" scelto verso il puntatore
   const WALL_ZOOM = 4, WALL_BTN = 22;
+  const GATE_OUT = "A wall that goes off the map can't become a gate."; // §9.317
   const wallButtons = () => {
     if (ed.tool !== "insert" || view.scale > WALL_ZOOM || catalog !== "ready") return [];
     const out = freePluses(scene.map.instances).map((p) => ({ kind: "plus", p, x: p.x, y: p.y }));
     for (const e of scene.map.instances) {
       if (!WALL_KIND[e.object]) continue;
+      if (e.object.startsWith("mura") && !insideMap(e)) continue; // §9.317: mezzo fuori non diventa porta
       const [ox, oy] = scene.maskOffset(e);
       out.push({ kind: "gate", e, x: e.x + ox, y: e.y + oy });
     }
@@ -1281,7 +1425,13 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     return t ? [e, t] : [e];
   };
   // un tratto diventa porta e viceversa (col gemello, con la simmetria)
-  const toggleGate = (e) => scene.modify(scene.withTwins([e], symMode()).filter((q) => GATE_SWAP[q.object]), (q) => ({ object: GATE_SWAP[q.object] }));
+  // ([§9.317] un tratto che esce dalla mappa non diventa porta: col gemello
+  // fuori, si cambia solo quello dentro)
+  const toggleGate = (e) => {
+    const list = scene.withTwins([e], symMode()).filter((q) => GATE_SWAP[q.object] && (q.object.startsWith("porta") || insideMap(q)));
+    if (!list.length) { toast(tr(GATE_OUT), "warning"); return; }
+    scene.modify(list, (q) => ({ object: GATE_SWAP[q.object] }));
+  };
 
   // ------------------------------------------------------------ polilinea
   // [§9.187] le larghezze (di partenza, o della linea scelta), la linea nuova
@@ -1640,7 +1790,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   const INPUT = { display: "block", boxSizing: "border-box", width: "100%", padding: "8px 12px", border: "1px solid rgba(0, 0, 0, .22)",
                   borderRadius: "12px", background: "rgba(255, 255, 255, .95)", font: "15px/1.35 system-ui, sans-serif", color: "#222",
                   webkitUserSelect: "text", userSelect: "text" };
-  const panel = (titleText) => {
+  const panel = (titleText, { center = false } = {}) => {
     const p = new NetPanel({ onEscape: () => close() });
     // ([§9.188] chiudendo, i tasti tenuti si lasciano: il pannello ha fermato
     // il loro rilascio, e il Ctrl+S dopo non scattava piu')
@@ -1649,24 +1799,25 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     ed.hover = null;
     // opaco (sotto ci sono i testi dell'editor), il titolo nel font dei pulsanti
     Object.assign(p.panel.style, { background: "rgba(255, 255, 255, .97)", width: "min(720px, 94vw)" });
-    p.heading(titleText).style.margin = "2px 0 12px";
+    p.heading(titleText, { center }).style.margin = "2px 0 12px";
     return [p, close];
   };
-  // una riga: l'etichetta a sinistra, il resto a destra
-  const line = (p, label) => {
+  // una riga: l'etichetta a sinistra, il resto a destra ([§9.311] left:
+  // l'etichetta allineata a sinistra, larga quanto il suo testo)
+  const line = (p, label, { left = false } = {}) => {
     const row = p._add(document.createElement("div"));
     Object.assign(row.style, { display: "flex", alignItems: "center", gap: "10px" });
     const l = document.createElement("div");
-    Object.assign(l.style, { flex: "0 0 150px" });
-    setDomText(l, label, { font: "overdue", colour: "#222", width: 150 });
+    Object.assign(l.style, { flex: left ? "0 0 auto" : "0 0 150px" });
+    setDomText(l, label, { font: "overdue", colour: "#222", width: 150, ...(left ? { center: false } : {}) });
     const right = document.createElement("div");
     Object.assign(right.style, { flex: "1 1 auto", display: "flex", flexWrap: "wrap", gap: "6px" });
     row.append(l, right);
     return right;
   };
-  const textField = (p, label, value, max, area = false) => {
+  const textField = (p, label, value, max, area = false, opts = {}) => {
     const t = document.createElement(area ? "textarea" : "input");
-    line(p, label).append(t);
+    line(p, label, opts).append(t);
     if (!area) t.type = "text";
     t.maxLength = max; t.value = value; t.spellcheck = false;
     Object.assign(t.style, INPUT, area ? { height: "64px", resize: "none" } : {});
@@ -1684,149 +1835,238 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     }
     mark(value);
   };
+  // [§9.311, richiesta dell'autore: "nelle impostazioni della mappa devono
+  // esserci anche controlli per giorno notte (anche li lasciando l'opzione
+  // per far scegliere al giocatore), per la pioggia e in generale per tutte
+  // le opzioni che si trovano nella schermaglia. Forse ha piu' senso
+  // ristrutturare la scheda in modo che sia uguale a quella della
+  // schermaglia come posizione degli oggetti?"] Le impostazioni della mappa
+  // come la schermata della schermaglia (menu.js skLayout, drawOptCard): a
+  // sinistra il riquadro della mappa (la copertina, il nome, la
+  // descrizione; sotto "Carica un'immagine"), a destra i riquadri dei
+  // parametri, nello stesso ordine, ognuno anche "a scelta del giocatore",
+  // e una fila in piu' per la mappa (sfondo, misure, password); "Applica"
+  // sotto la colonna di mezzo, "Indietro" (annulla) in basso a destra. Il
+  // disegno nel canvas; nome, descrizione, misure e password caselle HTML
+  // vere sopra il canvas (ed.settings.fields).
+  let coverSeq = 0;
+  const showCover = (S) => {
+    const src = S.v.cover;
+    if (S.coverFor === src) return;
+    S.coverFor = src;
+    S.coverSprite = null;
+    if (!src) return;
+    fetch(src).then((res) => res.blob()).then((b) => registerImage(assets, "__edcover_" + coverSeq++, b))
+      .then((n) => { if (S.coverFor === src) S.coverSprite = n; }, (e) => console.error(e));
+  };
+  const closeSettings = () => {
+    const S = ed.settings;
+    if (!S) return;
+    S.fields.root.remove();
+    ed.settings = null;
+    input.releaseAll();
+  };
   const openSettings = () => {
-    const m = scene.map, v = { width: m.width, height: m.height, background: m.background, ...m.cpu };
-    const [p, close] = panel(tr("Map settings"));
-    const name = textField(p, tr("Name"), m.name, NAME_MAX);
-    const desc = textField(p, tr("Description"), m.description || "", DESC_MAX, true);
-    // [§9.185, richiesta dell'autore] la copertina, come la foto delle
-    // mappe della schermaglia (720 x 480, §9.121): un'immagine caricata,
-    // ritagliata al centro e compressa (mapstore.js makeCover)
-    v.cover = m.cover || null;
-    const cov = line(p, tr("Cover"));
-    const img = document.createElement("img"), none = document.createElement("div");
-    Object.assign(img.style, { width: "180px", height: "120px", objectFit: "cover", borderRadius: "10px", border: "1px solid rgba(0, 0, 0, .2)" });
-    Object.assign(none.style, { width: "180px", height: "120px", borderRadius: "10px", border: "1px dashed rgba(0, 0, 0, .3)",
-                                display: "flex", alignItems: "center", justifyContent: "center" });
-    setDomText(none, tr("No cover"), { font: "overdue", colour: "#666", width: 170, center: true });
-    img.dataset.net = "cover";
-    // (con display: flex nello stile l'attributo hidden non basta)
-    const showCover = () => { img.hidden = !v.cover; none.style.display = v.cover ? "none" : "flex"; if (v.cover) img.src = v.cover; };
-    const coverBtns = document.createElement("div");
-    Object.assign(coverBtns.style, { display: "flex", flexDirection: "column", gap: "6px", justifyContent: "center" });
-    cov.append(img, none, coverBtns);
-    const load = p.button(coverBtns, tr("Load an image…"), () => {
-      const input = document.createElement("input");
-      input.type = "file"; input.accept = "image/*";
-      input.style.cssText = "position:fixed;left:-9999px;top:-9999px;";
-      document.body.append(input);
-      input.onchange = async () => {
-        const file = input.files && input.files[0];
-        input.remove();
-        if (!file) return;
-        try { v.cover = await makeCover(file); showCover(); p.status(""); } catch (e) { console.error(e); p.status(tr("This image could not be read."), "error"); }
-      };
-      input.click();
-    }, { name: "cover-load" });
-    const drop = p.button(coverBtns, tr("Remove"), () => { v.cover = null; showCover(); }, { name: "cover-remove" });
-    for (const b of [load, drop]) Object.assign(b.style, { minWidth: "0", height: "32px", padding: "0 12px" });
-    showCover();
-    // [§9.233, richiesta dell'autore] larghezza e altezza: numeri interi da
-    // scrivere, fra MAP_SIZE.min e MAP_SIZE.max (controllati con "Applica")
-    const size = (key, label, value) => {
-      const row = line(p, label), t = document.createElement("input");
-      Object.assign(t, { type: "number", min: MAP_SIZE.min, max: MAP_SIZE.max, step: 1, value: String(value) });
-      t.inputMode = "numeric"; t.dataset.net = key;
-      Object.assign(t.style, INPUT, { width: "130px", flex: "0 0 130px" });
-      const unit = document.createElement("div");
-      setDomText(unit, "px", { font: "overdue", colour: "#666", width: 30 });
-      Object.assign(unit.style, { alignSelf: "center" });
-      row.append(t, unit);
+    const m = scene.map;
+    const v = { width: m.width, height: m.height, background: m.background, ...allChoice(), ...m.cpu, cover: m.cover || null, lock: m.lock || null };
+    const root = document.createElement("div");
+    Object.assign(root.style, { position: "fixed", left: "0", top: "0", width: "0", height: "0", zIndex: "20" });
+    root.className = "ed-settings";
+    // i tasti battuti qui non arrivano all'editor (input.js ascolta window);
+    // Esc chiude anche da dentro una casella
+    for (const ev of ["keydown", "keyup", "keypress"]) {
+      root.addEventListener(ev, (e) => {
+        e.stopPropagation();
+        if (ev === "keydown" && e.key === "Escape") closeSettings();
+        if (ev === "keydown" && e.key === "Enter" && e.target.tagName === "INPUT") applySettings();
+      });
+    }
+    const field = (tag, net, props = {}, style = {}) => {
+      const t = document.createElement(tag);
+      Object.assign(t, props);
+      t.dataset.net = net;
+      t.spellcheck = false;
+      Object.assign(t.style, INPUT, { position: "absolute", margin: "0" }, style);
+      root.append(t);
       return t;
     };
-    const wIn = size("width", tr("Width"), v.width), hIn = size("height", tr("Height"), v.height);
-    choice(p, "background", tr("Background"), MAP_BACKGROUNDS, (b) => tr(BG_NAMES[b]), v.background, (x) => { v.background = x; });
-    // [§9.186] "a scelta del giocatore": li sceglie chi lancia la partita
-    const cpuName = (names) => (q) => tr(q === "choice" ? "Player's choice" : q === "static" ? "Static" : names[q]);
-    choice(p, "difficulty", tr("Difficulty"), CPU_DIFFICULTY, cpuName(SK_OPTIONS.difficulty.names), v.difficulty, (x) => { v.difficulty = x; });
-    choice(p, "style", tr("CPU style"), CPU_STYLE, cpuName(SK_OPTIONS.style.names), v.style, (x) => { v.style = x; });
-    // [§9.198, richiesta dell'autore] la password per modificarla (vuota:
-    // resta quella di prima; "Togli": nessuna); giocarla resta libero
-    v.lock = m.lock || null;
-    const pwRow = line(p, tr("Password"));
-    const pw = document.createElement("input");
-    pw.type = "password"; pw.maxLength = 64; pw.autocomplete = "new-password"; pw.dataset.net = "password";
-    Object.assign(pw.style, INPUT, { flex: "1 1 160px" });
-    const pwNote = document.createElement("div");
-    Object.assign(pwNote.style, { flex: "1 1 100%" });
-    const showLock = () => {
-      pw.placeholder = tr(v.lock ? "Set (leave empty to keep it)" : "No password");
-      setDomText(pwNote, tr("Only who knows it can edit the map in the editor; anyone can play it."), { font: "overdue", colour: "#666", width: 420 });
+    const fields = {
+      root,
+      name: field("input", "name", { type: "text", maxLength: NAME_MAX, value: m.name || "", placeholder: tr("Name") }, { textAlign: "center", fontSize: "18px" }),
+      desc: field("textarea", "description", { maxLength: DESC_MAX, value: m.description || "", placeholder: tr("Description") }, { resize: "none" }),
+      width: field("input", "width", { type: "number", min: MAP_SIZE.min, max: MAP_SIZE.max, step: 1, value: String(m.width), inputMode: "numeric" }, { textAlign: "center", padding: "6px 4px" }),
+      height: field("input", "height", { type: "number", min: MAP_SIZE.min, max: MAP_SIZE.max, step: 1, value: String(m.height), inputMode: "numeric" }, { textAlign: "center", padding: "6px 4px" }),
+      // (la spiegazione, prima sull'etichetta: il suggerimento della casella)
+      password: field("input", "password", { type: "password", maxLength: 64, autocomplete: "new-password", title: tr("Only who knows it can edit the map in the editor; anyone can play it.") }, { textAlign: "center", padding: "6px 8px" }),
     };
-    const pwDrop = p.button(pwRow, tr("Remove"), () => { v.lock = null; pw.value = ""; showLock(); }, { name: "password-remove" });
-    Object.assign(pwDrop.style, { minWidth: "0", height: "32px", padding: "0 12px" });
-    pwRow.prepend(pw);
-    pwRow.append(pwNote);
-    showLock();
-    const row = p.row();
-    p.button(row, tr("Apply"), () => {
-      const num = (t) => (/^\s*\d+\s*$/.test(t.value) ? Number(t.value) : NaN);
-      v.width = num(wIn); v.height = num(hIn);
-      if (!mapSizeOk(v.width) || !mapSizeOk(v.height)) {
-        p.status(tr(SIZE_RANGE, { min: MAP_SIZE.min, max: MAP_SIZE.max }), "error");
-        (mapSizeOk(v.width) ? hIn : wIn).focus();
-        return;
-      }
-      const resize = v.width !== m.width || v.height !== m.height || v.background !== m.background;
-      Object.assign(m, { name: name.value.trim().slice(0, NAME_MAX), description: desc.value.trim().slice(0, DESC_MAX),
-                         width: v.width, height: v.height, background: v.background,
-                         cpu: { difficulty: v.difficulty, style: v.style } });
-      if (v.cover) m.cover = v.cover; else delete m.cover;
-      if (pw.value) v.lock = lockOf(pw.value); // §9.198
-      if (v.lock) m.lock = v.lock; else delete m.lock;
-      ed.meta = true;
-      close();
-      if (resize) rebuildScene();
-    }, { primary: true, name: "apply" });
-    p.button(row, tr("Cancel"), close);
-    name.focus();
+    document.body.append(root);
+    ed.settings = { v, fields, hover: null, status: "", coverFor: undefined, coverSprite: null, at: null, fade: {} };
+    ed.hover = null;
+    placeSettings();
+    showCover(ed.settings);
+    fields.name.focus();
   };
-  // [§9.188] Salvare: dove la mappa e' collegata (il suo posto nel browser,
-  // il suo file) o, la prima volta, dove si sceglie. where: { browser, file }.
-  // Il file: riscritto se e' collegato, se no "Salva con nome" (che lo
-  // collega) o lo scarica dove non si puo'. Il file prima: se lo si annulla
-  // non si salva niente ("annullato").
-  const saveTo = async (where) => {
-    const m = scene.map;
-    if (where.file) {
-      if (ed.file) await writeMapFile(ed.file, m);
-      else {
-        const h = await saveMapAs(m);
-        if (h === null) return "annullato";
-        if (h !== "download") ed.file = h;
-      }
+  // le caselle HTML sopra i loro riquadri (di nuovo se la finestra cambia)
+  const placeSettings = () => {
+    const S = ed.settings, W = view.cssW, H = view.cssH, at = W + "x" + H + ":" + !!S.v.lock;
+    if (S.at === at) return;
+    S.at = at;
+    const SL = settingsLayout(W, H, !!S.v.cover, !!S.v.lock), F = S.fields, rc = canvas.getBoundingClientRect();
+    const put = (el, R) => Object.assign(el.style, { left: rc.left + R[0] + "px", top: rc.top + R[1] + "px", width: R[2] - R[0] + "px", height: R[3] - R[1] + "px" });
+    put(F.name, SL.name);
+    put(F.desc, SL.desc);
+    put(F.width, SL.sizeW);
+    put(F.height, SL.sizeH);
+    put(F.password, SL.pw);
+    F.password.placeholder = tr(S.v.lock ? "New password" : "No password");
+  };
+  const applySettings = () => {
+    const S = ed.settings;
+    if (!S) return;
+    const m = scene.map, v = S.v, F = S.fields;
+    const num = (t) => (/^\s*\d+\s*$/.test(t.value) ? Number(t.value) : NaN);
+    v.width = num(F.width); v.height = num(F.height);
+    if (!mapSizeOk(v.width) || !mapSizeOk(v.height)) {
+      S.status = tr(SIZE_RANGE, { min: MAP_SIZE.min, max: MAP_SIZE.max });
+      (mapSizeOk(v.width) ? F.height : F.width).focus();
+      return;
     }
-    if (where.browser) ed.mapId = await saveMap(m, ed.mapId);
+    const resize = v.width !== m.width || v.height !== m.height || v.background !== m.background;
+    Object.assign(m, { name: F.name.value.trim().slice(0, NAME_MAX), description: F.desc.value.trim().slice(0, DESC_MAX),
+                       width: v.width, height: v.height, background: v.background,
+                       cpu: Object.fromEntries(Object.keys(MAP_OPTIONS).map((k) => [k, v[k]])) });
+    if (v.cover) m.cover = v.cover; else delete m.cover;
+    if (F.password.value) v.lock = lockOf(F.password.value); // §9.198
+    if (v.lock) m.lock = v.lock; else delete m.lock;
+    ed.meta = true;
+    closeSettings();
+    if (resize) rebuildScene();
+  };
+  // la copertina: un'immagine caricata, ritagliata al centro e compressa
+  // (§9.185, mapstore.js makeCover)
+  const loadCover = () => {
+    const S = ed.settings, input2 = document.createElement("input");
+    input2.type = "file"; input2.accept = "image/*"; input2.dataset.net = "cover-file";
+    input2.style.cssText = "position:fixed;left:-9999px;top:-9999px;";
+    document.body.append(input2);
+    input2.onchange = async () => {
+      const file = input2.files && input2.files[0];
+      input2.remove();
+      if (!file || ed.settings !== S) return;
+      try { S.v.cover = await makeCover(file); S.status = ""; showCover(S); } catch (e) { console.error(e); S.status = tr("This image could not be read."); }
+    };
+    input2.click();
+  };
+  // il passo con le impostazioni aperte: il puntatore, i clic
+  const settingsStep = (W, H, mx, my, K) => {
+    const S = ed.settings, v = S.v, SL = settingsLayout(W, H, !!v.cover, !!v.lock);
+    placeSettings();
+    showCover(S);
+    S.hover = !input.inside ? null : settingsHit(SL, mx, my);
+    // ([§9.311] la pioggia nel suo riquadro, come nella schermaglia)
+    rainCardStep(S, SL.cards.find((q) => q.key === "rain").card, v.rain);
+    // ([§9.311] il cestino diventa rosso col puntatore sopra, in ~150 ms)
+    for (const k of ["uncover", "unlock"]) S.fade[k] = Math.max(0, Math.min(1, (S.fade[k] || 0) + (S.hover && S.hover.kind === k ? 1 : -1) / 9));
+    if (K(27)) { closeSettings(); return; }
+    if (!input.mouseReleased[0] || !S.hover) return;
+    const h = S.hover;
+    if (h.kind === "opt") {
+      const vs = MAP_OPTIONS[h.key], k = vs.indexOf(v[h.key]);
+      v[h.key] = vs[((k < 0 ? 0 : k) + h.dir + vs.length) % vs.length];
+    } else if (h.kind === "back") closeSettings();
+    else if (h.kind === "apply") applySettings();
+    else if (h.kind === "cover" || h.kind === "photo") loadCover();
+    else if (h.kind === "uncover") { v.cover = null; showCover(S); }
+    else if (h.kind === "unlock") { v.lock = null; S.fields.password.value = ""; placeSettings(); }
+  };
+  // i nomi dei valori (come nella schermaglia; "a scelta del giocatore")
+  const optName = (key, val) => (val === "choice" ? tr("Player's choice") : key === "style" && val === "static" ? tr("Static") : optionLabel(key, val));
+  const drawSettings = (W, H) => {
+    const S = ed.settings, v = S.v, SL = settingsLayout(W, H, !!v.cover, !!v.lock), h = S.hover;
+    draw.setColour(c.black); draw.setAlpha(0.5); draw.rectangle(0, 0, W, H);
+    draw.setHalign("center"); draw.setValign("middle");
+    draw.setFont("gui_sblocco");
+    glowText(draw, W / 2, 55, tr("Map settings"));
+    // la mappa: il riquadro, la copertina (o il posto vuoto)
+    const [cx1, cy1, cx2, cy2] = SL.card, P = SL.photo;
+    draw.setAlpha(0.69);
+    draw.roundrectColourExt(cx1, cy1, cx2, cy2, 50, 50, c.white, c.white, false);
+    const spr = S.coverSprite && assets.sprites[S.coverSprite];
+    if (spr) {
+      const k = Math.min((P[2] - P[0]) / spr.width, (P[3] - P[1]) / spr.height);
+      draw.spriteExt(S.coverSprite, 0, (P[0] + P[2]) / 2, (P[1] + P[3]) / 2, k, k, 0, c.white, 1);
+    } else {
+      draw.setAlpha(h && (h.kind === "photo" || h.kind === "cover") ? 0.5 : 0.35);
+      draw.roundrectColourExt(P[0], P[1], P[2], P[3], 30, 30, c.gray, c.gray, false);
+    }
+    // i pulsanti sulla copertina (e il cestino della password)
+    iconButton(SL.cover, "ico_ed_image_add", DARK, h && (h.kind === "cover" || h.kind === "photo"));
+    if (SL.uncover) iconButton(SL.uncover, "ico_ed_trash", mergeColour(DARK, TRASH_RED, S.fade.uncover || 0), h && h.kind === "uncover");
+    // le misure: "x" fra le caselle
+    draw.setFont("overdue"); draw.setColour(c.black); draw.setAlpha(0.8); draw.setHalign("center");
+    draw.text((SL.sizeW[2] + SL.sizeH[0]) / 2, (SL.sizeRow[1] + SL.sizeRow[3]) / 2, "x");
+    if (SL.unlock) iconButton(SL.unlock, "ico_ed_trash", mergeColour(DARK, TRASH_RED, S.fade.unlock || 0), h && h.kind === "unlock");
+    // i parametri
+    for (const q of SL.cards) {
+      const hov = h && h.card === q ? h.dir ?? 0 : null;
+      drawOptCard(draw, q.card, { title: tr(SK_OPTIONS[q.key].label), key: q.key, value: v[q.key], label: optName(q.key, v[q.key]), hover: hov });
+      if (q.key === "rain") rainCardDraw(S, draw, W, H);
+    }
+    button(SL.apply, tr("Apply"), h && h.kind === "apply");
+    const [bx, by, br] = SL.back;
+    draw.setAlpha(h && h.kind === "back" ? 0.99 : 0.69);
+    draw.circleColour(bx, by, br, c.white, c.white, false);
+    draw.setAlpha(1);
+    draw.spriteExt("ico_indietro", 0, bx, by, 0.6, 0.6, 0, c.white, 1);
+    if (S.status) { draw.setFont("overdue"); glowText(draw, (SL.apply[0] + SL.apply[2]) / 2, SL.apply[1] - 22, S.status); }
+    const tip = h && { cover: "Load an image…", photo: "Load an image…", uncover: "Remove", unlock: "Remove" }[h.kind];
+    if (tip) tooltip(mx0() + 14, my0(), tr(tip));
+    draw.setColour(c.white);
+    draw.setAlpha(1);
+  };
+  const mx0 = () => input.x, my0 = () => input.y;
+  // un pulsante tondo ([x, y, r]) con un'icona dell'autore (64 px), tinta
+  const iconButton = ([x, y, r], spr, col, hov) => {
+    draw.setAlpha(hov ? 0.99 : 0.8);
+    draw.circleColour(x, y, r, c.white, c.white, false);
+    const k = (r * 1.15) / 64;
+    draw.setAlpha(1);
+    draw.spriteExt(spr, 0, x, y, k, k, 0, col, 0.9);
+  };
+  // [§9.188] Salvare: il file (riscritto se e' collegato, se no "Salva con
+  // nome", che lo collega, o scaricato dove non si puo'; se lo si annulla non
+  // si salva niente: "annullato") e ([§9.311, decisione dell'autore] la
+  // mappa e' fatta per girare: si salva su file e basta, senza scegliere)
+  // una copia nel browser, da cui le mappe compaiono nella schermaglia e in
+  // "Apri mappa"
+  const saveTo = async () => {
+    const m = scene.map;
+    if (ed.file) await writeMapFile(ed.file, m);
+    else {
+      const h = await saveMapAs(m);
+      if (h === null) return "annullato";
+      if (h !== "download") ed.file = h;
+    }
+    ed.mapId = await saveMap(m, ed.mapId);
     markSaved();
     toast(tr("Map saved"));
     return "salvato";
   };
-  // il pannello: il nome, dove (nel browser, su file: tutti e due di
-  // partenza), Salva e Annulla
+  // il pannello: il titolo al centro, il nome, Salva e Annulla
   const openSave = () => {
     const m = scene.map;
     ed.afterSave = null;
-    const [p, close] = panel(tr("Save map"));
+    const [p, close] = panel(tr("Save map"), { center: true });
     // [§9.187] cosa fare dopo aver salvato (uscire, aprire un'altra mappa)
     const after = () => { const a = ed.afterSave; ed.afterSave = null; if (a) a(); };
-    const name = textField(p, tr("Name"), m.name, NAME_MAX);
-    const where = { browser: true, file: true };
-    const places = line(p, tr("Where")), btns = [];
-    const mark = () => { for (const [b, k, label] of btns) { b.classList.toggle("primary", where[k]); p.relabel(b, label, where[k]); } };
-    for (const [k, label] of [["browser", tr("In the browser")], ["file", tr("To a file") + (ed.file && ed.file.name ? ": " + ed.file.name : "")]]) {
-      const b = p.button(places, label, () => { where[k] = !where[k]; mark(); }, { name: "where-" + k });
-      Object.assign(b.style, { minWidth: "0", height: "32px", padding: "0 12px" });
-      btns.push([b, k, label]);
-    }
-    mark();
+    const name = textField(p, tr("Name"), m.name, NAME_MAX, false, { left: true });
     const row = p.row();
     p.button(row, tr("Save"), async () => {
       const n = name.value.trim().slice(0, NAME_MAX);
       if (!n) { p.status(tr("Give the map a name."), "error"); name.focus(); return; }
-      if (!where.browser && !where.file) { p.status(tr("Choose at least one place."), "error"); return; }
       m.name = n;
       try {
-        if ((await saveTo(where)) === "annullato") return;
+        if ((await saveTo()) === "annullato") return;
         close();
         after();
       } catch (e) { console.error(e); p.status(tr("Saving failed"), "error"); }
@@ -1835,13 +2075,13 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     name.focus();
     name.addEventListener("keydown", (e) => { if (e.key === "Enter") row.firstChild.click(); });
   };
-  // Ctrl+S: di nuovo dove la mappa e' collegata (browser, file); se non lo e'
-  // ancora, il pannello. (true se ha salvato; con il pannello aperto, false:
-  // decide il pannello)
+  // Ctrl+S: di nuovo sul file collegato (e la copia nel browser); se non c'e'
+  // un file collegato, il pannello. (true se ha salvato; con il pannello
+  // aperto, false: decide il pannello)
   const quickSave = async () => {
     const m = scene.map;
-    if ((!ed.mapId && !ed.file) || !m.name) { openSave(); return false; }
-    try { return (await saveTo({ browser: !!ed.mapId, file: !!ed.file })) === "salvato"; } catch (e) { console.error(e); toast(tr("Saving failed"), "warning"); return false; }
+    if (!ed.file || !m.name) { openSave(); return false; }
+    try { return (await saveTo()) === "salvato"; } catch (e) { console.error(e); toast(tr("Saving failed"), "warning"); return false; }
   };
   // [§9.188] "Prova mappa": la mappa giocata come schermaglia ("custom", app.js).
   // Prima la sessione dell'editor (la mappa com'e', il suo posto, il file, se
@@ -1927,8 +2167,10 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   const step = () => {
     input.beginStep();
     if (ed.tool === "brush" && ed.brush.kind === "grass") { if (!tufts) makeTufts(); uiParts.step(); } // §9.218
+    setCursor(ed.pdrag && !ed.loading && !ed.dom ? "grabbing" : ARROW_CURSOR); // (§9.314: la mano sul riquadro, piu' sotto)
     if (ed.loading || ed.dom) return;
     const W = view.cssW, H = view.cssH, L = layoutNow(), mx = input.x, my = input.y; // (§9.206: col riquadro della nebbia)
+    if (ed.settings) { settingsStep(W, H, mx, my, (k) => input.pressed.has(k)); return; } // §9.311
     const [rx, ry] = view.toRoom(mx, my);
     // ([§9.199] Ctrl anche se gia' lasciato, se il tasto e' stato premuto con
     // Ctrl tenuto: su una macchina lenta Ctrl+S arriva cosi')
@@ -2075,6 +2317,25 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       if (!input.mouseDown[ed.drag.button]) ed.drag = null;
       return;
     }
+    // [§9.314, richiesta dell'autore] il riquadro si trascina dove non ci
+    // sono comandi: premuto li', segue il puntatore fino al rilascio (dentro
+    // la finestra, editorLayout); il posto resta nel browser
+    if (ed.pdrag) {
+      const D = ed.pdrag;
+      ed.panelOff = editorLayout(W, H, ed.colScroll, { dx: D.dx + mx - D.x, dy: D.dy + my - D.y }).off;
+      ed.hover = null; ed.palHover = null; ed.symHover = null; ed.slHover = null; ed.diceHover = false; ed.iconTip = null;
+      if (!input.mouseDown[0]) { ed.pdrag = null; savePanelOff(ed.panelOff); } // (il posto scelto: quello sopra lo sposta solo finche' c'e')
+      return;
+    }
+    const grip = hit && hit.kind === "ui" && inRect(mx, my, L.panel) && !ed.open && !ed.confirm && !ed.dom && !panelControl(L, mx, my);
+    if (grip) setCursor("grab");
+    if (grip && input.mousePressed[0] && !input.down.has(32)) {
+      const [px, py] = input.pressPos[0];
+      ed.pdrag = { x: px, y: py, dx: L.off.dx, dy: L.off.dy };
+      ed.panelOff = editorLayout(W, H, ed.colScroll, { dx: L.off.dx + mx - px, dy: L.off.dy + my - py }).off;
+      if (!input.mouseDown[0]) { ed.pdrag = null; savePanelOff(ed.panelOff); } // (premuto e lasciato nello stesso passo)
+      return;
+    }
     // [§9.237] gli slider dei riquadri: premuto sulla guida si trascina (anche
     // fuori dal riquadro) fino al rilascio; un trascinamento che cambia la
     // mappa e' un passo solo di "annulla". Il passo si prova solo quando
@@ -2200,8 +2461,15 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     // [§9.216] il riquadro delle particelle dell'erba ([§9.276] gli slider
     // sono sopra, con gli altri): il nome della particella col puntatore sopra
     ed.mixTip = null;
+    ed.meadowHover = false;
     if (ed.tool === "brush" && ed.brush.kind === "grass" && hit && hit.kind === "ui") {
-      const ML = meadowLayout(L.panel);
+      const ML = meadowLayout(L.panel, ed.meadowOpen);
+      // [§9.318] la riga del titolo chiude e riapre il riquadro
+      if (inRect(mx, my, ML.head)) {
+        ed.meadowHover = true;
+        if (input.mouseReleased[0]) ed.meadowOpen = !ed.meadowOpen;
+        return;
+      }
       if (inRect(mx, my, ML.box)) {
         const T = ML.groups.find((G) => inRect(mx, my, G.tip));
         ed.mixTip = T ? T.key : null; // §9.218
@@ -2212,6 +2480,15 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     if (ed.tool === "brush" && hit && hit.kind === "ui") {
       const B = brushLayout(L.panel);
       ed.palHover = B.tabs.find((q) => inRect(mx, my, [q.x1, q.y1, q.x2, q.y2])) || null;
+      // [§9.311] lo sfondo della mappa: la texture scelta, su tutta la mappa
+      // (come prima nelle impostazioni: la scena rifatta, fuori da annulla;
+      // si torna indietro riempiendo con l'altra)
+      const k = ed.brush.kind;
+      if (MAP_BACKGROUNDS.includes(k) && k !== scene.map.background && inRect(mx, my, B.fill)) {
+        ed.palHover = "fill";
+        if (input.mouseReleased[0]) { scene.map.background = k; ed.meta = true; rebuildScene(); }
+        return;
+      }
       if (input.mouseReleased[0] && ed.palHover) ed.brush.kind = ed.palHover.kind;
       return;
     }
@@ -2307,7 +2584,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
         if (input.mousePressed[1]) { ed.wall = null; return; }
         if (onMap && input.mousePressed[0]) {
           const list = wallPieces(rx, ry);
-          if (list.length && inMap(list[0].x, list[0].y)) scene.add(list);
+          if (list.length && touchesMap(list[0])) scene.add(list); // §9.317: anche mezzo fuori dalla mappa
           ed.wall = null;
         }
         return;
@@ -2710,7 +2987,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       const [gx, gy] = view.toRoom(input.x, input.y), list = wallPieces(gx, gy);
       for (const e of list) {
         const spr = sideLook(objects, e) || objects[e.object].sprite;
-        drawSprite(r, assets, spr, 0, e.x, e.y, 1, 1, 0, inMap(e.x, e.y) ? c.white : 0x4040ff, e === list[0] ? 0.6 : 0.4);
+        drawSprite(r, assets, spr, 0, e.x, e.y, 1, 1, 0, touchesMap(e) ? c.white : 0x4040ff, e === list[0] ? 0.6 : 0.4); // §9.317
       }
     }
     if (ed.tool === "insert" && ed.pick && !ed.wall && !ed.wallHover && input.inside && !hitTest(layoutNow(), input.x, input.y)) {
@@ -2737,6 +3014,9 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     const W = view.cssW, H = view.cssH, L = layoutNow(), map = scene.map;
     r.setProjection(0, 0, W, H);
     draw.reset();
+    // [§9.311] le impostazioni come una schermata a se' (la schermaglia):
+    // sopra la mappa velata, senza la colonna, il riquadro e le scritte
+    if (ed.settings) { drawSettings(W, H); draw.setAlpha(1); return; }
     // il titolo, e la mappa: nome (o "Nuova mappa") e misure
     draw.setHalign("center"); draw.setValign("middle");
     // ([§9.187, richiesta dell'autore] niente titolo "Editor di mappe": grande
@@ -2855,12 +3135,16 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     }
     // [§9.216] sopra, le particelle dell'erba e la loro densita'
     if (ed.tool === "brush" && ed.brush.kind === "grass") {
-      const ML = meadowLayout(L.panel);
+      const ML = meadowLayout(L.panel, ed.meadowOpen);
       draw.setAlpha(0.69);
       draw.roundrectColourExt(ML.box[0], ML.box[1], ML.box[2], ML.box[3], 40, 40, c.white, c.white, false);
       draw.setValign("middle"); draw.setHalign("left"); draw.setFont("overdue");
       draw.setColour(c.black); draw.setAlpha(0.55);
       draw.text(ML.title[0], ML.title[1], tr(MEADOW_TITLE));
+      // ([§9.318] la freccia delle schede delle opzioni, ico_sk_freccia come
+      // nella tavolozza: giu' per chiudere, su per riaprire)
+      { const k = (14 * 0.45 * 2.6) / 24;
+        draw.spriteExt("ico_sk_freccia", 0, ML.arrow[0], ML.arrow[1], k, k, ML.open ? 90 : -90, c.white, ed.meadowHover ? 0.95 : 0.55); }
       // ([§9.218] al posto del nome, il ciuffo della particella; il nome col puntatore sopra)
       for (const G of ML.groups) {
         const v = ed.brush.mix[G.key];
@@ -3016,7 +3300,13 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
       if (!R) continue;
       const cx = (R[0] + R[2]) / 2, cy = (R[1] + R[3]) / 2, hov = ed.palHover === (dir < 0 ? "prev" : "next");
       draw.setAlpha(hov ? 0.95 : 0.6);
-      draw.triangleColour(cx - 7 * dir, cy - 12, cx + 7 * dir, cy, cx - 7 * dir, cy + 12, c.black, c.black, c.black, false);
+      // [§9.313, richiesta dell'autore] la freccia delle schede delle opzioni
+      // (ico_sk_freccia, menu.js arrow: il disegno dell'autore), grande quanto
+      // li', specchiata per quella a destra
+      if (draw.a.sprites.ico_sk_freccia && draw.a.frame("ico_sk_freccia", 0)) {
+        const k = (14 * 0.45 * 2.6) / 24;
+        draw.spriteExt("ico_sk_freccia", 0, cx, cy, -dir * k, k, 0, c.white, hov ? 0.95 : 0.55);
+      } else draw.triangleColour(cx - 7 * dir, cy - 12, cx + 7 * dir, cy, cx - 7 * dir, cy + 12, c.black, c.black, c.black, false);
     }
     draw.setAlpha(1);
   };
@@ -3311,6 +3601,13 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     }
     slGroup(B.width, WIDTH_ICON, b.w + " px", "brush:w", panel);
     if (b.kind === "forest") slGroup(B.density, DENSITY_ICON, (b.d + 1).toFixed(1) + " / " + BRUSH_SPACING.length, "brush:d", panel);
+    if (MAP_BACKGROUNDS.includes(b.kind)) { // §9.311
+      draw.setFont("GUI_1"); draw.setHalign("center"); draw.setValign("middle");
+      if (b.kind === scene.map.background) {
+        draw.setFont("overdue"); draw.setColour(c.black); draw.setAlpha(0.5);
+        draw.text((B.fill[0] + B.fill[2]) / 2, (B.fill[1] + B.fill[3]) / 2, tr("It's the map background"));
+      } else button(B.fill, tr("Fill the whole map"), ed.palHover === "fill");
+    }
     draw.setAlpha(1);
   };
 
@@ -3444,19 +3741,20 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   if (!params.has("nostart")) loop.start();
   // per le prove nel browser (game/test/browser/editor.mjs)
   window.__editor = { ready: true, ed, view, input, loop, get reads() { return input.reads || 0; }, // §9.199
-                      layout: () => editorLayout(view.cssW, view.cssH, ed.colScroll),
+                      layout: () => layoutNow(),
                       openLayout: () => openLayout(view.cssW, view.cssH, ed.open && ed.open.mine ? ed.open.mine.length : 0, ed.open ? ed.open.scroll : 0),
                       confirmLayout: () => confirmLayout(view.cssW, view.cssH, ed.confirm ? ed.confirm.buttons.length : 2),
-                      palette: () => paletteNow(editorLayout(view.cssW, view.cssH, ed.colScroll).panel),
+                      settingsLayout: () => settingsLayout(view.cssW, view.cssH, !!(ed.settings && ed.settings.v.cover), !!(ed.settings && ed.settings.v.lock)), openSettings, // §9.311
+                      palette: () => paletteNow(layoutNow().panel),
                       get scene() { return scene; }, openTemplate, catalog: () => catalog, dirty, quickSave, openPanel, testMap, openSaved, // (§9.198: openSaved)
-                      brushLayout: () => brushLayout(editorLayout(view.cssW, view.cssH, ed.colScroll).panel),
-                      symLayout: () => symLayout(editorLayout(view.cssW, view.cssH, ed.colScroll).panel),
-                      lineLayout: () => lineLayout(editorLayout(view.cssW, view.cssH, ed.colScroll).panel), advance(n) { for (let k = 0; k < n; k++) step(); }, render,
-                      mountainLayout: () => mountainLayout(editorLayout(view.cssW, view.cssH, ed.colScroll).panel), // §9.214
-                      diceLayout: () => diceLayout(editorLayout(view.cssW, view.cssH, ed.colScroll).panel), pickedItem, // §9.227
+                      brushLayout: () => brushLayout(layoutNow().panel),
+                      symLayout: () => symLayout(layoutNow().panel),
+                      lineLayout: () => lineLayout(layoutNow().panel), advance(n) { for (let k = 0; k < n; k++) step(); }, render,
+                      mountainLayout: () => mountainLayout(layoutNow().panel), // §9.214
+                      diceLayout: () => diceLayout(layoutNow().panel), pickedItem, // §9.227
                       catalogKeys: () => CATALOG.map((k) => k.key), itemKey: (cat, i) => ITEMS[cat][i].key,
-                      meadowLayout: () => meadowLayout(editorLayout(view.cssW, view.cssH, ed.colScroll).panel), // §9.216
+                      meadowLayout: () => meadowLayout(layoutNow().panel, ed.meadowOpen), // §9.216
                       // [§9.206] il riquadro della nebbia (null se non c'e')
-                      fogLayout: () => { const F = fogTarget(); return F ? fogLayout(editorLayout(view.cssW, view.cssH, ed.colScroll).panel, F.object) : null; },
-                      bridgeLayout: () => (bridgeTarget() ? bridgeLayout(editorLayout(view.cssW, view.cssH, ed.colScroll).panel) : null) }; // §9.255
+                      fogLayout: () => { const F = fogTarget(); return F ? fogLayout(layoutNow().panel, F.object) : null; },
+                      bridgeLayout: () => (bridgeTarget() ? bridgeLayout(layoutNow().panel) : null) }; // §9.255
 }

@@ -597,8 +597,8 @@
       "musica": true,
       "volume_originale": true,
       "kbit": 256,
-      "gain": 0.29,
-      "nota": "il brano 4, \"Hot Chocolate\" (dell'autore: Ableton, 16,410 s = 525129 campioni, 8 battute a 117 bpm, WAV 16 bit, 32 kHz, caricato il 12 dicembre 2026): il sub bass, la quarta. Volume medio -7,8 dB, picco 0,0 (la parte piu' forte: da sola -10,7 LUFS, quasi tutto il volume del brano). Al giro un passo di 0,072, 9 volte il piu' grande di quelli vicini (0,008): raccordato in 4 ms (raccordo_ms). [§9.287] gain 0,29 (-10,8 dB) uguale per le sei parti: il brano al pieno a -20,6 LUFS come il brano 3 (-20,8), l'equilibrio fra le parti quello dell'autore. I volumi: la sequenza di game/src/music.js (SEQ4). MP3 a 256 kbit/s come gli altri brani."
+      "gain": 0.205,
+      "nota": "il brano 4, \"Hot Chocolate\" (dell'autore: Ableton, 16,410 s = 525129 campioni, 8 battute a 117 bpm, WAV 16 bit, 32 kHz, caricato il 12 dicembre 2026): il sub bass, la quarta. Volume medio -7,8 dB, picco 0,0 (la parte piu' forte: da sola -10,7 LUFS, quasi tutto il volume del brano). Al giro un passo di 0,072, 9 volte il piu' grande di quelli vicini (0,008): raccordato in 4 ms (raccordo_ms). [§9.287] gain 0,29 (-10,8 dB) uguale per le sei parti: il brano al pieno a -20,6 LUFS come il brano 3 (-20,8), l'equilibrio fra le parti quello dell'autore. I volumi: la sequenza di game/src/music.js (SEQ4). MP3 a 256 kbit/s come gli altri brani. [§9.327, richiesta dell'autore: \"abbassa un po' il volume del sub bass che con le airpods spacca le orecchie\"] gain 0,205 (-3 dB, come l'evil bass in §9.288)."
     },
     "musica4_string2": {
       "da": "loop4_string2.wav",
@@ -625,6 +625,111 @@
       "kbit": 256,
       "gain": 0.29,
       "nota": "il brano 4, \"Hot Chocolate\": le percussioni, l'ultima parte che entra e la prima che esce (2,051 s = 65641 campioni, una battuta: gira da sola, 8 giri in uno delle altre parti, partita con loro). Volume medio -19,1 dB, picco -5,1; al giro nessun salto. [§9.287] gain 0,29 come le altre parti."
+    },
+    "musica5_violin": {
+      "da": "loop5_violin.wav",
+      "tagli": [[0, 20000]],
+      "loop": {
+        "incrocio_ms": 0,
+        "stereo": true,
+        "coda_ms": 2500
+      },
+      "musica": true,
+      "volume_originale": true,
+      "kbit": 256,
+      "gain": 2,
+      "nota": "il brano 5, \"Camomille\" (dell'autore: Ableton, in 5/4, WAV 16 bit, 32 kHz, caricato il 15 dicembre 2026): i violini pizzicati, la parte che suona sempre (22,5 s = 720000 campioni, 9 battute da 2,5 s). Volume -30,4 LUFS, picco -19 dB; al giro nessun salto. [§9.324] gain 2 (+6 dB) uguale per le cinque parti: il brano al pieno (violini, around the head e un fagotto) era a -26,5 LUFS, ora a -20,5 come gli altri brani (picco -7 dB); l'equilibrio fra le parti quello dell'autore. I volumi: la sequenza di game/src/music.js (SEQ5). MP3 a 256 kbit/s come gli altri brani. [§9.326, segnalazione dell'autore: \"sembrano che ci siano dei pezzi vuoti [...] tagliarli dove finisce il pezzo\"] il pezzo finisce a 20 s (8 battute), gli ultimi 2,5 s sono la coda: tagliato a 20 s, la coda sommata all'inizio (`coda_ms`)."
+    },
+    "musica5_head": {
+      "da": "loop5_head.wav",
+      "tagli": [[0, 20000]],
+      "loop": {
+        "incrocio_ms": 0,
+        "stereo": true,
+        "coda_ms": 2500
+      },
+      "musica": true,
+      "volume_originale": true,
+      "kbit": 256,
+      "gain": 2,
+      "nota": "il brano 5, \"Camomille\" (dell'autore: Ableton, in 5/4, WAV 16 bit, 32 kHz, caricato il 15 dicembre 2026): \"around the head\", che entra piano dopo il primo giro dei violini (22,5 s, come i violini). Volume -32,5 LUFS, picco -17 dB; al giro nessun salto. [§9.324] gain 2 (+6 dB) uguale per le cinque parti: il brano al pieno (violini, around the head e un fagotto) era a -26,5 LUFS, ora a -20,5 come gli altri brani (picco -7 dB); l'equilibrio fra le parti quello dell'autore. I volumi: la sequenza di game/src/music.js (SEQ5). MP3 a 256 kbit/s come gli altri brani. [§9.326] come i violini: tagliato a 20 s, la coda sull'inizio."
+    },
+    "musica5_fag1": {
+      "da": "loop5_fagotto1.wav",
+      "tagli": [[0, 12500]],
+      "loop": {
+        "incrocio_ms": 0,
+        "stereo": true
+      },
+      "musica": true,
+      "volume_originale": true,
+      "kbit": 256,
+      "gain": 2,
+      "nota": "il brano 5, \"Camomille\" (dell'autore: Ableton, in 5/4, WAV 16 bit, 32 kHz, caricato il 15 dicembre 2026): il fagotto, la prima delle tre altezze (12,5 s = 400000 campioni, 5 battute: gira da solo, partito con le altre parti). Volume -30,5 LUFS, picco -23 dB; suona fino all'ultimo campione, al giro un passo di 0,002 (meno del piu' grande dei passi vicini, 0,007): niente raccordo. [§9.324] gain 2 (+6 dB) uguale per le cinque parti: il brano al pieno (violini, around the head e un fagotto) era a -26,5 LUFS, ora a -20,5 come gli altri brani (picco -7 dB); l'equilibrio fra le parti quello dell'autore. I volumi: la sequenza di game/src/music.js (SEQ5). MP3 a 256 kbit/s come gli altri brani."
+    },
+    "musica5_fag2": {
+      "da": "loop5_fagotto2.wav",
+      "tagli": [[0, 12500]],
+      "loop": {
+        "incrocio_ms": 0,
+        "stereo": true,
+        "coda_ms": 2500
+      },
+      "musica": true,
+      "volume_originale": true,
+      "kbit": 256,
+      "gain": 2,
+      "nota": "il brano 5, \"Camomille\" (dell'autore: Ableton, in 5/4, WAV 16 bit, 32 kHz, caricato il 15 dicembre 2026): il fagotto, la seconda altezza (15 s = 480000 campioni, 6 battute, l'ultima la coda). Volume -30,4 LUFS, picco -24 dB; al giro nessun salto. [§9.324] gain 2 (+6 dB) uguale per le cinque parti: il brano al pieno (violini, around the head e un fagotto) era a -26,5 LUFS, ora a -20,5 come gli altri brani (picco -7 dB); l'equilibrio fra le parti quello dell'autore. I volumi: la sequenza di game/src/music.js (SEQ5). MP3 a 256 kbit/s come gli altri brani. [§9.326] il pezzo finisce a 12,5 s (5 battute, come il fagotto 1): tagliato li', la coda sull'inizio."
+    },
+    "musica5_fag3": {
+      "da": "loop5_fagotto3.wav",
+      "tagli": [[0, 12500]],
+      "loop": {
+        "incrocio_ms": 0,
+        "stereo": true,
+        "coda_ms": 2500
+      },
+      "musica": true,
+      "volume_originale": true,
+      "kbit": 256,
+      "gain": 2,
+      "nota": "il brano 5, \"Camomille\" (dell'autore: Ableton, in 5/4, WAV 16 bit, 32 kHz, caricato il 15 dicembre 2026): il fagotto, la terza altezza (15 s, 6 battute, l'ultima la coda; il piu' tenue dei tre). Volume -33,8 LUFS, picco -23 dB; al giro nessun salto. [§9.324] gain 2 (+6 dB) uguale per le cinque parti: il brano al pieno (violini, around the head e un fagotto) era a -26,5 LUFS, ora a -20,5 come gli altri brani (picco -7 dB); l'equilibrio fra le parti quello dell'autore. I volumi: la sequenza di game/src/music.js (SEQ5). MP3 a 256 kbit/s come gli altri brani. [§9.326] come il 2: tagliato a 12,5 s, la coda sull'inizio."
+    },
+    "musica5_horn": {
+      "da": "loop5_hit_horn.wav",
+      "tagli": [[0, 22500]],
+      "dissolvenza_ms": [1, 1],
+      "stereo": true,
+      "musica": true,
+      "volume_originale": true,
+      "kbit": 256,
+      "altezza": 0,
+      "gain": 2,
+      "nota": "il brano 5, \"Camomille\" (dell'autore: Ableton, WAV 16 bit, 32 kHz, caricato il 15 dicembre 2026): un colpo secco, che non gira: suona intero (come esportato, coda compresa) sull'inizio di una battuta a caso (la sequenza di game/src/music.js, SEQ5_HITS). Il il bass horn bang (22,5 s, 9 battute; l'attacco a 80 ms, la coda sotto -60 dB verso i 5 s, poi silenzio digitale). Volume -34,2 LUFS sull'intero file, picco -20 dB. [§9.325] gain 2 come i loop del brano: l'equilibrio dell'autore."
+    },
+    "musica5_bell": {
+      "da": "loop5_hit_bell.wav",
+      "tagli": [[0, 7500]],
+      "dissolvenza_ms": [1, 1],
+      "stereo": true,
+      "musica": true,
+      "volume_originale": true,
+      "kbit": 256,
+      "altezza": 0,
+      "gain": 2,
+      "nota": "il brano 5, \"Camomille\" (dell'autore: Ableton, WAV 16 bit, 32 kHz, caricato il 15 dicembre 2026): un colpo secco, che non gira: suona intero (come esportato, coda compresa) sull'inizio di una battuta a caso (la sequenza di game/src/music.js, SEQ5_HITS). Il il bell ting (7,5 s, 3 battute; l'attacco subito, sotto -60 dB verso 1,5 s). Volume -41,3 LUFS sull'intero file, picco -16 dB. [§9.325] gain 2 come i loop del brano: l'equilibrio dell'autore."
+    },
+    "musica5_creepy": {
+      "da": "loop5_hit_creepy.wav",
+      "tagli": [[0, 22500]],
+      "dissolvenza_ms": [1, 1],
+      "stereo": true,
+      "musica": true,
+      "volume_originale": true,
+      "kbit": 256,
+      "altezza": 0,
+      "gain": 2,
+      "nota": "il brano 5, \"Camomille\" (dell'autore: Ableton, WAV 16 bit, 32 kHz, caricato il 15 dicembre 2026): un colpo secco, che non gira: suona intero (come esportato, coda compresa) sull'inizio di una battuta a caso (la sequenza di game/src/music.js, SEQ5_HITS). Il l'harmony creepy (22,5 s; l'attacco a 40 ms, una coda lunga, sotto -60 dB verso i 7 s). Volume -38,6 LUFS sull'intero file, picco -24 dB. [§9.325] gain 2 come i loop del brano: l'equilibrio dell'autore."
     },
     "vittoria": {
       "da": "vittoria.wav",

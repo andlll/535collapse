@@ -206,9 +206,22 @@ await page.keyboard.down("Control"); await page.keyboard.press("KeyZ"); await pa
 // rimette
 await E(() => { const E2 = window.__editor; E2.ed.tool = "select"; E2.ed.sym.select = "diagonal"; E2.ed.msel = null; E2.view.centre(1200, 2100); });
 await settle(200);
-const mv0 = await E(() => { const s = window.__editor.scene, m = s.map.mountains; return { crest: m.map((e) => e.crest), base: s.world.mountains.map((g) => g.base), top: s.world.mountains[1].tops[0] }; });
+// ([§9.329] dove afferrarla: un punto che mountainAt da' a quella montagna,
+// il centro della base o, se no, il primo del riquadro, a passi di 20 px.
+// Prima 60 px sotto la prima cima: la forma viene da un seme a caso, e per
+// circa un seme su 130 la cima e' il punto della cresta e 60 px sotto si e'
+// fuori dalla sagoma e dalla base: il trascinamento diventava un riquadro
+// di selezione, niente si spostava; la CI lo ha preso una volta)
+const grabAt = (k) => E((k) => {
+  const s = window.__editor.scene, g = s.world.mountains[k], e = s.map.mountains[k];
+  const c = [g.base.reduce((a, p) => a + p[0], 0) / g.base.length, g.base.reduce((a, p) => a + p[1], 0) / g.base.length];
+  if (s.mountainAt(c[0], c[1]) === e) return c;
+  for (let y = g.bbox[1]; y <= g.bbox[3]; y += 20) for (let x = g.bbox[0]; x <= g.bbox[2]; x += 20) if (s.mountainAt(x, y) === e) return [x, y];
+  return null;
+}, k);
+const mv0 = await E(() => { const s = window.__editor.scene, m = s.map.mountains; return { crest: m.map((e) => e.crest), base: s.world.mountains.map((g) => g.base) }; });
 {
-  const [ax, ay] = await toScreen([mv0.top.x, mv0.top.y + 60]), sc = await E(() => window.__editor.view.scale);
+  const [ax, ay] = await toScreen(await grabAt(1)), sc = await E(() => window.__editor.view.scale);
   await page.mouse.move(ax, ay); await settle(); await page.mouse.down(); await settle();
   for (let k = 1; k <= 6; k++) { await page.mouse.move(ax + (300 / sc) * k / 6, ay + (150 / sc) * k / 6); await settle(40); }
   await settle(200);
@@ -225,9 +238,9 @@ check("Ctrl+Z: la montagna torna dov'era", (await E(() => JSON.stringify(window.
 // e la prima, con la base automatica, spostata senza gemella: la base uguale
 await E(() => { const E2 = window.__editor; E2.ed.sym.select = "none"; E2.view.centre(1200, 700); });
 await settle(200);
-const am0 = await E(() => ({ base: window.__editor.scene.world.mountains[0].base, top: window.__editor.scene.world.mountains[0].tops[1] }));
+const am0 = await E(() => ({ base: window.__editor.scene.world.mountains[0].base }));
 {
-  const [ax, ay] = await toScreen([am0.top.x, am0.top.y + 60]), sc = await E(() => window.__editor.view.scale);
+  const [ax, ay] = await toScreen(await grabAt(0)), sc = await E(() => window.__editor.view.scale);
   await page.mouse.move(ax, ay); await settle(); await page.mouse.down(); await settle();
   for (let k = 1; k <= 6; k++) { await page.mouse.move(ax - (240 / sc) * k / 6, ay + (40 / sc) * k / 6); await settle(40); }
   await settle(200);

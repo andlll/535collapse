@@ -52,7 +52,7 @@ export class Assets {
       this.groups.set(g, slots);
       pages.forEach((p, i) => jobs.push(async () => {
         const bmp = await this._bitmap(p.file);
-        slots[i] = this.r.createTexture(bmp);
+        slots[i] = this.r.createTexture(bmp, false, false, !!this.atlas.groups[g].mipmap); // §9.319: le icone nitide
         bmp.close();
       }));
     }

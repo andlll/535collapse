@@ -39,11 +39,21 @@ const res = await page.evaluate((KINDS) => {
     for (const u of [...w.all("ally_unit")]) w.destroy(u);
     for (const b of [...w.all("fire_bullet"), ...w.all("b_arciere_bullet_t")]) w.destroy(b);
   };
+  // [§9.322] la cella piu' lontana da ogni ostacolo (e dal bordo): con le
+  // montagne del generatore (§9.310) nella "match" un quadrato libero di
+  // +-28 celle non c'e' piu', e il meno peggio stava su una montagna
   let best = null;
-  for (let gy = 30; gy < p.gh - 30; gy += 6) for (let gx = 30; gx < p.gw - 30; gx += 6) {
-    let bad = 0;
-    for (let dy = -28; dy <= 28; dy += 2) for (let dx = -28; dx <= 28; dx += 2) if (p.costAt(gx + dx, gy + dy) >= 1000) bad++;
-    if (!best || bad < best.bad) best = { gx, gy, bad };
+  {
+    const gw = p.gw, gh = p.gh, d = new Float64Array(gw * gh).fill(1e9), q = [];
+    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) if (p.costAt(x, y) >= 1000 || x < 2 || y < 2 || x >= gw - 2 || y >= gh - 2) { d[y * gw + x] = 0; q.push(y * gw + x); }
+    for (let i = 0; i < q.length; i++) {
+      const c = q[i], x = c % gw, y = (c / gw) | 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx, ny = y + dy, n = ny * gw + nx;
+        if (nx >= 0 && ny >= 0 && nx < gw && ny < gh && d[n] > d[c] + 1) { d[n] = d[c] + 1; q.push(n); }
+      }
+    }
+    for (let i = 0; i < d.length; i++) if (!best || d[i] > best.r) best = { r: d[i], gx: i % gw, gy: (i / gw) | 0 };
   }
   const CX = best.gx * 32 + 16, CY = best.gy * 32 + 16;
   const out = {};

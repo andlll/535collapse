@@ -1,7 +1,7 @@
 // Prova nel browser dei depositi nuovi dell'economia nemica (§9.46), nella
 // zona piu' aperta del match: senza centro e senza magazzino, un mulino
 // nemico, un campo accanto e uno lontano (1000 px), quattro lavoratori, alberi
-// a 1100 px (via quelli della mappa fino a 4500 px). Senza centro la regia
+// a 1100 px (via quelli della mappa, e le miniere, fino a 4500 px). Senza centro la regia
 // dei livelli non crea la regia economica (enemy_eco): la si crea qui, come
 // in un livello il cui centro e' stato distrutto.
 //   magazzino = i lavoratori vanno agli alberi lontani e il nemico costruisce
@@ -28,16 +28,22 @@ const res = await page.evaluate(() => {
   for (const e of [...w.all("enemy_manager")]) w.destroy(e);
   Object.assign(G.g, { bloc1: 1, bloc2: 1, bloc3: 1, hint: 0 });
   for (const e of [...w.all("enemy")]) w.destroy(e);
+  // [§9.322] il posto piu' libero per la zona che la prova usa davvero
+  // (campo lontano a -1000 px e il suo mulino, alberi fino a +1240 px,
+  // -250 / +380 px in verticale): con le montagne del generatore (§9.310)
+  // nella "match" un quadrato libero di +-36 celle non c'e' piu'
   let best = null;
-  for (let gy = 40; gy < p.gh - 40; gy += 6) for (let gx = 40; gx < p.gw - 40; gx += 6) {
+  for (let gy = 10; gy < p.gh - 14; gy += 2) for (let gx = 42; gx < p.gw - 44; gx += 2) {
     let bad = 0;
-    for (let dy = -36; dy <= 36; dy += 3) for (let dx = -36; dx <= 36; dx += 3) if (p.costAt(gx + dx, gy + dy) >= 1000) bad++;
+    for (let dy = -8; dy <= 12; dy++) for (let dx = -40; dx <= 42; dx++) if (p.costAt(gx + dx, gy + dy) >= 1000) bad++;
     if (!best || bad < best.bad) best = { gx, gy, bad };
   }
   const CX = best.gx * 32 + 16, CY = best.gy * 32 + 16;
   for (const u of [...w.all("ally_unit")]) if (Math.hypot(u.x - CX, u.y - CY) < 1500) w.destroy(u);
   // via gli alberi della mappa vicini: i soli alberi sono quelli della prova
-  for (const t of [...w.all("albero")]) if (Math.hypot(t.x - CX, t.y - CY) < 4500) { p.markInstance(t, 1); w.destroy(t); }
+  // [§9.322] e le miniere (oro, pietra): nella "match" nuova ce n'e' una a
+  // ~1900 px, un lavoratore ci andava e il nemico gli faceva un secondo magazzino
+  for (const t of [...w.all("albero"), ...w.all("miniera_oro"), ...w.all("stone_parent")]) if (Math.hypot(t.x - CX, t.y - CY) < 4500) { p.markInstance(t, 1); w.destroy(t); }
   const mk = (o, x, y) => { const i = w.create(o, x, y); if (i.solid) p.markInstance(i, 1000); return i; };
   mk("enemy_mulino", CX, CY);
   w.create("enemy_campo", CX + 150, CY + 250);

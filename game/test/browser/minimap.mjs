@@ -121,7 +121,9 @@ res.morbido = await page.evaluate(() => {
 res.riquadro = await page.evaluate(() => {
   const G = window.__game, cam = G.cam, calls = [];
   // drawMinimap su un disegnatore finto che registra le chiamate
-  const d = new Proxy({}, { get: (t, k) => (...a) => calls.push([k, a]) });
+  // ([§9.310] con le montagne del generatore anche nel match: il renderer
+  // vero per le loro texture)
+  const d = new Proxy({}, { get: (t, k) => (k === "r" ? G.r : (...a) => calls.push([k, a])) });
   G.manager.drawMinimap(d, cam, G.world, cam.cssH);
   // [§9.110] roundRectRadii: un raggio per angolo (5, o quello della minimappa nei suoi angoli)
   const rect = calls.find(([k]) => k === "roundRectRadii");

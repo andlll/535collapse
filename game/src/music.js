@@ -24,6 +24,7 @@
 // 40 s): il numero intero di giri piu' vicino a SEGMENT.
 // I numeri sono da regolare a orecchio con l'autore.
 import { dhypot } from "./dmath.js";
+import { vrand } from "./rng.js"; // §9.328: il caso fuori dalla partita (l'ordine dei brani delle schermaglie)
 
 export const MUSIC = {
   every: 10,        // passi fra un aggiornamento e l'altro
@@ -51,6 +52,12 @@ export const BRANI = {
   // ([§9.292] fadeIn: s di dissolvenza in entrata di tutto il brano, quando
   // il suo turno comincia; audio.js, sul volume della musica)
   loop4: { parts: ["musica4_organ", "musica4_string1", "musica4_evil", "musica4_sub", "musica4_string2", "musica4_drums"], cycle: 16 * 16.41028125, fadeIn: 3 },
+  // [§9.324] il brano 5 ("Camomille", in 5/4, battute da 2,5 s): i violini e
+  // "around the head" da 20 s (8 battute), il fagotto a tre altezze da 12,5 s
+  // (5 battute; [§9.326] tagliati dove finisce il pezzo); la sequenza: SEQ5
+  // ([§9.325] hits: i colpi secchi, che non girano: SEQ5_HITS)
+  loop5: { parts: ["musica5_violin", "musica5_head", "musica5_fag1", "musica5_fag2", "musica5_fag3"], cycle: 20,
+           hits: ["musica5_horn", "musica5_bell", "musica5_creepy"] },
 };
 // con quale costante di tempo (s) una parte segue il suo volume, in salita e
 // in discesa (audio.js); le altre MUSIC_TAU di audio.js
@@ -69,6 +76,16 @@ export const PART_TAU = {
   musica3_1: [2, 2],
   musica3_2: [2, 2],
   musica3_3: [2, 2],
+  // ([§9.324] il brano 5: around the head segue da vicino la sua salita
+  // lenta; il fagotto entra sul primo campione del suo giro ed esce sulla
+  // fine del suo ultimo giro: SEQ5. [§9.326] L'attacco in 0,35 s copre la
+  // coda ripiegata sull'inizio del file (il riverbero della frase prima,
+  // tools/18 `coda_ms`); l'uscita in 0,25 s lascia sentire la propria)
+  musica5_violin: [0.5, 2],
+  musica5_head: [0.5, 2],
+  musica5_fag1: [0.35, 0.25],
+  musica5_fag2: [0.35, 0.25],
+  musica5_fag3: [0.35, 0.25],
   musica2_piano: [0.6, 2.5],
   musica2_bass: [0.25, 2.5],   // (insegue la rampa da vicino)
   musica2_dr1: [0.5, 2.5],
@@ -196,19 +213,150 @@ export function seq4Next(t) {
   return out;
 }
 
+// [§9.324, richiesta dell'autore: "si sviluppa attorno a dei violini picked
+// che rimangono costanti per tutto il pezzo. Gli altri loop [...] si
+// attivano piano piano, sia quello 'around the head' che quello del
+// fagotto, a tre altezze diverse, in modo da variare ogni tanto l'altezza
+// di quel suono"] Il brano 5 non segue la partita:
+// - i violini sempre;
+// - around the head dal secondo giro dei violini (headAt), su in un giro
+//   intero (headRamp, smoothstep), poi resta;
+// - il fagotto da 50 s (fagAt, battuta 20: l'inizio di un giro da 5
+//   battute, dopo la salita di around the head), la prima volta su piano in
+//   un suo giro (fagRamp); suona un'altezza sola alla volta, per 2-4 giri
+//   interi (phrases), poi passa a un'altra delle tre, sull'inizio di un suo
+//   giro dopo la fine della vecchia (generale: con giri di misure diverse
+//   resterebbe un respiro; [§9.326] ora i tre sono da 12,5 s, il cambio e'
+//   subito). La vecchia esce exitLead s prima della fine del suo ultimo
+//   giro ([§9.326] 0: sulla fine, i file non hanno piu' la battuta di coda).
+//   Quante volte e quale altezza: un generatore con un seme fisso
+//   (mulberry32), la stessa sequenza a ogni ascolto, che non si ripete.
+// Le parti partono tutte insieme (audio.js), quindi ogni giro del fagotto
+// comincia su una battuta. Le entrate e le uscite si programmano sul
+// campione (seq5Next, come il brano 4).
+export const SEQ5 = {
+  bar: 2.5,          // s: una battuta in 5/4
+  headAt: 20, headRamp: 20,
+  fagAt: 50, fagFirst: "musica5_fag2", fagRamp: 12.5,
+  phrases: [2, 4],   // giri di un'altezza, da .. a
+  exitLead: 0,       // s: l'uscita prima della fine dell'ultimo giro
+  seed: 5,
+};
+export const SEQ5_FAG = { musica5_fag1: 12.5, musica5_fag2: 12.5, musica5_fag3: 12.5 }; // s: il giro di ogni altezza (§9.326: erano 12,5, 15, 15)
+export const SEQ5_LEAD = 0.2;
+const mulberry32 = (a) => () => {
+  a = (a + 0x6d2b79f5) | 0;
+  let t = Math.imul(a ^ (a >>> 15), 1 | a);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+// le frasi del fagotto { name, start, end } (s dall'inizio del brano), fino
+// a coprire `t` (dal seme: le stesse a ogni chiamata; si allungano a
+// richiesta)
+let fag5Cache = null;
+export function fag5Phrases(t) {
+  if (!fag5Cache) fag5Cache = { rnd: mulberry32(SEQ5.seed), list: [] };
+  const C = fag5Cache, L = C.list, names = Object.keys(SEQ5_FAG);
+  const [lo, hi] = SEQ5.phrases;
+  while (!L.length || L[L.length - 1].end <= t) {
+    const prev = L[L.length - 1];
+    let name = SEQ5.fagFirst, start = SEQ5.fagAt;
+    if (prev) {
+      const others = names.filter((n) => n !== prev.name);
+      name = others[Math.floor(C.rnd() * others.length)];
+      const len = SEQ5_FAG[name];
+      start = Math.ceil(prev.end / len - 1e-9) * len; // il primo inizio di un suo giro dopo la vecchia
+    }
+    const n = lo + Math.floor(C.rnd() * (hi - lo + 1));
+    L.push({ name, start, end: start + n * SEQ5_FAG[name] });
+  }
+  return L;
+}
+export function seq5Levels(t) {
+  const out = { musica5_violin: 1, musica5_head: t >= SEQ5.headAt ? smooth01((t - SEQ5.headAt) / SEQ5.headRamp) : 0 };
+  for (const n of Object.keys(SEQ5_FAG)) out[n] = 0;
+  if (t >= SEQ5.fagAt) {
+    const L = fag5Phrases(t), p = L.find((q) => t >= q.start && t < q.end - SEQ5.exitLead);
+    if (p) out[p.name] = p === L[0] ? smooth01((t - p.start) / SEQ5.fagRamp) : 1;
+  }
+  return out;
+}
+// i cambi del fagotto entro SEQ5_LEAD s: { nome: [volume, fra quanti s] }
+// (audio.js `_at`): l'entrata sul primo campione del giro, l'uscita sulla
+// coda. La prima entrata no: sale da sola (seq5Levels).
+export function seq5Next(t) {
+  if (!(t >= 0)) return {};
+  const out = {};
+  for (const [k, p] of fag5Phrases(t + SEQ5_LEAD).entries()) {
+    const din = p.start - t, dout = p.end - SEQ5.exitLead - t;
+    if (k > 0 && din > 0 && din <= SEQ5_LEAD) out[p.name] = [1, din];
+    if (dout > 0 && dout <= SEQ5_LEAD) out[p.name] = [0, dout];
+  }
+  return out;
+}
+
+// [§9.325, richiesta dell'autore: "dei suoni 'secchi' che vanno riprodotti
+// non in loop casualmente durante il pezzo per dargli maggiore movimento e
+// sensazione di incertezza"; "integrali"] I colpi del brano 5: il bass horn,
+// il bell ting e l'harmony creepy, interi (coda compresa: 22,5, 7,5 e 22,5
+// s, esportati a battute intere, l'attacco nei primi 80 ms), ognuno
+// sull'inizio di una battuta. Dal secondo giro dei violini (from, con
+// around the head che entra), poi uno ogni 3-8 battute (gap: 7,5-20 s,
+// piu' della coda udibile dei due lunghi, ~5 e ~7 s); quale, a caso coi pesi
+// di `weights` (il bell, corto, il doppio degli altri), mai lo stesso due
+// volte di fila. Un generatore col suo seme, come le frasi del fagotto: la
+// stessa sequenza a ogni ascolto. I colpi si programmano sul campione
+// (seq5Hits, audio.js `_hits`).
+export const SEQ5_HITS = {
+  from: 30,                 // s: il primo non prima (battuta 12)
+  gap: [3, 8],              // battute fra un colpo e il successivo, da .. a
+  weights: { musica5_horn: 1, musica5_bell: 2, musica5_creepy: 1 },
+  seed: 55,
+};
+let hit5Cache = null;
+// i colpi { name, at } (s dall'inizio del brano) fino a coprire `t`
+export function hit5List(t) {
+  if (!hit5Cache) hit5Cache = { rnd: mulberry32(SEQ5_HITS.seed), list: [] };
+  const C = hit5Cache, L = C.list, W = SEQ5_HITS.weights, [lo, hi] = SEQ5_HITS.gap;
+  while (!L.length || L[L.length - 1].at <= t) {
+    const prev = L[L.length - 1];
+    const gap = lo + Math.floor(C.rnd() * (hi - lo + 1));
+    const at = prev ? prev.at + gap * SEQ5.bar : Math.ceil(SEQ5_HITS.from / SEQ5.bar) * SEQ5.bar + (gap - lo) * SEQ5.bar;
+    const names = Object.keys(W).filter((n) => !prev || n !== prev.name);
+    let r = C.rnd() * names.reduce((a, n) => a + W[n], 0), name = names[names.length - 1];
+    for (const n of names) { if ((r -= W[n]) < 0) { name = n; break; } }
+    L.push({ name, at });
+  }
+  return L;
+}
+// i colpi che cominciano entro SEQ5_LEAD s: [nome, fra quanti s, indice]
+// (l'indice: audio.js non lo suona due volte)
+export function seq5Hits(t) {
+  if (!(t >= 0)) return [];
+  const out = [];
+  hit5List(t + SEQ5_LEAD).forEach((h, k) => { const d = h.at - t; if (d >= 0 && d <= SEQ5_LEAD) out.push([h.name, d, k]); });
+  return out;
+}
+
 const turn = (b) => Math.max(1, Math.round(MUSIC.segment / BRANI[b].cycle)) * BRANI[b].cycle;
 // la scaletta di una room: segs [brano, durata s] a turno (una durata
 // Infinity: un brano solo); full: il primo turno parte al pieno
-export function musicPlan(room, only = null) {
+// ([§9.328] skirmish: una schermaglia su una mappa dell'editor, room
+// "custom"; rnd: il caso dell'ordine delle schermaglie, per le prove)
+export function musicPlan(room, only = null, { skirmish = false, rnd = vrand } = {}) {
   const one = (b) => ({ segs: [[b, Infinity]], full: false, brani: BRANI, tau: PART_TAU });
   const alt = (first, second, full = false) => ({ segs: [[first, turn(first)], [second, turn(second)]], full, brani: BRANI, tau: PART_TAU });
   // [§9.277] per ascoltare un brano solo, in qualunque room: ?musica=loop3
   if (only && BRANI[only]) return one(only);
-  if (room === "lvl01" || room === "lvl07") return one("loop2"); // §9.178: il 7 come l'1
+  // ([§9.328, richiesta dell'autore: "nella campagna dallo scenario 6 in poi
+  // in coda con gli altri loop ma mai per primo"] il brano 5 in fondo alle
+  // scalette dei livelli 6, 7, 8 e 9; il 7, che aveva solo il 2, ora 2 e 5)
+  if (room === "lvl01") return one("loop2");
   // ([§9.281, richiesta dell'autore] il 9: 3, 1, 2; l'8: 1, 2, 3; il 2: 1, 2)
   const seq = (...bs) => ({ segs: bs.map((b) => [b, turn(b)]), full: false, brani: BRANI, tau: PART_TAU });
-  if (room === "lvl09") return seq("loop3", "loop1", "loop2"); // (§9.277: era il solo brano 3)
-  if (room === "lvl08") return seq("loop1", "loop2", "loop3");
+  if (room === "lvl09") return seq("loop3", "loop1", "loop2", "loop5"); // (§9.277: era il solo brano 3)
+  if (room === "lvl08") return seq("loop1", "loop2", "loop3", "loop5");
+  if (room === "lvl07") return seq("loop2", "loop5"); // (§9.178: era come l'1, il solo brano 2)
   if (room === "lvl02") return alt("loop1", "loop2");
   if (room === "lvl04") return alt("loop3", "loop2"); // §9.278: il brano 3 per primo, poi a turno con quello del livello 1
   if (room === "lvl03") return alt("loop2", "loop1");
@@ -216,20 +364,28 @@ export function musicPlan(room, only = null) {
   // dell'1; il 6: il brano 3 per primo, poi l'1; il menu principale: il 3;
   // il 7 era gia' col solo brano 2)
   if (room === "lvl05") return { segs: ["loop2", "loop3", "loop1"].map((b) => [b, turn(b)]), full: true, brani: BRANI, tau: PART_TAU };
-  if (room === "lvl06") return alt("loop3", "loop1");
+  if (room === "lvl06") return seq("loop3", "loop1", "loop5");
   // ([§9.282] il menu entrava nel brano 3 a 7'39"; [§9.287, richiesta
   // dell'autore] ora il brano 4, dall'inizio; [§9.292] tutte le parti tranne
   // le percussioni, che entrano due giri dopo)
   if (room === "menu") return one("loop4");
-  // ([§9.277] le schermaglie: i tre brani a turno)
-  if (typeof room === "string" && room.startsWith("sk_")) return { segs: ["loop1", "loop2", "loop3"].map((b) => [b, turn(b)]), full: false, brani: BRANI, tau: PART_TAU };
+  // ([§9.277] le schermaglie: i tre brani a turno; [§9.328, richiesta
+  // dell'autore: "nelle schermaglie tra i brani random che possono
+  // comparire"] i brani 1, 2, 3 e 5, in un ordine a caso a ogni partita
+  // (Fisher-Yates, col caso degli effetti, vrand: la musica non tocca la partita), poi a turno in
+  // quell'ordine; anche sulle mappe dell'editor, skirmish)
+  if (skirmish || (typeof room === "string" && room.startsWith("sk_"))) {
+    const bs = ["loop1", "loop2", "loop3", "loop5"];
+    for (let i = bs.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [bs[i], bs[j]] = [bs[j], bs[i]]; }
+    return { segs: bs.map((b) => [b, turn(b)]), full: false, brani: BRANI, tau: PART_TAU };
+  }
   return one("loop1");
 }
 
 // [§9.290] le parti dei brani della scaletta di una room (per caricarle con
 // la room: audio.js loadMusic)
 export function musicParts(plan) {
-  return [...new Set(plan.segs.flatMap(([b]) => (plan.brani[b] ? plan.brani[b].parts : [])))];
+  return [...new Set(plan.segs.flatMap(([b]) => (plan.brani[b] ? [...plan.brani[b].parts, ...(plan.brani[b].hits || [])] : [])))]; // (§9.325: e i colpi)
 }
 
 // Il field secondo l'ora: global.night 0 di giorno, 1 di notte, in mezzo al
@@ -303,6 +459,13 @@ export function musicLevels(m, g, info = null, w = null) {
     const t = (info.offset || 0) + (info.played || 0) + info.elapsed;
     Object.assign(out, seq4Levels(t));
     out._at = seq4Next(t); // §9.289: i cambi sul primo campione del giro dopo
+  }
+  // [§9.324] il brano 5: violini, around the head, il fagotto (SEQ5)
+  if (info && info.brano === "loop5") {
+    const t = (info.offset || 0) + (info.played || 0) + info.elapsed;
+    Object.assign(out, seq5Levels(t));
+    out._at = seq5Next(t);
+    out._hits = seq5Hits(t); // §9.325: i colpi secchi
   }
   if (info && info.brano === "loop2") {
     const d = drums(m, w, info);

@@ -44,6 +44,8 @@ OUT = os.path.join(REPO_DIR, "game", "assets", "masks.json")
 # pixel, con la coltolerance del GMX, bbox dei pixel pieni): montagna1 (la
 # montagna del livello 2 che chiudeva quasi tutta la miniera a 2166, 449)
 PRECISE = {"montagna1"}
+# [§9.310] gli sprite tolti dal set (come tools/05_atlas.py): niente maschera
+RETIRED_SPRITES = {"montagna%d" % n for n in range(1, 11)} | {"fiume1", "fiume2", "fiume3", "fiume4", "fiume_2_1", "fiume2_2", "fiume2_3"}
 
 
 def solid(img, tol):
@@ -102,6 +104,8 @@ def main():
     sprites = json.load(open(os.path.join(DATA_DIR, "sprites.json"), encoding="utf-8"))
     out, mismatches = {}, []
     for s in sprites:
+        if s["name"] in RETIRED_SPRITES:
+            continue
         frames = [Image.open(os.path.join(GMX_DIR, "sprites", "images", f)) for f in s["frames"]]
         masks = [solid(f, s["coltolerance"]) for f in frames]
         if not s["sepmasks"] and len(masks) > 1:

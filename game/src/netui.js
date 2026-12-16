@@ -105,10 +105,10 @@ export class NetPanel {
   }
 
   // [§9.158] il titolo di una sezione (la guida ai problemi di connessione)
-  heading(text) {
+  heading(text, { center = false } = {}) { // ([§9.311] center: al centro, il pannello "Salva mappa")
     const el = this._add(document.createElement("div"));
     el.dataset.text = text;
-    setDomText(el, text, { font: "GUI_1", colour: "#111", width: this.inner(), center: false });
+    setDomText(el, text, { font: "GUI_1", colour: "#111", width: this.inner(), center });
     el.style.margin = "16px 0 6px";
     return el;
   }

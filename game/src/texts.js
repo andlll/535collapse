@@ -1462,6 +1462,8 @@ export const TEXTS = {
   "Click: place. Right click: stop.": { it: "Clic: metti. Destro: smetti.", es: "Clic: colocar. Clic derecho: parar.",
     pt: "Clique: colocar. Botão direito: parar.", de: "Klick: setzen. Rechtsklick: aufhören.", fr: "Clic : placer. Clic droit : arrêter." },
   "Choose an object": { it: "Scegli un oggetto", es: "Elige un objeto", pt: "Escolha um objeto", de: "Wähle ein Objekt", fr: "Choisis un objet" },
+  // [§9.317] il tratto di mura mezzo fuori dalla mappa (editor e partita)
+  "A wall that goes off the map can't become a gate.": { it: "Un tratto di mura che esce dalla mappa non può diventare una porta.", es: "Un tramo de muralla que sale del mapa no puede convertirse en puerta.", pt: "Um troço de muralha que sai do mapa não pode virar porta.", de: "Ein Mauerstück, das über den Kartenrand hinausragt, kann kein Tor werden.", fr: "Un pan de mur qui sort de la carte ne peut pas devenir une porte." },
   "Each side has one starting position.": { it: "Ogni schieramento ha una sola partenza.", es: "Cada bando tiene una sola salida.", pt: "Cada lado tem uma só partida.", de: "Jede Seite hat nur eine Startposition.", fr: "Chaque camp a un seul départ." },
   "The changes to this map will be lost.": { it: "Le modifiche a questa mappa andranno perse.",
     es: "Los cambios en este mapa se perderán.", pt: "As alterações neste mapa serão perdidas.",
@@ -1487,7 +1489,11 @@ export const TEXTS = {
   "Description": { it: "Descrizione", es: "Descripción", pt: "Descrição", de: "Beschreibung", fr: "Description" },
   "Width": { it: "Larghezza", es: "Anchura", pt: "Largura", de: "Breite", fr: "Largeur" },
   "Height": { it: "Altezza", es: "Altura", pt: "Altura", de: "Höhe", fr: "Hauteur" },
+  // [§9.311] le misure della mappa, nel loro riquadro
   "Background": { it: "Sfondo", es: "Fondo", pt: "Fundo", de: "Hintergrund", fr: "Fond" },
+  "New password": { it: "Nuova password", es: "Nueva contraseña", pt: "Nova senha", de: "Neues Passwort", fr: "Nouveau mot de passe" },
+  "Fill the whole map": { it: "Riempi tutta la mappa", es: "Rellenar todo el mapa", pt: "Preencher todo o mapa", de: "Ganze Karte füllen", fr: "Remplir toute la carte" },
+  "It's the map background": { it: "È lo sfondo della mappa", es: "Es el fondo del mapa", pt: "É o fundo do mapa", de: "Ist der Kartenhintergrund", fr: "C'est le fond de la carte" },
   // ([§9.189] la statica reagisce, le manca l'economia)
   "Static": { it: "Statica (senza economia)", es: "Estática (sin economía)", pt: "Estática (sem economia)", de: "Statisch (ohne Wirtschaft)", fr: "Statique (sans économie)" },
   "Symmetry": { it: "Simmetria", es: "Simetría", pt: "Simetria", de: "Symmetrie", fr: "Symétrie" },
@@ -1513,7 +1519,6 @@ export const TEXTS = {
   "Density": { it: "Densità", es: "Densidad", pt: "Densidade", de: "Dichte", fr: "Densité" },
   "Left: paint. Right: erase.": { it: "Sinistro: dipingi. Destro: cancella.", es: "Izquierdo: pintar. Derecho: borrar.", pt: "Esquerdo: pintar. Direito: apagar.", de: "Links: malen. Rechts: radieren.", fr: "Gauche : peindre. Droit : effacer." },
   "Cover": { it: "Copertina", es: "Portada", pt: "Capa", de: "Titelbild", fr: "Couverture" },
-  "No cover": { it: "Nessuna copertina", es: "Sin portada", pt: "Sem capa", de: "Kein Titelbild", fr: "Pas de couverture" },
   "Load an image…": { it: "Carica un'immagine…", es: "Cargar una imagen…", pt: "Carregar uma imagem…", de: "Bild laden…", fr: "Charger une image…" },
   "Remove": { it: "Togli", es: "Quitar", pt: "Remover", de: "Entfernen", fr: "Retirer" },
   "This image could not be read.": { it: "Non è stato possibile leggere questa immagine.", es: "No se ha podido leer esta imagen.", pt: "Não foi possível ler esta imagem.", de: "Dieses Bild konnte nicht gelesen werden.", fr: "Impossible de lire cette image." },
@@ -1532,11 +1537,7 @@ export const TEXTS = {
   "Click: add a point. Right click or Enter: finish. Esc: cancel.": { it: "Clic: un punto. Destro o Invio: fine. Esc: annulla.", es: "Clic: un punto. Derecho o Intro: fin. Esc: cancelar.", pt: "Clique: um ponto. Direito ou Enter: fim. Esc: cancelar.", de: "Klick: ein Punkt. Rechts oder Enter: fertig. Esc: abbrechen.", fr: "Clic : un point. Droit ou Entrée : fin. Échap : annuler." },
   "Drag the points. Double click: new point. Del: delete the line. Backspace: delete the point.": { it: "Trascina i punti. Doppio clic: nuovo punto. Canc: via la linea. Backspace: via il punto.", es: "Arrastra los puntos. Doble clic: punto nuevo. Supr: quita la línea. Retroceso: quita el punto.", pt: "Arraste os pontos. Duplo clique: novo ponto. Del: apaga a linha. Backspace: apaga o ponto.", de: "Punkte ziehen. Doppelklick: neuer Punkt. Entf: Linie löschen. Rücktaste: Punkt löschen.", fr: "Fais glisser les points. Double clic : nouveau point. Suppr : efface la ligne. Retour : efface le point." },
   // [§9.188] i salvataggi su file, "Prova mappa"
-  "Where": { it: "Dove", es: "Dónde", pt: "Onde", de: "Wo", fr: "Où" },
-  "In the browser": { it: "Nel browser", es: "En el navegador", pt: "No navegador", de: "Im Browser", fr: "Dans le navigateur" },
-  "To a file": { it: "Su file", es: "En un archivo", pt: "Num arquivo", de: "In eine Datei", fr: "Dans un fichier" },
   "Width and height: whole numbers from {min} to {max}.": { it: "Larghezza e altezza: numeri interi da {min} a {max}.", es: "Ancho y alto: números enteros de {min} a {max}.", pt: "Largura e altura: números inteiros de {min} a {max}.", de: "Breite und Höhe: ganze Zahlen von {min} bis {max}.", fr: "Largeur et hauteur : nombres entiers de {min} à {max}." },
-  "Choose at least one place.": { it: "Scegli almeno un posto.", es: "Elige al menos un sitio.", pt: "Escolha pelo menos um lugar.", de: "Wähle mindestens einen Ort.", fr: "Choisis au moins un endroit." },
   "The Town hall victory needs a town centre on each side (Insert, Buildings): choose another victory.": { it: "La vittoria Municipio ha bisogno di un centro città per parte (Inserisci, Edifici): scegli un'altra vittoria.", es: "La victoria Ayuntamiento necesita un centro urbano por bando (Insertar, Edificios): elige otra victoria.", pt: "A vitória Prefeitura precisa de um centro da cidade para cada lado (Inserir, Edifícios): escolha outra vitória.", de: "Der Sieg Rathaus braucht ein Dorfzentrum pro Seite (Einfügen, Gebäude): wähle einen anderen Sieg.", fr: "La victoire Hôtel de ville demande un centre-ville par camp (Insérer, Bâtiments) : choisis une autre victoire." },
   "A skirmish map needs a red and a blue starting position (Insert, Setup).": { it: "Una mappa della schermaglia ha bisogno di una partenza rossa e di una blu (Inserisci, Regia).", es: "Un mapa de escaramuza necesita una salida roja y una azul (Insertar, Dirección).", pt: "Um mapa de escaramuça precisa de uma partida vermelha e de uma azul (Inserir, Direção).", de: "Eine Gefechtskarte braucht eine rote und eine blaue Startposition (Einfügen, Regie).", fr: "Une carte d'escarmouche a besoin d'un départ rouge et d'un départ bleu (Insérer, Régie)." },
   "Back to the editor": { it: "Torna all'editor", es: "Volver al editor", pt: "Voltar ao editor", de: "Zurück zum Editor", fr: "Retour à l'éditeur" },
@@ -1682,7 +1683,6 @@ export const TEXTS = {
   "Special": { it: "Speciali", es: "Especiales", pt: "Especiais", de: "Spezial", fr: "Spéciaux" }, // §9.271
   // [§9.198] la password della mappa
   "Password": { it: "Password", es: "Contraseña", pt: "Senha", de: "Passwort", fr: "Mot de passe" },
-  "Set (leave empty to keep it)": { it: "Impostata (vuota: resta quella)", es: "Puesta (vacía: se mantiene)", pt: "Definida (vazia: fica a mesma)", de: "Gesetzt (leer: bleibt)", fr: "Définie (vide : on la garde)" },
   "Only who knows it can edit the map in the editor; anyone can play it.": { it: "Solo chi la conosce può modificare la mappa nell'editor; giocarla possono tutti.", es: "Solo quien la conoce puede editar el mapa en el editor; jugarlo, todos.", pt: "Só quem a conhece pode editar o mapa no editor; jogá-lo, todos podem.", de: "Nur wer es kennt, kann die Karte im Editor bearbeiten; spielen kann sie jeder.", fr: "Seul qui le connaît peut modifier la carte dans l'éditeur ; tout le monde peut y jouer." },
   "This map is protected by a password": { it: "Questa mappa è protetta da una password", es: "Este mapa está protegido con una contraseña", pt: "Este mapa está protegido por uma senha", de: "Diese Karte ist mit einem Passwort geschützt", fr: "Cette carte est protégée par un mot de passe" },
   "No password": { it: "Nessuna password", es: "Sin contraseña", pt: "Sem senha", de: "Kein Passwort", fr: "Pas de mot de passe" },

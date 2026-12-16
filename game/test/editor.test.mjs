@@ -5,11 +5,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { editorLayout, hitTest, EditorView, TOOLS, ACTIONS, EDITS, LABEL, DESC, EDITOR_TEXTS, VIEW_MIN, VIEW_MAX, VIEW_MARGIN,
+import { settingsLayout, settingsHit, editorLayout, hitTest, PANEL_EDGE, BACK_BTN, EditorView, TOOLS, ACTIONS, EDITS, LABEL, DESC, EDITOR_TEXTS, VIEW_MIN, VIEW_MAX, VIEW_MARGIN,
          openLayout, TEMPLATES, mapLabel, paletteLayout, confirmLayout, brushLayout, BRUSH_W, BRUSH_SPACING, brushSpacing, symLayout,
-         lineLayout, segDist, LINE_MIN, LINE_MAX, LINE_DEFAULT, LINE_KEY, lineKind, fogLayout, fogValue, sliderValue, sliderPos, roundTo, slAt, PEAK_RANGE } from "../src/editor.js";
+         lineLayout, segDist, LINE_MIN, LINE_MAX, LINE_DEFAULT, LINE_KEY, lineKind, fogLayout, fogValue, sliderValue, sliderPos, roundTo, slAt, PEAK_RANGE, meadowLayout, MEADOW_HEAD } from "../src/editor.js";
 import { EditScene, CATALOG, variantOf, SYSTEM, START, HOUSES, paletteItems, stylesOf, catalogObjects, allowedObjects,
-         mirrorPoint, mirrorDelta, freePluses, wallStep, wallPluses, GATE_SWAP, sideLook, paletteCount } from "../src/editmap.js";
+         mirrorPoint, mirrorDelta, freePluses, wallStep, wallPluses, GATE_SWAP, sideLook, paletteCount, boxTouches, boxInside } from "../src/editmap.js";
 import { newMap, MAP_FORMAT, roomToScenario, scenarioToRoom, validateMap, testRoom, TEST_ROOM, sidesOk, redStart, assignSides,
          startsOf, mapHash, UNITS, BUILDINGS, BLUE_OF, sha256, lockOf, lockOpens, isStart, HALL, HOME_STYLES, blueHome,
          FOG_SETTINGS, FOG_DEFAULTS, fogOf, fogDiff } from "../src/mapfile.js";
@@ -21,7 +21,7 @@ import { lodFor } from "../src/ground.js";
 import { riverGeometry, ISO } from "../src/rivers.js";
 import { fogSight, FOG_SIGHT } from "../src/enemies.js";
 import { fogDensity, BANK } from "../src/stealth.js";
-import { skForMap, fixedBy } from "../src/skuser.js";
+import { skForMap, fixedBy, isFixed } from "../src/skuser.js";
 import { roomLabel } from "../src/menu.js";
 import { setLanguage } from "../src/i18n.js";
 import { TEXTS } from "../src/texts.js";
@@ -283,7 +283,7 @@ test("§9.184 convalida delle mappe", { skip: !existsSync(OBJECTS) }, async () =
     assert.deepEqual(v.map.rivers, sc.rivers || []);
     assert.deepEqual(v.map.roads, sc.roads || []);
     assert.equal(v.map.symmetry, undefined); // §9.186: la simmetria e' degli strumenti
-    assert.deepEqual(v.map.cpu, { difficulty: "choice", style: "choice" }); // §9.186: a scelta del giocatore
+    assert.deepEqual(v.map.cpu, allChoice()); // §9.186: a scelta del giocatore (§9.311: tutte le opzioni)
   }
   const ok = { ...newMap(), instances: [{ object: "albero", x: 100, y: 100, sprite: objects.albero.choices[2] }],
                cpu: { difficulty: "hard", style: "static" }, symmetry: "vertical", evil: "<script>" }; // (symmetry: d'ora in poi si perde)
@@ -531,6 +531,13 @@ test("§9.190 la CPU della mappa e le etichette degli slot", () => {
   assert.equal(fixedBy({ cpu: { difficulty: "choice", style: "raider" } }, "difficulty"), null);
   assert.equal(fixedBy({ cpu: { difficulty: "choice", style: "raider" } }, "style"), "raider");
   assert.equal(fixedBy(null, "style"), null);
+  // [§9.311] tutte le opzioni della schermaglia: la tregua 0 (no) e' fissata
+  // anche se e' 0; il municipio senza municipi diventa Conquista
+  const all = { ...allChoice(), daynight: "night", rain: "off", truce: 0, pop: 99, victory: "townhall" };
+  assert.deepEqual(skForMap({ ...sk, truce: 10, daynight: "cycle", rain: "normal", pop: 50 }, m(all)),
+                   { ...sk, map: TEST_ROOM, daynight: "night", rain: "off", truce: 0, pop: 99, victory: "conquest", start: "A" });
+  assert.equal(isFixed({ cpu: { truce: 0 } }, "truce"), true);
+  assert.equal(isFixed({ cpu: { truce: "choice" } }, "truce"), false);
 
   setLanguage("en");
   assert.equal(roomLabel("sk_padus"), "Skirmish: Padania");
@@ -659,7 +666,10 @@ test("§9.195 la tavolozza filtrata per parte", () => {
   // [§9.222, decisione dell'autore] niente "Natura" ne' "Montagne" (pennello e
   // strumento montagna); gli oggetti di prima restano ammessi nelle mappe
   assert.ok(!CATALOG.some((k) => k.key === "meadows" || k.key === "mountains"));
-  assert.ok(["burst_erba1", "chiazza01", "montagna_3", "graa11"].every((n) => allowedObjects().has(n)));
+  assert.ok(["burst_erba1", "chiazza01", "graa11"].every((n) => allowedObjects().has(n)));
+  // ([§9.310] le montagne e i fiumi dipinti no: una mappa di prima che li ha
+  // si apre senza)
+  assert.ok(["montagna_3", "fiume_21"].every((n) => !allowedObjects().has(n)));
 });
 
 // [§9.196] su uno schermo basso la colonna non si rimpicciolisce oltre 0,85:
@@ -864,7 +874,7 @@ test("§9.206 le impostazioni della nebbia", () => {
 
 // [§9.232, richiesta dell'autore] le bandierine solo per la vista iniziale;
 // le partite senza centro citta'; le mappe salvate prima tengono i centri
-import { hallsOk, hallsOf, MAP_VERSION } from "../src/mapfile.js";
+import { hallsOk, hallsOf, MAP_VERSION, allChoice, MAP_RULES, MAP_OPTIONS } from "../src/mapfile.js";
 test("§9.232 bandierine, municipi, le mappe della versione 1", () => {
   const I = (object, x, y, extra = {}) => ({ object, x, y, scale_x: 1, scale_y: 1, rotation: 0, ...extra });
   const objects = { centro: { sprite: "cc_spr" }, ally_warrior: { sprite: "w" } }, allowed = new Set(["centro", "ally_warrior"]);
@@ -919,4 +929,120 @@ test("§9.263 slider fluidi", () => {
   assert.equal(brushSpacing(3.5), 82.5);
   assert.equal(brushSpacing(0), 180);
   assert.equal(brushSpacing(5), 60);
+});
+
+// [§9.311] le impostazioni della mappa come la schermaglia: le opzioni della
+// mappa sono quelle della schermaglia (stessi valori, piu' "a scelta"); la
+// convalida tiene quelle buone e le altre a scelta; la griglia 3 x 4 nella
+// finestra, senza sovrapposizioni, coi riquadri della schermaglia per primi
+test("§9.311 le impostazioni della mappa: tutte le opzioni della schermaglia", () => {
+  assert.deepEqual(Object.keys(MAP_OPTIONS), Object.keys(SK_OPTIONS));
+  for (const [k, vs] of Object.entries(MAP_RULES)) assert.deepEqual(vs, SK_OPTIONS[k].values, k);
+  const raw = { ...newMap({ name: "x" }), cpu: { daynight: "night", rain: "storm", truce: 0, pop: "99" } };
+  const v = validateMap(raw, allowedObjects(), {});
+  assert.deepEqual(v.map.cpu, { ...allChoice(), daynight: "night", truce: 0 });
+  for (const [W, H] of [[1280, 720], [1920, 1080], [2560, 1440]]) for (const [cov, lock] of [[false, false], [true, true]]) {
+    const SL = settingsLayout(W, H, cov, lock), tag = W + "x" + H + (cov ? " (copertina, lucchetto)" : "");
+    // la griglia della schermaglia, 3 x 3, nello stesso ordine
+    assert.deepEqual(SL.cards.map((q) => q.key), Object.keys(SK_OPTIONS));
+    const boxes = [SL.card, ...SL.cards.map((q) => q.card), SL.apply];
+    for (const R of boxes) assert.ok(R[0] >= 0 && R[1] >= 0 && R[2] <= W && R[3] <= H, tag + " " + R);
+    for (let a = 0; a < boxes.length; a++) for (let b = a + 1; b < boxes.length; b++) {
+      const A = boxes[a], B = boxes[b];
+      assert.ok(A[2] <= B[0] || B[2] <= A[0] || A[3] <= B[1] || B[3] <= A[1], tag + ": " + a + " " + b);
+    }
+    // nel riquadro della mappa, in colonna: la copertina (coi pulsanti
+    // sopra), il nome, la descrizione, le misure, la password
+    const col = [SL.photo, SL.name, SL.desc, SL.sizeRow, SL.pwRow];
+    for (let k = 0; k < col.length; k++) {
+      const R = col[k];
+      assert.ok(R[0] >= SL.card[0] && R[2] <= SL.card[2] && R[3] <= SL.card[3], tag + " colonna " + k);
+      if (k) assert.ok(R[1] >= col[k - 1][3], tag + " in ordine " + k);
+    }
+    assert.ok(SL.desc[3] - SL.desc[1] >= 70, tag + " descrizione");
+    // i pulsanti tondi ([x, y, r]) dentro la foto, e non uno sull'altro
+    for (const [x, y, r] of [SL.cover, SL.uncover].filter(Boolean)) assert.ok(x - r >= SL.photo[0] && x + r <= SL.photo[2] && y - r >= SL.photo[1] && y + r <= SL.photo[3], tag + " pulsanti sulla foto");
+    if (cov) assert.ok(Math.hypot(SL.cover[0] - SL.uncover[0], SL.cover[1] - SL.uncover[1]) >= SL.cover[2] + SL.uncover[2], tag + " carica e cestino");
+    if (lock) assert.ok(SL.unlock[0] - SL.unlock[2] >= SL.pw[2] && SL.unlock[0] + SL.unlock[2] <= SL.card[2], tag + " il cestino della password");
+    assert.equal(!!SL.uncover, cov); assert.equal(!!SL.unlock, lock);
+    for (const R of [SL.sizeW, SL.sizeH, SL.pw]) assert.ok(R[2] <= SL.card[2] - 10, tag + " caselle");
+    const q = SL.cards[0], [x1, y1, x2, y2] = q.card;
+    assert.deepEqual(settingsHit(SL, x1 + 5, (y1 + y2) / 2), { kind: "opt", key: q.key, dir: -1, card: q });
+    assert.equal(settingsHit(SL, x2 - 5, (y1 + y2) / 2).dir, 1);
+    const mid = (R) => [(R[0] + R[2]) / 2, (R[1] + R[3]) / 2];
+    assert.equal(settingsHit(SL, ...mid(SL.apply)).kind, "apply");
+    assert.equal(settingsHit(SL, SL.cover[0], SL.cover[1]).kind, "cover");
+    if (cov) assert.equal(settingsHit(SL, SL.uncover[0], SL.uncover[1]).kind, "uncover");
+    else assert.equal(settingsHit(SL, (SL.photo[0] + SL.photo[2]) / 2, SL.photo[1] + 10).kind, "photo");
+    if (lock) assert.equal(settingsHit(SL, SL.unlock[0], SL.unlock[1]).kind, "unlock");
+  }
+});
+
+// [§9.314] il riquadro dello strumento si sposta: resta nella finestra, a
+// destra della colonna, non copre "Indietro" (gli gira intorno), lascia lo
+// spazio a quello sopra (above); senza spostamento e' dov'era
+test("§9.314 il riquadro spostato: dentro la finestra, intorno a Indietro", () => {
+  for (const [W, H] of [[1920, 1080], [1600, 900], [1280, 720], [1024, 600]]) {
+    const L0 = editorLayout(W, H), pw = L0.panel[2] - L0.panel[0], ph = L0.panel[3] - L0.panel[1];
+    assert.deepEqual(editorLayout(W, H, 0, { dx: 0, dy: 0 }).panel, L0.panel, "fermo: al suo posto");
+    assert.deepEqual(L0.off, { dx: 0, dy: 0 });
+    const [bx, by, br] = [W - BACK_BTN[0], BACK_BTN[1], BACK_BTN[2]];
+    for (const dx of [-5000, -200, 0, 150, 5000]) for (const dy of [-5000, -300, 0, 5000]) for (const above of [0, 230]) {
+      const L = editorLayout(W, H, 0, { dx, dy }, above), [x1, y1, x2, y2] = L.panel, at = `${W}x${H} ${dx},${dy} sopra ${above}`;
+      assert.ok(Math.abs(x2 - x1 - pw) < 1e-6 && Math.abs(y2 - y1 - ph) < 1e-6, at + ": stessa misura");
+      assert.ok(x1 >= L.col[2] + PANEL_EDGE - 1e-6 && x2 <= W - PANEL_EDGE + 1e-6, at + ": dentro, a destra della colonna");
+      assert.ok(y1 - above >= PANEL_EDGE - 1e-6 && y2 <= H - PANEL_EDGE + 1e-6, at + ": dentro in altezza (anche quello sopra)");
+      const nx = Math.max(x1, Math.min(x2, bx)), ny = Math.max(y1 - above, Math.min(y2, by));
+      assert.ok(Math.hypot(nx - bx, ny - by) > br, at + ": Indietro scoperto");
+      assert.equal(hitTest(L, bx, by).kind, "back", at + ": Indietro si tocca");
+      assert.equal(hitTest(L, (x1 + x2) / 2, (y1 + y2) / 2).kind, "ui", at);
+      const again = editorLayout(W, H, 0, L.off, above);
+      assert.deepEqual(again.panel, L.panel, at + ": off nel risultato, gia' nel limite");
+    }
+  }
+  const L = editorLayout(1920, 1080, 0, { dx: 200, dy: -500 });
+  assert.deepEqual(L.off, { dx: 200, dy: -500 }, "in mezzo: dove l'ha lasciato");
+});
+
+// [§9.317] un tratto di mura puo' uscire dalla mappa (basta che ne tocchi
+// una parte), ma allora non diventa porta (la porta sta tutta dentro)
+test("§9.317 le mura oltre il bordo della mappa", { skip: !existsSync(OBJECTS) || !existsSync(MASKS) }, () => {
+  const objects = JSON.parse(readFileSync(OBJECTS, "utf8")), masks = JSON.parse(readFileSync(MASKS, "utf8")).sprites;
+  const assets = { sprites: {}, frame: () => null, groupsOfTier: () => [] };
+  const map = newMap(), S = new EditScene({ r: null, assets, objects, masks }, map), Wm = map.width, Hm = map.height;
+  const Wl = (object, x, y) => ({ object, x, y, scale_x: 1, scale_y: 1, rotation: 0, side: "red" });
+  const inner = Wl("mura_ori", 2000, 2000), b = S.maskBox(inner);
+  assert.ok(b && b[2] - b[0] > 300 && b[3] > b[1], "il tratto orizzontale ha il suo ingombro");
+  const [ox, oy] = S.maskOffset(inner);
+  assert.ok(Math.abs((b[0] + b[2]) / 2 - (inner.x + ox)) <= 1 && Math.abs((b[1] + b[3]) / 2 - (inner.y + oy)) <= 1, "il centro e' quello di maskOffset");
+  assert.ok(boxTouches(b, Wm, Hm) && boxInside(b, Wm, Hm));
+  // l'ultimo "+" a 100 px dal bordo destro: il tratto dopo esce per meta'
+  const last = Wl("mura_ori", Wm - 307, 2000), od = wallPluses(last)[1];
+  const next = wallStep(od, Wm - 10, 1990), nb = S.maskBox({ ...next, scale_x: 1, scale_y: 1 });
+  assert.ok(next.x > Wm - 120 && nb[2] > Wm, "esce dalla mappa");
+  assert.ok(boxTouches(nb, Wm, Hm), "ma la tocca: si costruisce");
+  assert.ok(!boxInside(nb, Wm, Hm), "e non diventa porta");
+  // a sinistra, in alto, in basso; tutto fuori: no
+  const vert = Wl("mura_vert", 3000, 40), vb = S.maskBox(vert);
+  assert.ok(vb[1] < 0 && boxTouches(vb, Wm, Hm) && !boxInside(vb, Wm, Hm), "in alto");
+  assert.ok(!boxTouches(S.maskBox(Wl("mura_ori", -400, 2000)), Wm, Hm), "tutto fuori a sinistra: no");
+  assert.ok(!boxTouches(S.maskBox(Wl("mura_vert", 3000, Hm + 400)), Wm, Hm), "tutto fuori in basso: no");
+  // a filo del bordo (2 px): ancora porta
+  assert.ok(boxInside([-2, 10, 400, 40], Wm, Hm) && !boxInside([-3, 10, 400, 40], Wm, Hm));
+  assert.ok(EDITOR_TEXTS.includes("A wall that goes off the map can't become a gate."));
+});
+
+test("§9.318: il riquadro delle particelle del Bouquet si chiude", () => {
+  const P = editorLayout(1600, 900).panel;
+  const A = meadowLayout(P), C = meadowLayout(P, false);
+  assert.ok(A.open && A.groups.length > 0, "aperto di partenza");
+  assert.ok(!C.open && C.groups.length === 0, "chiuso: niente particelle");
+  assert.equal(C.box[3], A.box[3], "resta attaccato al pannello");
+  assert.equal(C.box[3] - C.box[1], MEADOW_HEAD, "chiuso: la sola riga del titolo");
+  assert.ok(A.box[3] - A.box[1] > MEADOW_HEAD + 100);
+  for (const L of [A, C]) {
+    assert.deepEqual(L.head, [L.box[0], L.box[1], L.box[2], L.box[1] + MEADOW_HEAD], "la riga del titolo in cima");
+    assert.ok(L.arrow[0] > L.box[0] && L.arrow[0] < L.box[2] && L.arrow[1] > L.head[1] && L.arrow[1] < L.head[3], "la freccia nella riga");
+    assert.ok(L.groups.every((G) => G.tip[1] >= L.head[3] && G.track[2] > L.head[3]), "le particelle sotto il titolo");
+  }
 });

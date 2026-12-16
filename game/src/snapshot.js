@@ -18,6 +18,7 @@ import { encodeGraph, decodeGraph, SAVE_VERSION } from "./save.js";
 import { ZOOM_MAX } from "./camera.js";
 import { simRngState, simRngRestore } from "./rng.js"; // §9.152
 import { isUiObject, indexNames } from "./world.js"; // §9.152
+import { RETIRED_OBJECTS } from "./mapfile.js"; // §9.310
 
 const isInstance = (o) => typeof o.object === "string" && typeof o.id === "number" && o.alarm instanceof Alarms;
 const OPTS = { isInstance, skipInstanceKeys: ["parents", "cells", "_qs", "steerField", "chaseFf", "lmc", "_far", "_bb", "_tStep", "_tSum", "_trk", "edgeT"], classes: { Alarms }, roundKeys: ["parts"] };
@@ -116,7 +117,9 @@ export function restoreGame(data, { world, g, manager, path, fog, cam }) {
   });
   for (const k of Object.keys(g)) delete g[k];
   Object.assign(g, s.g);
-  world.instances = s.instances;
+  // [§9.310] le montagne e i fiumi dipinti dei salvataggi di prima: i loro
+  // sprite non ci sono piu' (la room ha ora quelli del generatore)
+  world.instances = s.instances.filter((i) => !RETIRED_OBJECTS.has(i.object));
   world.nextId = s.nextId;
   world.fxNextId = s.fxNextId ?? Math.min(-1, ...s.instances.map((i) => i.id - 1)); // §9.152
   world._stepNo = s.stepNo || 0;
