@@ -19268,3 +19268,79 @@ correzione: se ricapita, la prova fallisce ancora.
 *Verifiche:* `editorbridge.mjs` in locale: tutto bene; con il guasto
 simulato il messaggio nuovo dice `"pts":null,"busy":["loading"]` a ogni
 clic.
+
+### 9.333 Gli incendi del campo e del centro non rischiaravano la notte
+
+Segnalazione dell'autore: "gli incendi nel campo coltivato e nel centro
+alleato non 'rischiarano' il filtro notte".
+
+*Causa:* le luci della notte (`fog.js` `nightLights`) prendono gli edifici
+in fiamme da una lista, `BUILDING_LIGHTS`, ricopiata dal Draw End del
+manager dell'originale: casa, mulino, magazzino, caserma, stalla, i tre
+edifici nemici dell'originale e le casse. Il centro e il campo non c'erano
+(gia' nell'originale), e nemmeno gli edifici che bruciano aggiunti dopo: il
+monastero (§9.11), gli edifici nemici nuovi (§9.43: centro, magazzino,
+mulino, campo), il cantiere (§9.45), il campo da seminare (§9.237). Le
+fiamme e il suono (§9.167) c'erano, la luce no. Nella partita a due anche
+gli edifici del blu (`p2_casa`, `p2_centro`...) non facevano luce: sono
+oggetti gemelli, non figli di quelli del rosso (§9.155).
+
+*Correzione:* nella lista ogni edificio che puo' prendere fuoco
+(`siege.js` `FIRE_HIT`), con la scala dalla misura delle fiamme
+(`effects.js` `FIRE`): il centro (nostro e nemico) 4 come la caserma, i
+campi, il magazzino e il mulino nemici e il cantiere 3 come la casa, il
+monastero 8. Con la partita a due anche i gemelli del blu (`twinName`).
+La crescita col danno (+1 a vita zero) resta, tenuta fra 0 e 1.
+
+*Verifiche:* un test nuovo in `fog.test.mjs` (centro e campo in fiamme, il
+campo spento no, il centro del blu con la partita a due); 216 test di
+unita'.
+
+### 9.334 Montagna: l'anteprima prima del primo clic
+
+Richiesta dell'autore: "nello strumento montagna dell'editor fai uscire
+l'anteprima gia' prima del primo click, cosi' l'utente si rende conto delle
+dimensioni di partenza prima di iniziare a costruire una montagna, capiamo
+il modo piu' furbo di farlo".
+
+*Cosa si vede.* Con lo strumento montagna, senza una montagna in corso ne'
+scelta, sotto il puntatore c'e' la montagna che nascerebbe col clic: una
+cima sola nel punto, la base automatica (quella che si ha col clic e subito
+Invio), coi parametri del riquadro e la pelle; trasparente come
+l'anteprima della cresta, col bordo della base e il punto della cima. Con
+la simmetria anche la gemella. Non c'e' sopra i riquadri e sopra una
+montagna (li' il clic la sceglie).
+
+*Il modo furbo, e perche'.* Due cose:
+- *La stessa montagna, non una simile.* Prima il seme si sceglieva al
+  primo clic. Ora si sceglie prima (`ed.mseed`): lo usano l'anteprima e
+  poi il primo clic, e si rinnova quando la montagna nasce. Cosi' quello
+  che si vede e' quello che nasce, anche nella forma. "Nuova variante",
+  che senza una scelta era spento, sceglie un altro seme per l'anteprima:
+  si sceglie la variante prima di costruire.
+- *Non ricalcolarla a ogni fotogramma.* La forma costa: misurata in Node,
+  1,4 ms per una montagna piccola, 5,4 ms con i valori di partenza e 25 ms
+  per una grande e dettagliata. Ricalcolata sotto il puntatore a ogni
+  fotogramma, l'editor scatterebbe. Spostare una forma gia' fatta costa
+  niente (`mGhost` disegna gia' con uno spostamento: Sposta, §9.237), ma
+  non da' proprio la montagna del clic: il rumore della base automatica e'
+  fisso sul terreno (`mountains.js` `autoBase`, per questo c'e' `off`),
+  quindi spostata la montagna ha un altro contorno di base (provato: 186
+  punti contro 172 per lo stesso seme in due posti). Allora: mentre il
+  puntatore si muove si sposta l'ultima forma calcolata (stessa misura,
+  contorno di base un po' diverso); fermo da 120 ms (`MPREV_REST`) si
+  ricalcola li', ed e' quella esatta. Un calcolo solo anche quando cambia
+  un parametro, la pelle, il seme o la simmetria. La gemella si sposta a
+  specchio (`mirrorDelta`, come in Sposta).
+
+Resta nascosta con una montagna scelta: li' i cursori del riquadro sono
+quelli della scelta, e l'anteprima coi valori delle nuove confonderebbe.
+
+Versione 0.2626 (la PR nuova).
+
+*Verifiche:* nel browser (Chromium, grafica emulata), lo strumento montagna
+sulla mappa vuota: puntatore fermo, l'anteprima calcolata li'; mosso di
+150 px, subito la forma spostata, dopo 400 ms ricalcolata nel punto nuovo;
+clic e due Invio: la montagna nasce con la cima nel punto e lo stesso seme
+dell'anteprima, e il seme si rinnova; nessun errore. Foto: la montagna in
+anteprima e quella nata coincidono. `mountains.mjs` in locale.
