@@ -19303,13 +19303,14 @@ l'anteprima gia' prima del primo click, cosi' l'utente si rende conto delle
 dimensioni di partenza prima di iniziare a costruire una montagna, capiamo
 il modo piu' furbo di farlo".
 
-*Cosa si vede.* Con lo strumento montagna, senza una montagna in corso ne'
-scelta, sotto il puntatore c'e' la montagna che nascerebbe col clic: una
+*Cosa si vede.* Con lo strumento montagna, senza una montagna in corso,
+sotto il puntatore c'e' la montagna che nascerebbe col clic: una
 cima sola nel punto, la base automatica (quella che si ha col clic e subito
 Invio), coi parametri del riquadro e la pelle; trasparente come
 l'anteprima della cresta, col bordo della base e il punto della cima. Con
-la simmetria anche la gemella. Non c'e' sopra i riquadri e sopra una
-montagna (li' il clic la sceglie).
+la simmetria anche la gemella. Non c'e' sopra i riquadri, sopra una
+montagna (li' il clic la sceglie) e sui punti della montagna scelta (li' il
+clic li trascina; la stessa tolleranza di 12 px).
 
 *Il modo furbo, e perche'.* Due cose:
 - *La stessa montagna, non una simile.* Prima il seme si sceglieva al
@@ -19333,8 +19334,13 @@ montagna (li' il clic la sceglie).
   un parametro, la pelle, il seme o la simmetria. La gemella si sposta a
   specchio (`mirrorDelta`, come in Sposta).
 
-Resta nascosta con una montagna scelta: li' i cursori del riquadro sono
-quelli della scelta, e l'anteprima coi valori delle nuove confonderebbe.
+*Con una montagna scelta.* La prima versione la nascondeva (i cursori del
+riquadro sono quelli della scelta, l'anteprima coi valori delle nuove
+poteva confondere); ma dopo aver costruito una montagna, che resta scelta,
+per rivederla si doveva togliere la scelta col destro. Richiesta
+dell'autore: "io la mostrerei anche in quel caso". Ora c'e' anche con una
+scelta: il clic fuori dalla montagna ne comincia una nuova (com'era), coi
+valori delle nuove, ed e' quella che si vede.
 
 Versione 0.2626 (la PR nuova).
 
@@ -19342,5 +19348,7 @@ Versione 0.2626 (la PR nuova).
 sulla mappa vuota: puntatore fermo, l'anteprima calcolata li'; mosso di
 150 px, subito la forma spostata, dopo 400 ms ricalcolata nel punto nuovo;
 clic e due Invio: la montagna nasce con la cima nel punto e lo stesso seme
-dell'anteprima, e il seme si rinnova; nessun errore. Foto: la montagna in
-anteprima e quella nata coincidono. `mountains.mjs` in locale.
+dell'anteprima, e il seme si rinnova; con la nata scelta, l'anteprima
+c'e' lontano e non c'e' sulla sua cima, e il clic fuori fa nascere la
+seconda col seme dell'anteprima; nessun errore. Foto: la montagna in
+anteprima e quella nata coincidono. `mountains.mjs` ed `editor.mjs` in locale: tutto bene.

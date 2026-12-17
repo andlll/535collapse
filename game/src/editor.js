@@ -1643,7 +1643,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   };
   // [§9.334, richiesta dell'autore: "fai uscire l'anteprima gia' prima del
   // primo click, cosi' l'utente si rende conto delle dimensioni di partenza"]
-  // Senza montagne in corso ne' scelte, sotto il puntatore la montagna che
+  // Senza una montagna in corso, sotto il puntatore la montagna che
   // nascerebbe col clic (una cima sola, la base automatica: quella che si ha
   // col clic e subito Invio), con la gemella se la simmetria e' accesa. Il
   // seme e' scelto prima (mseed, lo prende il primo clic; "Nuova variante"
@@ -1653,14 +1653,18 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   // (stessa misura e stessa forma; cambia solo il contorno della base
   // automatica, il cui rumore e' fisso sul terreno: mountains.js autoBase);
   // fermo da MPREV_REST ms, si ricalcola dov'e'. Le gemelle si spostano a
-  // specchio (mirrorDelta). Nascosta sopra i riquadri e sopra una montagna
-  // (li' il clic la sceglie).
+  // specchio (mirrorDelta). Nascosta sopra i riquadri, sopra una montagna
+  // (li' il clic la sceglie) e sui punti della montagna scelta (li' il clic
+  // li trascina). [Richiesta dell'autore: "io la mostrerei anche in quel
+  // caso"] anche con una montagna scelta: il clic fuori ne comincia una
+  // nuova, coi valori delle nuove (non quelli della scelta, nel riquadro).
   const MPREV_REST = 120;
   const pendingSeed = () => (ed.mseed ??= newSeed());
   const mPreview = () => {
-    if (ed.mdraw || ed.msel || ed.mdrag || !input.inside || hitTest(layoutNow(), input.x, input.y)) return null;
-    const [rx, ry] = view.toRoom(input.x, input.y), M = VIEW_MARGIN;
+    if (ed.mdraw || ed.mdrag || !input.inside || hitTest(layoutNow(), input.x, input.y)) return null;
+    const [rx, ry] = view.toRoom(input.x, input.y), M = VIEW_MARGIN, tol = 12 * view.scale; // (tol: come il clic sui punti)
     if (scene.mountainAt(rx, ry)) return null;
+    if (ed.msel && mHandles(ed.msel.e).some((q) => dhypot(rx - q.x, ry - q.y) <= tol)) return null;
     const x = Math.round(Math.max(-M, Math.min(scene.map.width + M, rx))), y = Math.round(Math.max(-M, Math.min(scene.map.height + M, ry)));
     const e = { height: mtnVal("height"), width: mtnVal("width"), rough: mtnVal("rough"), detail: mtnVal("detail"), seed: pendingSeed() };
     if (ed.mtn.skin !== "rock") e.skin = ed.mtn.skin;
