@@ -19408,3 +19408,39 @@ invisibili e non si scelgono piu' ne' il castello, ne' la torre, ne' la
 casa; `sele` resta 2 dopo il soldato e 1 dopo la torre. 216 test di unita';
 nel browser anche `garrison.mjs`, `enemygarrison.mjs`, `hover.mjs`,
 `burn.mjs`, `rally.mjs`, `fireorder.mjs`.
+
+### 9.336 La CI della PR: editorbridge.mjs, la causa (un Esc letto in ritardo)
+
+La CI della PR e' caduta di nuovo in `editorbridge.mjs` (come in §9.332):
+la terza strada nasce, il fiume dopo no, e tutte le prove a seguire
+falliscono. Il messaggio messo in §9.332 questa volta dice la causa: a
+ogni clic del fiume `"pts":null,"busy":["confirm"]`, cioe' e' aperta la
+conferma "Salvare le modifiche?", che prende tutti i clic.
+
+*Perche'.* Dopo ogni linea la prova preme Esc per lasciare la linea finita
+(se e' scelta). Esc senza nulla di scelto vuol dire "esci dall'editor", e
+con la mappa cambiata chiede di salvare. Quindi l'Esc e' stato letto dopo
+che la linea non era piu' scelta: la riga dopo della prova (il fiume) la
+toglie con `ed.lsel = null` prima dei suoi clic. Come puo' un Esc arrivare
+cosi' tardi? `syncInput` (§9.199) legge `reads` (quanti passi hanno letto
+l'input), manda il tasto e aspetta che `reads` salga. Ma se un passo
+comincia proprio fra quella lettura e l'arrivo del tasto, `reads` sale
+senza che il tasto sia stato letto: la prova va avanti e il tasto lo legge
+il passo dopo. In CI (grafica emulata) un passo puo' arrivare centinaia di
+ms dopo, oltre i 200 ms di attesa della prova: in tempo per trovare la
+linea gia' lasciata. E' raro (la finestra e' di pochi ms), percio' succede
+ogni tanto e in locale no. In §9.332 la firma era la stessa (tutto fallisce
+dopo il primo fiume); il candidato di allora (`ed.loading`) non c'entrava.
+
+*Correzione* (solo le prove): `syncInput` rilegge `reads` anche dopo
+l'azione e aspetta un passo in piu' di quel numero: un passo cominciato
+dopo che il browser ha consegnato l'evento, che quindi lo legge. Lo stesso
+aiuto e' copiato in dieci prove (`editorbridge`, `editor`, `edbridgemove`,
+`edgarrison`, `edinsert`, `meadows`, `modbridge`, `mountains`, `pausevol`,
+`skcustom`): corretto in tutte. Costa una lettura in piu' per azione.
+
+*Verifiche:* il guasto simulato in una copia della prova (un passo
+iniettato fra la lettura di `reads` e l'Esc, e i passi rallentati a 400
+ms per un attimo): col vecchio `syncInput` la firma della CI, identica
+(`"busy":["confirm"]` agli stessi punti, 1206,106 compreso), col nuovo
+tutto bene. Senza simulazione tutte e dieci le prove passano in locale.
