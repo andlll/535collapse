@@ -19352,3 +19352,59 @@ dell'anteprima, e il seme si rinnova; con la nata scelta, l'anteprima
 c'e' lontano e non c'e' sulla sua cima, e il clic fuori fa nascere la
 seconda col seme dell'anteprima; nessun errore. Foto: la montagna in
 anteprima e quella nata coincidono. `mountains.mjs` ed `editor.mjs` in locale: tutto bene.
+
+### 9.335 La selezione bloccata dopo un edificio distrutto mentre era scelto
+
+Segnalazione dell'autore: "ho paura che ci siano oggetti alleati che, se
+distrutti mentre selezionati, non rilasciano il click del mouse rendendo
+impossibile selezionare qualunque altra cosa, mi e' capitato ieri in
+partita e il sospetto e' questo ma potrebbe anche essere altro".
+
+*Cosa ho trovato nel codice.* Due meccanismi diversi, con lo stesso
+sintomo.
+
+1. *I pulsanti orfani.* Caserma, stalla e castello creano i pulsanti di
+   produzione (`warrior_clicker`... e l'annulla) quando li si sceglie, il
+   centro quelli del civile; li toglie il loro "clic fuori"
+   (`globalLeftPressed`). Distrutto l'edificio mentre era scelto (bruciato,
+   abbattuto), quell'evento non arriva piu': se non c'e' un altro edificio
+   dello stesso tipo (il cui clic fuori li toglieva comunque) i pulsanti
+   restano per sempre, invisibili (li disegnava l'edificio). Sono figli di
+   `clicchero`, e ogni edificio si sceglie solo con
+   `w.number("clicchero") === 0`: da li' in poi *nessun edificio* si
+   sceglie piu' (le unita' si'). In piu' il pulsante orfano in alto mette
+   `sele` a 1 quando il puntatore ci passa sopra. Per il centro il caso e'
+   raro: senza un altro centro la partita di solito finisce.
+2. *`global.sele` che resta acceso.* `sele` diverso da 0 vuol dire "il
+   puntatore e' su un pulsante" (o Ctrl/Alt): il clic sul terreno non
+   deseleziona e il rettangolo di selezione non parte. Un pulsante tolto
+   sotto il puntatore non riceve MouseLeave, e se il suo Destroy non rimette
+   0 il valore resta (lo stesso difetto gia' corretto per i pulsanti di
+   costruzione, §6.1 n.81). Restava in: i pulsanti di comportamento
+   (Aggressivo, Difensivo) quando muore l'ultimo soldato scelto; i
+   pulsanti d'uscita del presidio quando la torre o il castello crollano;
+   il pulsante della porta e i "+" delle mura quando il tratto scelto viene
+   distrutto (o con Esc). Lo sblocca premere e lasciare Ctrl o Alt
+   (`manager.js` rimette 0), ma un giocatore non puo' saperlo.
+
+*Correzione:*
+- `production.js`: un pulsante di produzione (e l'annulla) senza un
+  edificio selezionato del suo tipo se ne va da solo (`ownerSelected`);
+  `buildings.js`: lo stesso per i pulsanti del centro (`centroSelected`).
+  Non dipende da come l'edificio sparisce.
+- `units.js` (comportamento), `walls.js` (porta, "+"): il Destroy rimette
+  `sele` a 0 se il pulsante aveva il puntatore sopra; `ranged.js`: la torre
+  e il castello che crollano col puntatore su un pulsante d'uscita lo
+  rimettono a 0.
+
+*Verifiche:* una prova nuova nel browser, `selstuck.mjs` (nella CI), coi
+clic veri: l'unica caserma scelta e distrutta, poi un clic sulla casa la
+sceglie; lo stesso col castello; un soldato scelto, il puntatore su
+"Aggressivo", il soldato muore: `sele` torna 0 e il rettangolo sceglie un
+civile; una torre con un arciere, il puntatore sull'uscita, la torre
+crolla: `sele` torna 0 e la casa si sceglie. Sul codice di prima la stessa
+prova fallisce in 8 controlli: dopo la caserma restano 3 pulsanti
+invisibili e non si scelgono piu' ne' il castello, ne' la torre, ne' la
+casa; `sele` resta 2 dopo il soldato e 1 dopo la torre. 216 test di unita';
+nel browser anche `garrison.mjs`, `enemygarrison.mjs`, `hover.mjs`,
+`burn.mjs`, `rally.mjs`, `fireorder.mjs`.

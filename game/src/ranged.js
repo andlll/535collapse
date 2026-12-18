@@ -785,6 +785,8 @@ export function garrisoned(name, base) {
     // nulla. Nel castello startflagger non e' mai assegnata.
     destroy(i, w) {
       if (base.destroy) base.destroy(i, w);
+      // [§9.335] distrutto col puntatore su un pulsante d'uscita: sele restava 1
+      if (i.exitSele) { w.g.sele = 0; i.exitSele = false; }
       if (name === "torre") {
         if (i.flagged === 1) { const f = w.nearest(i.x, i.y - 170, "flag_r"); if (f) w.destroy(f); }
         return;

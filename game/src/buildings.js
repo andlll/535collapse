@@ -977,11 +977,15 @@ export function workerAction(w, c) {
   }
 }
 
+// [§9.335] come i pulsanti di produzione (production.js ownerSelected): senza
+// un centro selezionato (distrutto mentre lo era) i pulsanti se ne vanno
+const centroSelected = (w) => { for (const c of w.all("centro")) if (c.selected === 1) return true; return false; };
 export function ominoClicker() {
   return {
     create(i) { i.active = 0; i.hover = 0; },
     step(i, w) {
       const g = w.g, c = w.cam;
+      if (!centroSelected(w)) { w.destroy(i); return; } // §9.335
       w.setPos(i, c.x + 450 * g.scaleview, c.y + 50 * g.scaleview);
       i.depth = -i.y - 999;
       i.image_xscale = g.scaleview;
@@ -1044,6 +1048,7 @@ export function centroCancel() {
     create(i) { i.active = 0; i.hover = 0; },
     step(i, w) {
       const g = w.g, c = w.cam;
+      if (!centroSelected(w)) { w.destroy(i); return; } // §9.335
       if (i.hover === 1 && w.input.mouseReleased[0]) { cancelWorker(w); w.mouseClear(0); }
       w.setPos(i, c.x + 520 * g.scaleview, c.y + 50 * g.scaleview);
       i.depth = -i.y - 999;
