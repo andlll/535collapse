@@ -19268,3 +19268,179 @@ correzione: se ricapita, la prova fallisce ancora.
 *Verifiche:* `editorbridge.mjs` in locale: tutto bene; con il guasto
 simulato il messaggio nuovo dice `"pts":null,"busy":["loading"]` a ogni
 clic.
+
+### 9.333 Gli incendi del campo e del centro non rischiaravano la notte
+
+Segnalazione dell'autore: "gli incendi nel campo coltivato e nel centro
+alleato non 'rischiarano' il filtro notte".
+
+*Causa:* le luci della notte (`fog.js` `nightLights`) prendono gli edifici
+in fiamme da una lista, `BUILDING_LIGHTS`, ricopiata dal Draw End del
+manager dell'originale: casa, mulino, magazzino, caserma, stalla, i tre
+edifici nemici dell'originale e le casse. Il centro e il campo non c'erano
+(gia' nell'originale), e nemmeno gli edifici che bruciano aggiunti dopo: il
+monastero (§9.11), gli edifici nemici nuovi (§9.43: centro, magazzino,
+mulino, campo), il cantiere (§9.45), il campo da seminare (§9.237). Le
+fiamme e il suono (§9.167) c'erano, la luce no. Nella partita a due anche
+gli edifici del blu (`p2_casa`, `p2_centro`...) non facevano luce: sono
+oggetti gemelli, non figli di quelli del rosso (§9.155).
+
+*Correzione:* nella lista ogni edificio che puo' prendere fuoco
+(`siege.js` `FIRE_HIT`), con la scala dalla misura delle fiamme
+(`effects.js` `FIRE`): il centro (nostro e nemico) 4 come la caserma, i
+campi, il magazzino e il mulino nemici e il cantiere 3 come la casa, il
+monastero 8. Con la partita a due anche i gemelli del blu (`twinName`).
+La crescita col danno (+1 a vita zero) resta, tenuta fra 0 e 1.
+
+*Verifiche:* un test nuovo in `fog.test.mjs` (centro e campo in fiamme, il
+campo spento no, il centro del blu con la partita a due); 216 test di
+unita'.
+
+### 9.334 Montagna: l'anteprima prima del primo clic
+
+Richiesta dell'autore: "nello strumento montagna dell'editor fai uscire
+l'anteprima gia' prima del primo click, cosi' l'utente si rende conto delle
+dimensioni di partenza prima di iniziare a costruire una montagna, capiamo
+il modo piu' furbo di farlo".
+
+*Cosa si vede.* Con lo strumento montagna, senza una montagna in corso,
+sotto il puntatore c'e' la montagna che nascerebbe col clic: una
+cima sola nel punto, la base automatica (quella che si ha col clic e subito
+Invio), coi parametri del riquadro e la pelle; trasparente come
+l'anteprima della cresta, col bordo della base e il punto della cima. Con
+la simmetria anche la gemella. Non c'e' sopra i riquadri, sopra una
+montagna (li' il clic la sceglie) e sui punti della montagna scelta (li' il
+clic li trascina; la stessa tolleranza di 12 px).
+
+*Il modo furbo, e perche'.* Due cose:
+- *La stessa montagna, non una simile.* Prima il seme si sceglieva al
+  primo clic. Ora si sceglie prima (`ed.mseed`): lo usano l'anteprima e
+  poi il primo clic, e si rinnova quando la montagna nasce. Cosi' quello
+  che si vede e' quello che nasce, anche nella forma. "Nuova variante",
+  che senza una scelta era spento, sceglie un altro seme per l'anteprima:
+  si sceglie la variante prima di costruire.
+- *Non ricalcolarla a ogni fotogramma.* La forma costa: misurata in Node,
+  1,4 ms per una montagna piccola, 5,4 ms con i valori di partenza e 25 ms
+  per una grande e dettagliata. Ricalcolata sotto il puntatore a ogni
+  fotogramma, l'editor scatterebbe. Spostare una forma gia' fatta costa
+  niente (`mGhost` disegna gia' con uno spostamento: Sposta, §9.237), ma
+  non da' proprio la montagna del clic: il rumore della base automatica e'
+  fisso sul terreno (`mountains.js` `autoBase`, per questo c'e' `off`),
+  quindi spostata la montagna ha un altro contorno di base (provato: 186
+  punti contro 172 per lo stesso seme in due posti). Allora: mentre il
+  puntatore si muove si sposta l'ultima forma calcolata (stessa misura,
+  contorno di base un po' diverso); fermo da 120 ms (`MPREV_REST`) si
+  ricalcola li', ed e' quella esatta. Un calcolo solo anche quando cambia
+  un parametro, la pelle, il seme o la simmetria. La gemella si sposta a
+  specchio (`mirrorDelta`, come in Sposta).
+
+*Con una montagna scelta.* La prima versione la nascondeva (i cursori del
+riquadro sono quelli della scelta, l'anteprima coi valori delle nuove
+poteva confondere); ma dopo aver costruito una montagna, che resta scelta,
+per rivederla si doveva togliere la scelta col destro. Richiesta
+dell'autore: "io la mostrerei anche in quel caso". Ora c'e' anche con una
+scelta: il clic fuori dalla montagna ne comincia una nuova (com'era), coi
+valori delle nuove, ed e' quella che si vede.
+
+Versione 0.2626 (la PR nuova).
+
+*Verifiche:* nel browser (Chromium, grafica emulata), lo strumento montagna
+sulla mappa vuota: puntatore fermo, l'anteprima calcolata li'; mosso di
+150 px, subito la forma spostata, dopo 400 ms ricalcolata nel punto nuovo;
+clic e due Invio: la montagna nasce con la cima nel punto e lo stesso seme
+dell'anteprima, e il seme si rinnova; con la nata scelta, l'anteprima
+c'e' lontano e non c'e' sulla sua cima, e il clic fuori fa nascere la
+seconda col seme dell'anteprima; nessun errore. Foto: la montagna in
+anteprima e quella nata coincidono. `mountains.mjs` ed `editor.mjs` in locale: tutto bene.
+
+### 9.335 La selezione bloccata dopo un edificio distrutto mentre era scelto
+
+Segnalazione dell'autore: "ho paura che ci siano oggetti alleati che, se
+distrutti mentre selezionati, non rilasciano il click del mouse rendendo
+impossibile selezionare qualunque altra cosa, mi e' capitato ieri in
+partita e il sospetto e' questo ma potrebbe anche essere altro".
+
+*Cosa ho trovato nel codice.* Due meccanismi diversi, con lo stesso
+sintomo.
+
+1. *I pulsanti orfani.* Caserma, stalla e castello creano i pulsanti di
+   produzione (`warrior_clicker`... e l'annulla) quando li si sceglie, il
+   centro quelli del civile; li toglie il loro "clic fuori"
+   (`globalLeftPressed`). Distrutto l'edificio mentre era scelto (bruciato,
+   abbattuto), quell'evento non arriva piu': se non c'e' un altro edificio
+   dello stesso tipo (il cui clic fuori li toglieva comunque) i pulsanti
+   restano per sempre, invisibili (li disegnava l'edificio). Sono figli di
+   `clicchero`, e ogni edificio si sceglie solo con
+   `w.number("clicchero") === 0`: da li' in poi *nessun edificio* si
+   sceglie piu' (le unita' si'). In piu' il pulsante orfano in alto mette
+   `sele` a 1 quando il puntatore ci passa sopra. Per il centro il caso e'
+   raro: senza un altro centro la partita di solito finisce.
+2. *`global.sele` che resta acceso.* `sele` diverso da 0 vuol dire "il
+   puntatore e' su un pulsante" (o Ctrl/Alt): il clic sul terreno non
+   deseleziona e il rettangolo di selezione non parte. Un pulsante tolto
+   sotto il puntatore non riceve MouseLeave, e se il suo Destroy non rimette
+   0 il valore resta (lo stesso difetto gia' corretto per i pulsanti di
+   costruzione, §6.1 n.81). Restava in: i pulsanti di comportamento
+   (Aggressivo, Difensivo) quando muore l'ultimo soldato scelto; i
+   pulsanti d'uscita del presidio quando la torre o il castello crollano;
+   il pulsante della porta e i "+" delle mura quando il tratto scelto viene
+   distrutto (o con Esc). Lo sblocca premere e lasciare Ctrl o Alt
+   (`manager.js` rimette 0), ma un giocatore non puo' saperlo.
+
+*Correzione:*
+- `production.js`: un pulsante di produzione (e l'annulla) senza un
+  edificio selezionato del suo tipo se ne va da solo (`ownerSelected`);
+  `buildings.js`: lo stesso per i pulsanti del centro (`centroSelected`).
+  Non dipende da come l'edificio sparisce.
+- `units.js` (comportamento), `walls.js` (porta, "+"): il Destroy rimette
+  `sele` a 0 se il pulsante aveva il puntatore sopra; `ranged.js`: la torre
+  e il castello che crollano col puntatore su un pulsante d'uscita lo
+  rimettono a 0.
+
+*Verifiche:* una prova nuova nel browser, `selstuck.mjs` (nella CI), coi
+clic veri: l'unica caserma scelta e distrutta, poi un clic sulla casa la
+sceglie; lo stesso col castello; un soldato scelto, il puntatore su
+"Aggressivo", il soldato muore: `sele` torna 0 e il rettangolo sceglie un
+civile; una torre con un arciere, il puntatore sull'uscita, la torre
+crolla: `sele` torna 0 e la casa si sceglie. Sul codice di prima la stessa
+prova fallisce in 8 controlli: dopo la caserma restano 3 pulsanti
+invisibili e non si scelgono piu' ne' il castello, ne' la torre, ne' la
+casa; `sele` resta 2 dopo il soldato e 1 dopo la torre. 216 test di unita';
+nel browser anche `garrison.mjs`, `enemygarrison.mjs`, `hover.mjs`,
+`burn.mjs`, `rally.mjs`, `fireorder.mjs`.
+
+### 9.336 La CI della PR: editorbridge.mjs, la causa (un Esc letto in ritardo)
+
+La CI della PR e' caduta di nuovo in `editorbridge.mjs` (come in §9.332):
+la terza strada nasce, il fiume dopo no, e tutte le prove a seguire
+falliscono. Il messaggio messo in §9.332 questa volta dice la causa: a
+ogni clic del fiume `"pts":null,"busy":["confirm"]`, cioe' e' aperta la
+conferma "Salvare le modifiche?", che prende tutti i clic.
+
+*Perche'.* Dopo ogni linea la prova preme Esc per lasciare la linea finita
+(se e' scelta). Esc senza nulla di scelto vuol dire "esci dall'editor", e
+con la mappa cambiata chiede di salvare. Quindi l'Esc e' stato letto dopo
+che la linea non era piu' scelta: la riga dopo della prova (il fiume) la
+toglie con `ed.lsel = null` prima dei suoi clic. Come puo' un Esc arrivare
+cosi' tardi? `syncInput` (§9.199) legge `reads` (quanti passi hanno letto
+l'input), manda il tasto e aspetta che `reads` salga. Ma se un passo
+comincia proprio fra quella lettura e l'arrivo del tasto, `reads` sale
+senza che il tasto sia stato letto: la prova va avanti e il tasto lo legge
+il passo dopo. In CI (grafica emulata) un passo puo' arrivare centinaia di
+ms dopo, oltre i 200 ms di attesa della prova: in tempo per trovare la
+linea gia' lasciata. E' raro (la finestra e' di pochi ms), percio' succede
+ogni tanto e in locale no. In §9.332 la firma era la stessa (tutto fallisce
+dopo il primo fiume); il candidato di allora (`ed.loading`) non c'entrava.
+
+*Correzione* (solo le prove): `syncInput` rilegge `reads` anche dopo
+l'azione e aspetta un passo in piu' di quel numero: un passo cominciato
+dopo che il browser ha consegnato l'evento, che quindi lo legge. Lo stesso
+aiuto e' copiato in dieci prove (`editorbridge`, `editor`, `edbridgemove`,
+`edgarrison`, `edinsert`, `meadows`, `modbridge`, `mountains`, `pausevol`,
+`skcustom`): corretto in tutte. Costa una lettura in piu' per azione.
+
+*Verifiche:* il guasto simulato in una copia della prova (un passo
+iniettato fra la lettura di `reads` e l'Esc, e i passi rallentati a 400
+ms per un attimo): col vecchio `syncInput` la firma della CI, identica
+(`"busy":["confirm"]` agli stessi punti, 1206,106 compreso), col nuovo
+tutto bene. Senza simulazione tutte e dieci le prove passano in locale.

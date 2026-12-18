@@ -857,6 +857,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
                // ({ e }), il punto trascinato, le forme gia' fatte (l'anteprima)
                dice: false, // [§9.227] Inserisci: lo stile a caso a ogni inserimento
                mtn: { height: 260, width: 520, rough: 0.5, detail: 0.5, skin: "rock" }, mdraw: null, msel: null, mdrag: null, mcache: new Map(),
+               mseed: null, mprev: null, // [§9.334] il seme della prossima montagna, l'anteprima prima del primo clic
                mmove: null, mover: null, // [§9.237] la montagna trascinata con Sposta, quella sotto il puntatore
                mpick: null }; // [§9.239] la montagna scelta con Sposta (Canc la toglie)
   const symMode = () => ed.sym[ed.tool] || "none";
@@ -915,7 +916,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     scene.ground.free();
     scene = s;
     Object.assign(ed, { label, sel: new Set(), over: null, move: null, box: null, mapId: id, file, saved: s.version, meta: false,
-                        drawing: null, lsel: null, mdraw: null, msel: null, mdrag: null });
+                        drawing: null, lsel: null, mdraw: null, msel: null, mdrag: null, mprev: null }); // (§9.334: l'anteprima della montagna, per la mappa nuova)
     view.setMap(s.map.width, s.map.height);
     const v = s.map.view;
     view.centre(v.x + v.w / 2, v.y + v.h / 2);
@@ -1640,6 +1641,43 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     if (moved.length > kept) warn("Rivers and roads removed (under the mountain): {n}", { n: moved.length - kept });
     return true;
   };
+  // [§9.334, richiesta dell'autore: "fai uscire l'anteprima gia' prima del
+  // primo click, cosi' l'utente si rende conto delle dimensioni di partenza"]
+  // Senza una montagna in corso, sotto il puntatore la montagna che
+  // nascerebbe col clic (una cima sola, la base automatica: quella che si ha
+  // col clic e subito Invio), con la gemella se la simmetria e' accesa. Il
+  // seme e' scelto prima (mseed, lo prende il primo clic; "Nuova variante"
+  // ne sceglie un altro): l'anteprima e' proprio quella montagna. La forma
+  // costa 1-25 ms (dalla piu' piccola alla piu' grande): non a ogni
+  // fotogramma. Mentre il puntatore si muove si sposta l'ultima calcolata
+  // (stessa misura e stessa forma; cambia solo il contorno della base
+  // automatica, il cui rumore e' fisso sul terreno: mountains.js autoBase);
+  // fermo da MPREV_REST ms, si ricalcola dov'e'. Le gemelle si spostano a
+  // specchio (mirrorDelta). Nascosta sopra i riquadri, sopra una montagna
+  // (li' il clic la sceglie) e sui punti della montagna scelta (li' il clic
+  // li trascina). [Richiesta dell'autore: "io la mostrerei anche in quel
+  // caso"] anche con una montagna scelta: il clic fuori ne comincia una
+  // nuova, coi valori delle nuove (non quelli della scelta, nel riquadro).
+  const MPREV_REST = 120;
+  const pendingSeed = () => (ed.mseed ??= newSeed());
+  const mPreview = () => {
+    if (ed.mdraw || ed.mdrag || !input.inside || hitTest(layoutNow(), input.x, input.y)) return null;
+    const [rx, ry] = view.toRoom(input.x, input.y), M = VIEW_MARGIN, tol = 12 * view.scale; // (tol: come il clic sui punti)
+    if (scene.mountainAt(rx, ry)) return null;
+    if (ed.msel && mHandles(ed.msel.e).some((q) => dhypot(rx - q.x, ry - q.y) <= tol)) return null;
+    const x = Math.round(Math.max(-M, Math.min(scene.map.width + M, rx))), y = Math.round(Math.max(-M, Math.min(scene.map.height + M, ry)));
+    const e = { height: mtnVal("height"), width: mtnVal("width"), rough: mtnVal("rough"), detail: mtnVal("detail"), seed: pendingSeed() };
+    if (ed.mtn.skin !== "rock") e.skin = ed.mtn.skin;
+    const key = JSON.stringify([e, symMode()]), now = performance.now();
+    let P = ed.mprev;
+    if (P && P.key === key && (P.last[0] !== x || P.last[1] !== y)) { P.last = [x, y]; P.since = now; }
+    if (!P || P.key !== key || (now - P.since >= MPREV_REST && (P.at[0] !== x || P.at[1] !== y))) {
+      const geos = mPair({ ...e, crest: [[x, y]] }).map((m) => scene.mountainGeo(m));
+      P = ed.mprev = { key, at: [x, y], last: [x, y], since: now, geos };
+    }
+    const dx = x - P.at[0], dy = y - P.at[1], [tx, ty] = symOn() ? mirrorDelta(symMode(), dx, dy) : [dx, dy];
+    return { peak: [x, y], list: P.geos.map((g, k) => (k ? [g, tx, ty] : [g, dx, dy])) };
+  };
   // Invio, il destro o il doppio clic: la cresta e' fatta (si passa alla
   // base), o la base e' fatta (la montagna si crea, o cambia la sua base)
   const mStep = () => {
@@ -1666,7 +1704,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     if (base) e.base = base;
     if (ed.mtn.skin !== "rock") e.skin = ed.mtn.skin; // §9.237
     const list = mPair(e);
-    if (mCommit(list)) { ed.mdraw = null; ed.msel = { e: list[0] }; }
+    if (mCommit(list)) { ed.mdraw = null; ed.msel = { e: list[0] }; if (d.seed === ed.mseed) ed.mseed = null; } // §9.334: la prossima, un seme nuovo
   };
   // un punto in piu' della cresta o della base, se va (se no l'avviso col perche')
   const mAdd = (p) => {
@@ -1737,7 +1775,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
   const mPanel = (q) => {
     const e = ed.msel && ed.msel.e;
     if (e && ed.msel.peak !== undefined && ed.msel.peak !== null && (q === "height-" || q === "height+")) { peakNudge(e, ed.msel.peak, q.endsWith("+") ? 1 : -1); return; }
-    if (q === "seed") { if (e) mCommit([], mAndTwin(e).map((f) => [f, { seed: newSeed() }])); return; }
+    if (q === "seed") { if (e) mCommit([], mAndTwin(e).map((f) => [f, { seed: newSeed() }])); else ed.mseed = newSeed(); return; } // §9.334: senza scelta, la prossima (l'anteprima)
     if (q === "auto") { if (e && e.base) mCommit([], mAndTwin(e).map((f) => [f, { base: undefined }])); return; }
     // [§9.237] la pelle: delle montagne nuove, o della scelta (e della gemella)
     if (q.startsWith("skin:")) {
@@ -2562,7 +2600,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
         const e = scene.mountainAt(rx, ry);
         if (e) { ed.msel = { e }; return; }
         ed.msel = null;
-        ed.mdraw = { step: "crest", crest: [], base: [], seed: newSeed(), edit: null };
+        ed.mdraw = { step: "crest", crest: [], base: [], seed: pendingSeed(), edit: null }; // §9.334: quello dell'anteprima
         mAdd([px0, py0]);
         if (!ed.mdraw.crest.length) ed.mdraw = null;
       }
@@ -2903,6 +2941,13 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
         else { const b = baseShown(e).map((q) => q.slice()); b[D.k] = D.cur; m.base = e.mirrored ? b.map((q) => mm(e, q)) : b; }
         ghost(mGeo(m), 0.55);
         dots([D.cur], 7, c.white, 1);
+      }
+      // [§9.334] prima del primo clic: la montagna che nascerebbe (col bordo
+      // della base, per la misura) e la cima sotto il puntatore
+      const pv = mPreview();
+      if (pv) {
+        for (const [g, ox, oy] of pv.list) { mGhost(g, 0.35, ox, oy); mOutline(g, 1.5, 0.6, ox, oy); }
+        dots([pv.peak], 6, c.white, 0.95);
       }
       if (ed.mdraw) {
         const d = ed.mdraw, [gx, gy] = view.toRoom(input.x, input.y);
@@ -3556,7 +3601,7 @@ export async function runEditor({ r, assets, canvas, settings, params, toast, pr
     draw.setFont("overdue");
     draw.setHalign("center");
     draw.setValign("middle");
-    for (const [q, label, ok] of [["seed", "New variant", !!e], ["auto", "Automatic base", !!(e && e.base)]]) {
+    for (const [q, label, ok] of [["seed", "New variant", !!e || !ed.mdraw], ["auto", "Automatic base", !!(e && e.base)]]) { // (§9.334: "Nuova variante" anche senza scelta: l'anteprima)
       const R = B[q], hov = ed.palHover === q;
       draw.setAlpha(!ok ? 0.2 : hov ? 0.9 : 0.55);
       draw.roundrectColourExt(R[0], R[1], R[2], R[3], 30, 30, DARK, DARK, false);
